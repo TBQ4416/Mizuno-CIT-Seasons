@@ -1,4 +1,5 @@
 import {system, world} from "@minecraft/server";
+import {conceal,forms} from "./leaf_cover.js";
 import {views} from "./wall_data.js";
 
 // turn 0..3 are the original meshes. 4 delegates drawing to a non-colliding
@@ -67,7 +68,9 @@ function show(b,info,pos,key,pose,dir){
             const prop="mzc:"+name;
             if(spawn||e.getProperty(prop)!==value)e.setProperty(prop,value);
         }
-        active.set(key,{entity:e,dim,pos});
+        const form=forms.indexOf(b.typeId);
+        if(form>=0)conceal(b,e,form,yaw,pose.roll,true);
+        active.set(key,{entity:e,dim,pos,form,pose,yaw});
     }catch(err){
         if(spawn&&e?.isValid)e.remove();
         throw err;
@@ -97,6 +100,25 @@ function setShelf(b,dir,t,r,key){
     const next=before.withState(facing,dir).withState(turn,t).withState(rollState,r);
     b.setPermutation(next);
     if(before.getState(turn)===4)remove(b.dimension,b.location,key);
+}
+// Transfer a single wrap between the upright/tilted wall pipeline and real
+// vanilla leaves. Store the original horizontal sub-angle before the next tick.
+export function clearWrap(b){
+    remove(b.dimension,b.location,tag(b.dimension,b.location));
+}
+export function restoreWrap(b,base,roll){
+    if(!forms.includes(base.type.id))throw Error("invalid leaf decoration");
+    if(!roll){b.setPermutation(base);return;}
+    const dim=b.dimension,pos=b.location,key=tag(dim,pos);
+    const pose={turn:base.getState(turn),roll};
+    try{
+        b.setPermutation(base.withState(turn,4));
+        world.setDynamicProperty(key,[base.type.id,pose.turn,roll].join("/"));
+        show(b,local(b),pos,key,pose,dirs.indexOf(base.getState(facing)));
+    }catch(err){
+        remove(dim,pos,key);
+        throw err;
+    }
 }
 export function rotateWall(b,sign,horizontal=false){
     const info=local(b),p=b.permutation,dim=b.dimension;
@@ -208,12 +230,14 @@ system.runInterval(()=>{
     for(let i=0;i<24;i++){
         const row=cursor.next();
         if(row.done){cursor=undefined;break;}
-        const [key,{entity:e,dim,pos}]=row.value;
+        const [key,{entity:e,dim,pos,form,yaw,pose}]=row.value;
         try{
             if(!dim.isChunkLoaded(pos)){active.delete(key);continue;}
-            if(!e.isValid||dim.getBlock(pos)?.permutation.getState(turn)!==4){
+            const b=dim.getBlock(pos);
+            if(!e.isValid||b?.permutation.getState(turn)!==4){
                 queue(dim,pos);continue;
             }
+            if(form>=0)conceal(b,e,form,yaw,pose.roll);
             const p=e.location;
             if(p.x!==pos.x+.5||p.y!==pos.y||p.z!==pos.z+.5)e.teleport(center(pos),{dimension:dim});
         }catch{if(!e.isValid)active.delete(key);}

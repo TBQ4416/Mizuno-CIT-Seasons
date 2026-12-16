@@ -13,7 +13,7 @@ from gallery import BASE, ZipFile, catalog
 from project import ROOT
 bp = ROOT / "packs/BP"
 files = {"blocks/" + f.name: f.read_bytes() for f in (bp/"blocks").glob("*.json")}
-for key in ("wall_data.js", "vase_data.js"):
+for key in ("wall_data.js", "vase_data.js", "leaf_data.js"):
     files["scripts/"+key] = (bp/"scripts"/key).read_bytes()
 version = json.loads((bp/"manifest.json").read_bytes())["header"]["version"]
 with ZipFile(BASE) as old, contextlib.redirect_stdout(sys.stderr):
@@ -73,6 +73,7 @@ await app.evaluate();
 const {CAT,TAKE,G,VERSION} = catalog.namespace;
 const VASES = Array.from(catalog.namespace.VASES);
 assert.equal(new Set(VASES).size,12);
+assert.equal(Object.values(catalog.namespace.HINTS).filter(x=>x.includes("剪刀取叶")).length,7);
 assert.deepEqual(VASES.slice(0,5),['flower_pot_1','terracotta_1','terracotta_0','terracotta_1a','bowl_6']);
 for(const k of VASES)assert.match(catalog.namespace.HINTS[k],/持花.*换花.*空手取回/);
 const WALL = Array.from(catalog.namespace.WALL);
@@ -102,7 +103,7 @@ function click(typeId,key='painting_2'){
 events.spawn({player,initialSpawn:true});
 assert.equal(slots[player.selectedSlotIndex].typeId,'minecraft:poppy');
 assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
-assert.deepEqual(slots.slice(9,13).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock']);
+assert.deepEqual(slots.slice(9,14).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock','minecraft:shears']);
 assert.equal(slots[8],undefined);
 assert.equal(page().id,'vases');
 assert.ok(messages.some(t=>t.includes(VERSION)));

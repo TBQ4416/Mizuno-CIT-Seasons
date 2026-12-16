@@ -41,6 +41,9 @@ def catalog(old, bp, version):
     require(all(f"blocks/{k}.json" in bp for k in cat), "Missing gallery block")
     for k, base in data["TAKE"].items():
         require(k in cat and base in cat, k)
+    wraps = json.loads(bp["scripts/leaf_data.js"].decode("utf8").split("export const forms=")[1].split(";", 1)[0])
+    for name in wraps:
+        data["HINTS"][name.removeprefix("mzc:")] = "装树叶 · 双杖可转 · 剪刀取叶 · 贴合面自动隐藏"
     vase_data = bp["scripts/vase_data.js"].decode("utf8")
     vessels = json.loads(vase_data.split("export const VASES=")[1].split(";", 1)[0])
     flowers = json.loads(vase_data.split("export const FLOWERS=")[1].split(";", 1)[0])

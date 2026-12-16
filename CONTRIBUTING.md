@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.12 装饰包和 1.0.6 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.13 装饰包和 1.0.7 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -45,6 +45,14 @@ python tools/project.py world
 ```
 
 第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.8 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面直接引用 `packs/RP/textures/blocks/mzc/ctm` 中的原图。修改连接规则时只需在 `work/atrium/roofpane.py` 调整原图编号和模型朝向，并同步试铺预览与测试。
+
+## 树叶装饰与栅栏
+
+在 `work/atrium` 下改动七款树叶装饰后，依次运行 `python leafart.py`、`python wallart.py`、`python leafcheck.py` 和 `python wallcheck.py`。保留 `FORMS` 顺序及每款的方块 ID。直立空装饰按 [Bedrock Wiki 的方块剔除规则](https://wiki.bedrock.dev/blocks/block-culling)指定每个 UV 面的方向，并沿用[原版树叶剔除层](https://learn.microsoft.com/en-us/minecraft/creator/documents/voxelshapes?view=minecraft-bedrock-stable)。装入原版树叶后由 `mzc:leaf_trim` 记录两种角度，倾斜空装饰则由 `mzc:wall_art` 显示。两者都用 [part_visibility](https://learn.microsoft.com/en-us/minecraft/creator/documents/animations/animationrendercontroller?view=minecraft-bedrock-stable) 隐藏贴合处的球或花片。方向表依次为西、东、下、上、北、南。显示实体按树叶、七款装饰和常用完整方块判断邻接，特殊方块的局部外形不在这张表内。
+
+`python leafpreview.py` 使用实际模型和纹理绘制接缝示例。`python leaftest.py` 用模拟玩家测试双杖、消耗和返还、遮挡与跨存档恢复。桌面客户端复核时，可以上下叠两格，再沿水平方向补一格，分别检查空装饰与填入树叶的效果。
+
+`python railcheck.py --write` 根据 1.2.8 的方块定义更新栅栏和门，保留原模型、ID 和已有状态。同名物品接管创造分类和放置。参见 [Bedrock Wiki 的自定义栅栏](https://wiki.bedrock.dev/blocks/custom-fences)、[方块放置物品](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_block_placer?view=minecraft-bedrock-stable)和 [26.70 更新说明](https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog)。门用稳定版 `@minecraft/server` 2.12.0 提供的 `onNeighborChanged` 更新接墙高度。`python railtest.py` 检查所有连接组合、放置、含水、红石、接墙和燃料。可另用 [Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 在独立副本中检查包结构。
 
 ## 插花模型与交互
 
@@ -68,7 +76,7 @@ python tools/project.py world
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.6 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.7 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -95,6 +103,11 @@ python nav.py
 python guidebuild.py
 node --experimental-vm-modules control.mjs
 python wallart.py --check
+python leafart.py --check
+python leafcheck.py
+python leaftest.py
+python railcheck.py
+python railtest.py
 python vaseart.py --check
 python vasecheck.py
 python vasetest.py
@@ -107,7 +120,7 @@ python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.12 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.13 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
@@ -123,7 +136,7 @@ try {
 
 ## 全景导览与影片
 
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.6 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.7 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
 python viewmesh.py twilight

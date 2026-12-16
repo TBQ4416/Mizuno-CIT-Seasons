@@ -1,9 +1,8 @@
 import {world,system,BlockPermutation,ItemStack} from "@minecraft/server";
-import {wallPose} from "./wall.js";
-const forms=["mzc:spruce_leaves_0","mzc:spruce_leaves_1","mzc:spruce_leaves_1a","mzc:birch_leaves_2","mzc:birch_leaves_2a","mzc:oak_leaves_2","mzc:oak_leaves_2a"], trim="mzc:leaf_trim",kind="mzc:form",spin="mzc:step";
+import {wallPose,clearWrap,restoreWrap} from "./wall.js";
+import {forms,leaves,conceal} from "./leaf_cover.js";
+const trim="mzc:leaf_trim",kind="mzc:form",spin="mzc:step",tilt="mzc:roll";
 const dirs=["north","east","south","west"],A="minecraft:cardinal_direction",T="mzc:turn";
-const leaves=new Set("oak spruce birch jungle acacia dark_oak mangrove cherry azalea flowering_azalea pale_oak".split(" ").map(n=>"minecraft:"+n+"_leaves"));
-leaves.add("minecraft:azalea_leaves_flowered");
 const known=new Map(),heldLocks=new Set();
 function key(dim,p){return dim.id+"/"+p.x+"/"+p.y+"/"+p.z;}
 function at(e){const p=e.location;return {x:Math.floor(p.x),y:Math.floor(p.y+.01),z:Math.floor(p.z)};}
@@ -44,19 +43,22 @@ function fill(b,p,held,creative){
   p.onScreenDisplay?.setActionBar("§e请使用普通树叶，带有自定义数据的物品已保留。");return false;
  }
  const {turn:step,roll}=wallPose(b);
- if(roll!==0){
-  p.onScreenDisplay?.setActionBar("§e请先用壁挂旋转杖转回 0°，再装入树叶。");return false;
- }
  const code=(dirs.indexOf(o.getState(A))*4+(step===3?-1:step)+16)%16;
  const e=dim.spawnEntity(trim,b.bottomCenter(),{initialRotation:0});
  try{
-  e.setProperty(kind,j);e.setProperty(spin,code);
+  e.setProperty(kind,j);e.setProperty(spin,code);e.setProperty(tilt,roll);
+  conceal(b,e,j,code,roll,true);
   e.setDynamicProperty("mzc:leaf",held);
   b.setPermutation(target);
   if(b.typeId!==target.type.id)throw Error("leaf placement");
   if(!creative) {if(stack.amount===1)bag.setItem(slot);else{stack.amount--;bag.setItem(slot,stack);}}
-  track(e);
- }catch(err){if(e.isValid)e.remove();b.setPermutation(o);throw err;}
+  track(e);changed.set(e,system.currentTick);
+ }catch(err){
+  if(e.isValid)e.remove();
+  restoreWrap(b,o.withState(T,step),roll);
+  throw err;
+ }
+ if(roll)clearWrap(b);
  return true;
 }
 function unfill(b,e,p,creative){
@@ -65,12 +67,13 @@ function unfill(b,e,p,creative){
  const bag=p.getComponent("minecraft:inventory")?.container;
  if(!creative&&!bag)return false;
  const orig=b.permutation,n=unpack(e);
- b.setPermutation(n);
+ try{restoreWrap(b,n,e.getProperty(tilt));}
+ catch(err){b.setPermutation(orig);throw err;}
  if(!creative){
   try{
    const remainder=bag.addItem(new ItemStack(id,1));
    if(remainder)b.dimension.spawnItem(remainder,b.center());
-  }catch(err){b.setPermutation(orig);throw err;}
+  }catch(err){b.setPermutation(orig);clearWrap(b);throw err;}
  }
  cut(e,b,false);return true;
 }
@@ -80,20 +83,34 @@ world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:q,
  const e=active(b);
  if(e?.isValid)cut(e,b,String(p.getGameMode()).toLowerCase()!=="creative");
 });
+// Bound the work per tick, also for very large trees. Block replacement,
+// explosion and /fill do not all issue a player break event.
+let cursor;
+const changed=new WeakMap();
 system.runInterval(()=>{
- for(const [k,e] of known){
+ if(!cursor)cursor=known.entries();
+ for(let i=0;i<48;i++){
+  const next=cursor.next();
+  if(next.done){cursor=undefined;break;}
+  const [k,e]=next.value;
   try{
    if(!e.isValid){known.delete(k);continue;}
-   const b=e.dimension.getBlock(at(e));
-   if(b&&b.typeId!==e.getDynamicProperty("mzc:leaf"))cut(e,b,b.isAir);
+   // Entity properties become visible on the following tick.
+   if(changed.get(e)===system.currentTick)continue;
+   const point=at(e);
+   if(!e.dimension.isChunkLoaded(point))continue;
+   const b=e.dimension.getBlock(point);
+   if(!b)continue;
+   if(b.typeId!==e.getDynamicProperty("mzc:leaf"))cut(e,b,b.isAir);
+   else conceal(b,e,e.getProperty(kind),e.getProperty(spin),e.getProperty(tilt));
   }catch{}
  }
-},20);
+},5);
 world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
  const b=e.block,p=e.player,held=e.itemStack?.typeId;
  if(e.cancel)return;
  const put=forms.includes(b.typeId)&&leaves.has(held)&&!p.isSneaking;
- const retrieve=(!held&&p.isSneaking)||held==="minecraft:shears",rotate=held==="mzc:rotator";
+ const retrieve=(!held&&p.isSneaking)||held==="minecraft:shears",rotate=held==="mzc:rotator"||held==="mzc:wall_rotator";
  if(!put&&!(leaves.has(b.typeId)&&(retrieve||rotate)&&active(b)))return;
  const was=b.permutation,loc=b.location,dim=b.dimension,sign=p.isSneaking?-1:1;
  e.cancel=true;
@@ -108,14 +125,19 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
    const bag=p.getComponent("minecraft:inventory")?.container;
    if(bag?.getItem(p.selectedSlotIndex)?.typeId!==held)return;
    if(put){
-    if(fill(b,p,held,mode==="creative"))p.onScreenDisplay.setActionBar("§a已装入树叶。潜行空手点击或使用剪刀取出。");
+    if(fill(b,p,held,mode==="creative"))p.onScreenDisplay.setActionBar("§a已装入树叶。两把旋转杖均可用，手持剪刀取出。");
     else return;
    }else{
     const ent=active(b);
     if(!ent?.isValid)return;
     if(rotate){
-      const next=(ent.getProperty(spin)+16+sign)%16;
-      ent.setProperty(spin,next);p.onScreenDisplay.setActionBar("§6装饰角度  §f"+next*22.5+"°");
+      const axis=held==="mzc:wall_rotator"?tilt:spin;
+      const next=(ent.getProperty(axis)+16+sign)%16;
+      ent.setProperty(axis,next);
+      changed.set(ent,system.currentTick);
+      conceal(b,ent,ent.getProperty(kind),axis===spin?next:ent.getProperty(spin),
+              axis===tilt?next:ent.getProperty(tilt),true);
+      p.onScreenDisplay.setActionBar((axis===tilt?"§b壁挂":"§6水平")+"  §f"+next*22.5+"°");
     }else if(!unfill(b,ent,p,mode==="creative"))return;
    }
    dim.playSound("dig.grass",b.center(),{volume:.6,pitch:1.3});

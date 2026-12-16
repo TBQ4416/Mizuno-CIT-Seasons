@@ -21,6 +21,8 @@ def data():
  assert [n['i']for n in nav]==list(range(1,len(all_ids)+1))
  a=read(WORK/'HINTS.json')
  from vaseart import VASES
+ from leafart import FORMS
+ for k in FORMS:a[k]='装树叶 · 双杖可转 · 剪刀取叶 · 贴合面自动隐藏'
  for k in VASES:
   a[k]=('两盆可分插 · ' if k=='flower_pot_1' else '')+'插花 · 持花插入或换花 · 空手取回'
  pack=[]; use=['']; extra={};rooms=[]

@@ -5,6 +5,7 @@ Run after editing wall models. --check compares the would-be resources without w
 """
 from common import *
 from copy import deepcopy
+import leafart
 from viewmesh import readgeo, mol
 
 TURN='mzc:turn'
@@ -89,6 +90,9 @@ def split(k,b,values):
         # Native bedrock models face either +Z or -Z. Normalize the facing before rolling.
         bones=[dict(name='hang',pivot=[0,8,0]),
                dict(name='paper',parent='hang',pivot=[0,center,0]),*layer.values()]
+        if k in leafart.FORMS:
+            root,=layer.values()
+            bones=bones[:2]+leafart.segments(leafart.FORMS.index(k),root['cubes'])
         shape=js(bones)
         if shape not in models:
             name='geometry.mzc.wall.art'+str(len(models))
@@ -160,6 +164,7 @@ def compile_block(k):
     # Keep turn 4 for previously rotated shelves until the script migrates them.
     test=ACTIVE+(" && q.block_state('mzc:piece') == 0" if 'mzc:piece' in props else '')
     b['permutations'].append(dict(condition=test,components=comps))
+    if k in leafart.FORMS:leafart.attach(b,k)
     output(path,doc)
 
 def frame_models(source,path):
@@ -206,7 +211,7 @@ def generate():
     desc['identifier']=WALL
     actor['minecraft:entity']['components']['minecraft:type_family']['family']=['mzc_wall']
     desc['properties']={'mzc:'+key:dict(type='int',range=[0,end],default=0,client_sync=True)
-        for key,end in dict(view=len(slots)-1,roll=15,pose=15,reverse=1,time=143).items()}
+        for key,end in dict(view=len(slots)-1,roll=15,pose=15,reverse=1,time=143,hidden=1023).items()}
     output(BP/'entities/wall_art.json',actor)
     # The engine adds body yaw and faces its entity model backward relative to a block.
     # The inner bone rolls after normalization. The outer bone turns the complete panel.
@@ -269,6 +274,8 @@ def generate():
                 select=f'{arr}[{index}]'
                 if col==0:rec['geometry']=select
                 else:rec['textures']=[select]
+            trims=[shapes[slot[4][n][0]] for _,slot in ordered[start:end] if slot[0] in leafart.FORMS]
+            if trims:rec['part_visibility']=leafart.visibility(max(len(m['bones'])-2 for m in trims))
             renderers[controller]=rec
         start=end
     for key,typ in [('geometries','geometry'),('textures','textures')]:

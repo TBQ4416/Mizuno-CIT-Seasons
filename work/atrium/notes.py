@@ -1,8 +1,8 @@
 """Visitor hand-off and the reproducible record of the packaged edition."""
 from common import *
-WORLD=OUT/'Mizuno_Seasons_1.0.6.mcworld'
-EXTRA=OUT/'Mizuno_CIT_1.2.12.mcaddon'
-ROOM=OUT/'Mizuno_Gallery_1.2.12.mcworld'
+WORLD=OUT/'Mizuno_Seasons_1.0.7.mcworld'
+EXTRA=OUT/'Mizuno_CIT_1.2.13.mcaddon'
+ROOM=OUT/'Mizuno_Gallery_1.2.13.mcworld'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
 heading='水野四季馆  ·  花时漫游'
@@ -10,7 +10,7 @@ def writeText(name,t):
  p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
 def opening():
  text=f"""{heading}
-基岩版 26.70 起  /  展馆 1.0.6  /  装饰 1.2.12
+基岩版 26.70 起  /  展馆 1.0.7  /  装饰 1.2.13
 
 先打开哪一个文件
 
@@ -25,17 +25,17 @@ def opening():
 想参观完整的九馆，打开 {WORLD.name} 就够了。
 导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
 地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览、十首分区配乐和一首隐藏曲。
-若已玩过旧版，请把 1.0.6 导入为新世界。旧存档会保留原来的建筑和进度。
+若已玩过旧版，请把 1.0.7 导入为新世界。旧存档会保留原来的建筑和进度。
 1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
 
 想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
-更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.12 即可。
+更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.13 即可。
 从 1.2.5 升级后，走近以前铺好的花窗，等附近区块加载，装饰包会补齐横铺的接缝。
-从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.12。
+从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.13。
 
 想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
 用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
-{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.6 地图和配套离线导览中查看。
+{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.7 地图和配套离线导览中查看。
 
 从樱花树下出发
 
@@ -51,6 +51,14 @@ def opening():
   如果听不见，请同时检查游戏的主音量和音乐音量。在「参观设置」里还能调时间和防误拆。
 · 地图默认单人创造模式，开启命令，关闭随机刻、自然刷怪、天气变化、火势蔓延和 TNT 爆炸。
   想做涉及生长或红石的其他测试时，可另存一份世界并自行调整规则。
+
+圣诞彩球与花叶
+
+· 小房间用指南针选「互动体验」，第一排最右边两件能装叶。大馆可从「材料与互动用品 → 彩球与树叶」领取样品。
+· 拿原版树叶点彩球或花叶，装叶前后都能用两把旋转杖，潜行反转。拿剪刀点击取出树叶，保留原来两个角度。
+· 可把金、红、白彩球和四款花叶混搭。接缝上整颗球或单侧花片会隐藏，拆开就会恢复。斜角按部件处理。
+· 栅栏与门可按住连续放置。栅栏门接墙降低，拆墙回升，含水时可手动或红石开关。主世界木制款会燃烧，也可作燃料。
+  下界砖栏和木栏仍可互连。门接墙时，另一端的玻璃片有时也会连上。
 
 给陶罐插花
 
@@ -111,13 +119,24 @@ def opening():
 def proof():
  from wallcheck import verify as check_wall
  wall=check_wall()
+ from leafcheck import verify as check_leaf
+ leafcases=check_leaf()
+ leaves=read(WORK/'leaftest.json')
+ rails=read(WORK/'railtest.json')
+ assert [(x['phase'],x['forms'],x['actors']) for x in leaves]==[('rotate',7,3),('reload',7,0)]
+ assert rails==dict(woods=11,masks=176,items=21,smelted=3)
+ for name,label,stats in [('leaftest',o['phase'],o) for o in leaves]+[('railtest','build',rails)]:
+  folder=WORK/'runs'/(WORK/(name+'.txt')).read_text()/label
+  log=(folder/'console.log').read_text('utf8')
+  assert 'SEASONS SUCCESS '+js(stats) in log and '1.2.13' in log and 'Quit correctly' in log
+  assert not (folder/'issues.txt').read_text('utf8').strip()
  assert wall['walls']==read(WORK/'addon.json')['walls']==438 and wall['tall']==13
  runs=read(WORK/'walltest.json')
  assert [(p['phase'],p['actors']) for p in runs]==[('rotate',1),('reload',0)]
  for phase in runs:
   base=WORK/'runs'/(WORK/'walltest.txt').read_text()/phase['phase']
   t=(base/'console.log').read_text('utf-8')
-  assert 'SEASONS SUCCESS '+js(phase) in t and '1.2.12' in t and 'Quit correctly' in t
+  assert 'SEASONS SUCCESS '+js(phase) in t and '1.2.13' in t and 'Quit correctly' in t
   assert not (base/'issues.txt').read_text('utf-8').strip()
   if phase['phase']=='rotate':
    assert 'mzc:torch_5_wall lit and unlit views, fixed anchor and return to zero OK' in t
@@ -126,7 +145,7 @@ def proof():
  for suffix,version,cases,actors in [('', '1.2.9',4,3),('10','1.2.10',5,5)]:
   upgrade=read(WORK/f'wallupgrade{suffix}.json')
   assert upgrade==[dict(old=True,cases=cases,actors=actors),dict(old=False,cases=cases,actors=1)]
-  for report,name,ver in zip(upgrade,('legacywall','upgradedwall'),(version,'1.2.12')):
+  for report,name,ver in zip(upgrade,('legacywall','upgradedwall'),(version,'1.2.13')):
    base=WORK/'runs'/(WORK/(name+suffix+'.txt')).read_text()/'upgrade'
    t=(base/'console.log').read_text('utf8')
    assert 'SEASONS SUCCESS '+js(report) in t and ver in t and 'Quit correctly' in t
@@ -144,7 +163,7 @@ def proof():
   else:assert 'SEASONS SUCCESS' in t,log
   if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
   if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t and 'listening room, replay and return OK' in t
-  assert ('1.2.8' if log in ('rejoin','glasslab') else '1.2.12') in t
+  assert ('1.2.8' if log in ('rejoin','glasslab') else '1.2.13') in t
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
  assert sha(MP4)==film['sha256']
@@ -160,18 +179,18 @@ def proof():
   assert o['vases']==len(vaseart.VASES)==12 and o['flowers']==len(vaseart.FLOWERS)==22
   base=WORK/'runs'/(WORK/'vasetest.txt').read_text()/o['phase']
   t=(base/'console.log').read_text('utf8')
-  assert 'SEASONS SUCCESS '+js(o) in t and '1.2.12' in t and 'Quit correctly' in t
+  assert 'SEASONS SUCCESS '+js(o) in t and '1.2.13' in t and 'Quit correctly' in t
   assert not (base/'issues.txt').read_text('utf8').strip()
  assert small['walls']==wall['walls'] and small['pages']==30 and small['art']==0
  base=WORK/'runs'/(WORK/'smallroom.txt').read_text()/'tour'
  assert not (base/'issues.txt').read_text('utf8').strip()
  t=(base/'console.log').read_text('utf8')
- assert 'SEASONS SUCCESS '+js(small) in t and '1.2.12' in t and 'Quit correctly' in t
+ assert 'SEASONS SUCCESS '+js(small) in t and '1.2.13' in t and 'Quit correctly' in t
  assert 'checked page 1 art=0' in t and 'checked page 30 art=0' in t
  checks=[WORLD,EXTRA,ROOM,HTML,MP4]
  assert all(p.is_file()for p in checks)
- assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,12])==2
- assert list(cert['packs'].values()).count([1,0,6])==2 and forms['passed']
+ assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,13])==2
+ assert list(cert['packs'].values()).count([1,0,7])==2 and forms['passed']
  assert len(cert['music'])==11 and cert['music'][-1]['sha256']==sha(D/'score/sounds/music/seasons/coda.ogg')
  assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
  assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
@@ -181,12 +200,12 @@ def proof():
  assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
  checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
  (OUT/'SHA256SUMS.txt').write_bytes((checksums+'\n').encode('ascii'))
- text=f"""{heading}  /  验收记录（展馆 1.0.6 · 装饰 1.2.12）
+ text=f"""{heading}  /  验收记录（展馆 1.0.7 · 装饰 1.2.13）
 基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-17
 
 成品复核
 · 地图压缩包内 {cert['archive']['files']:,} 项。验证 LevelDB 可读，世界内 2 个行为包和 3 个资源包的标识与版本对应。
-· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.12 和地图内嵌版逐个文件一致。
+· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.13 和地图内嵌版逐个文件一致。
 · {audit['placed']:,} 个地图构件方块与保存的数据对照。展品陈列记录 {audit['placements']:,} 处。
 · 图鉴 1,059 款，其中 980 个主款、79 个合并摆法。地图中 6 个兼容变体不另占图鉴编号。
 · 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
@@ -194,9 +213,14 @@ def proof():
 · 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
 
 暖木陈列馆小地图
-· 从 1.2.5 小馆的空白平坦世界模板生成，保留 27 × 36 格房间和茶室，内置 1.2.12 装饰与小馆导览。
+· 从 1.2.5 小馆的空白平坦世界模板生成，保留 27 × 36 格房间和茶室，内置 1.2.13 装饰与小馆导览。
 · 在副本中首次生成房间，检查开局准星、工具和补给箱。首屏核对 12 个容器，插入虞美人并翻页确认清理。模拟玩家倾斜画作后回正，再倾斜后换页。两次都确认显示实体已清除。
 · 翻过 {small['pages']} 页，逐格核对 {small['walls']} 种壁挂及其竖向分件，再从互动体验页反向翻回。未在 Windows 客户端手动试玩。
+
+彩球、树叶和栅栏
+· 静态复核 7 款的 16 个水平角度、16 个墙面角度和 64 种相邻组合，共 {leafcases:,} 组，核对原贴图、剔除方向及显示层。
+· 服务端模拟玩家共 {sum(o['clicks'] for o in leaves)} 次操作。先转再加叶、加叶再转、剪刀取回、存档重载和拆邻块恢复均通过。检查实体属性，未在客户端逐帧验证。
+· 11 款栅栏共 {rails['masks']} 种连接布局和 {rails['items']} 款栅栏及门的放置测试通过。接墙高度、含水开关、红石、熔炉和原版对照测试通过。
 
 花器与鲜花
 · 静态检查 13 处盆口、22 种花和 16 个方向，共 {combinations:,} 种组合，核对几何与贴图引用、盆口中心和重合平面。
@@ -211,7 +235,7 @@ def proof():
 · 对照原动画贴图检查 {wall['animatedLayers']} 个动画图层的 {wall['frameChecks']} 个帧位置、播放间隔和各面的取样范围。倾斜时的单面剪裁材质单独核对。
 · 隔离服中实际放置黑色枝形烛台、红饰松枝、虞美人、红色郁金香，确认回正时都用原方块，测试烛台开关及倾角。
 · 从 1.2.10 升级的四件直立壁挂自动恢复原方块，另一件倾斜的烛台保留朝向、倾角和点亮状态。
-· 在 1.2.9 保存三款调料架和一幅挂画，用 1.2.12 加载副本，确认方向、角度保留，调料架不再依赖旧显示实体。
+· 在 1.2.9 保存三款调料架和一幅挂画，用 1.2.13 加载副本，确认方向、角度保留，调料架不再依赖旧显示实体。
 · 隔离测试世界中模拟点击 {sum(p['clicks'] for p in runs)} 次，核对正转、潜行反转、16 步回正、两把旋转杖交替使用及落地装饰排除。
 · 检查壁灯开关、双格挂画、物品框和时钟的状态。保存重启后角度保留，拆除后未留下显示实体。
 

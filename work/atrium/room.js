@@ -381,7 +381,7 @@ function showPage(player,ref,move=true){
   }
   if(player&&ref.id==="life"){
     loadTools(player);
-    player.sendMessage("§6第一排 §f· 从背包拿苹果和普通告示牌试装左边两个框。空手点钟暂停或继续，手持树叶点最右两件。");
+    player.sendMessage("§6第一排 §f· 从背包拿苹果和普通告示牌试装左边两个框。空手点钟暂停或继续，手持树叶点最右两件。装叶前后都可以用两把旋转杖，手持剪刀取叶。");
     player.sendMessage("§6第二排 §f· 品尝兔肉煲和蛋糕，观察蜂蜜罐，试试手摇磨豆机和打字机。");
     player.sendMessage("§6第三排 §f· 点骷髅头烛灯、坐下、拉窗帘、转地球仪、喝咖啡。§e展台会随换页清空，保留物品请先取回。");
   }
@@ -499,7 +499,7 @@ async function directory(player){
     .button("插花  ·  "+VASES.length+" 款陶罐、花盆与编篮","textures/items/flower_pot")
     .button("壁挂试转  ·  "+WALL.length+" 款","textures/items/mzc_wall_rotator")
     .button("玩偶合奏  ·  "+TOYS.length+" 款玩偶与音符盒")
-    .button("互动体验  ·  展示框、时钟与茶点","textures/items/cake")
+    .button("互动体验  ·  彩球、树叶与茶点","textures/items/cake")
     .button("床架体验  ·  6 款床架与 16 色床")
     .button("切换昼夜  ·  试睡或赏灯")
     .button("花窗与栅栏  ·  连接示范")
@@ -545,7 +545,7 @@ function loadTools(player){
     ["mzc:rotator","§r§6装饰旋转杖 §7· 水平"],
     ["mzc:wall_rotator","§r§b壁挂旋转杖 §7· 22.5° · 潜行反转"],
     ...SAMPLE_FLOWERS.map(id=>[id]),
-    ["minecraft:apple"],["minecraft:oak_sign"],["minecraft:oak_leaves"],["minecraft:clock"]]){
+    ["minecraft:apple"],["minecraft:oak_sign"],["minecraft:oak_leaves"],["minecraft:clock"],["minecraft:shears"]]){
     if(have.has(id)||!empty.length)continue;
     const item=new ItemStack(id);
     if(label)item.nameTag=label;

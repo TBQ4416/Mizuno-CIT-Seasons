@@ -10,6 +10,7 @@ export const idFor=new Map(CATALOG.map((r,i)=>[r[0],i+1]));
 const trial=[628,444,518,182,639,1,34,807,221,42,32,451,521,206,123,31];
 const kits=[
  ["日常互动","装床、剪刀、放入树叶、挂告示牌","bed_pink",["bed","shears","oak_leaves","oak_sign","apple","clock","mzc:rotator","mzc:wall_rotator"]],
+ ["彩球与树叶","贴合面自动隐藏，两把杖都能旋转，剪刀取叶","shears",[["mzc:spruce_leaves_1",4],"mzc:spruce_leaves_0","mzc:spruce_leaves_1a","mzc:oak_leaves_2",["oak_leaves",8],"shears","mzc:rotator","mzc:wall_rotator"]],
  ["花器与鲜花","持花插入或换花，空手取回","seeds_wheat",["mzc:terracotta_0","mzc:terracotta_1","mzc:terracotta_4b","mzc:flower_pot_1","poppy","red_tulip","cornflower","sunflower"]],
  ["玩偶合奏","不同玩偶喜欢不同的小礼物","snowball",["noteblock","carrot","wheat","wheat_seeds","snowball","music_disc_cat","gunpowder"]],
  ["咖啡与书桌","咖啡杯、吐司机、打字机和地球仪","book_writable",["mzc:milk_bucket_4a","mzc:bread_6","mzc:book_and_quill_3","mzc:cartography_table_1a","mzc:clock_0","mzc:oak_log_1"]],

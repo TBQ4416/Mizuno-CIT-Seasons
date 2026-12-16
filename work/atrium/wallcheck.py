@@ -98,6 +98,7 @@ def faces(g, layer=None, mats=None, offset=0):
     """Canonical face signatures ignore how a cube is split across texture passes."""
     for bone in g['bones']:
         name = bone['name']
+        if layer and re.fullmatch(r'trim_[0-9]',name):name='root'
         if layer and name not in ('hang','paper'):
             assert bone['parent'] == 'paper'
         if not layer and name.startswith('hand_'):

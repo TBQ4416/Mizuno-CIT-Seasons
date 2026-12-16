@@ -113,6 +113,9 @@ for(const [tool,id] of [["装饰旋转杖","mzc:rotator"],["壁挂旋转杖","mz
  owned.length=0;await ui("材料与互动",tool);
  assert.deepEqual(owned.map(x=>x.typeId),[id]);
 }
+assert.equal(findRows("剪刀取叶",0,true).length,7);
+owned.length=0;await ui("材料与互动","彩球与树叶");
+assert.deepEqual(owned.map(x=>x.typeId),["mzc:spruce_leaves_1","mzc:spruce_leaves_0","mzc:spruce_leaves_1a","mzc:oak_leaves_2","minecraft:oak_leaves","minecraft:shears","mzc:rotator","mzc:wall_rotator"]);
 assert.equal(findRows("插花",0,true).length,12);
 owned.length=0;await ui("材料与互动","花器与鲜花");
 assert.deepEqual(owned.map(x=>x.typeId),["mzc:terracotta_0","mzc:terracotta_1","mzc:terracotta_4b","mzc:flower_pot_1","minecraft:poppy","minecraft:red_tulip","minecraft:cornflower","minecraft:sunflower"]);

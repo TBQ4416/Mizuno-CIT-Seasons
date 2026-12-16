@@ -12,6 +12,7 @@ function wallState(b,dir){
 function shape({block:b}){
     if(!b.isValid)return;
     const p=b.permutation;
+    if(p.getState(lowered)===undefined)return;
     let wall;
     try{wall=wallState(b,p.getState(facing));}catch{return;}
     if(p.getState(lowered)!==wall)b.setPermutation(p.withState(lowered,wall));
@@ -33,7 +34,7 @@ function setGate(b,open,from){
 export function useGate({block:b,player}){
     if(!player?.isValid)return;
     const held=player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex)?.typeId;
-    if(held==="mzc:rotator" || (player.hasTag("mzc_gallery_user")&&["minecraft:compass","minecraft:feather","minecraft:paper"].includes(held)))return;
+    if(held==="mzc:rotator" || held==="mzc:wall_rotator" || (player.hasTag("mzc_gallery_user")&&["minecraft:compass","minecraft:feather","minecraft:paper"].includes(held)))return;
     if(!player?.isValid||!b?.isValid)return;
     setGate(b,!b.permutation.getState(opened),player.location);
 }
@@ -42,6 +43,7 @@ system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
         onPlace({block}){
             if(!block?.isValid)return;
             const p=block.permutation;
+            if(p.getState("mzc:grain")===undefined)return;
             const {x,y,z}=block.location;
             const h=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791))>>>0;
             const shade=(Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0)%3;
@@ -50,7 +52,7 @@ system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
     });
     blockComponentRegistry.registerCustomComponent("mzc:rail_gate",{
         onPlace:shape,
-        onTick:shape,
+        onNeighborChanged:shape,
         onPlayerInteract:useGate,
         onRedstoneUpdate({block,powerLevel,previousPowerLevel}){
             if((powerLevel>0)!==(previousPowerLevel>0))setGate(block,powerLevel>0);

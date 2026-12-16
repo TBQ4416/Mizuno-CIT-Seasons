@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.12.mcworld) · [展馆 1.0.6](outputs/水野四季馆/Mizuno_Seasons_1.0.6.mcworld) · [装饰 1.2.12](outputs/水野四季馆/Mizuno_CIT_1.2.12.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.13.mcworld) · [展馆 1.0.7](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) · [装饰 1.2.13](outputs/水野四季馆/Mizuno_CIT_1.2.13.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -12,16 +12,16 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Mizuno_Gallery_1.2.12.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.12.mcworld) | 暖木陈列馆，约 8 MB，进门即可试插花 |
-| [Mizuno_Seasons_1.0.6.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.6.mcworld) | 导入完整展馆 |
-| [Mizuno_CIT_1.2.12.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.12.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
+| [Mizuno_Gallery_1.2.13.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.13.mcworld) | 暖木陈列馆，约 8 MB，进门即可试插花 |
+| [Mizuno_Seasons_1.0.7.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) | 导入完整展馆 |
+| [Mizuno_CIT_1.2.13.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.13.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.6 地图与配套导览、1.2.12 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.7 地图与配套导览、1.2.13 装饰包和原参观短片 |
 
 ## 暖木陈列馆 · 小房间测试图
 
-只想试装饰时，单独导入 [暖木陈列馆](outputs/水野四季馆/Mizuno_Gallery_1.2.12.mcworld) 即可。27 × 36 格的房间保留茶室和三排展台，内置装饰包 1.2.12 和小馆导览。第一次进入会自动搭建房间。大展馆的环境材质和配乐没有随小馆打包。
+只想试装饰时，单独导入 [暖木陈列馆](outputs/水野四季馆/Mizuno_Gallery_1.2.13.mcworld) 即可。27 × 36 格的房间保留茶室和三排展台，内置装饰包 1.2.13 和小馆导览。第一次进入会自动搭建房间。大展馆的环境材质和配乐没有随小馆打包。
 
 - 进门正对陶罐。第 6 至 8 格备有虞美人、红色郁金香和矢车菊，第 9 格留空取花。第一排最左边的双盆可以分别插两种花。
 - 用羽毛点方块翻到「壁挂试转」，用纸点方块返回上一页。壁挂试转共 30 页。
@@ -29,6 +29,19 @@
 - 想比较旋转前后的颜色，去「壁挂试转」第一页第三排左侧。三款调料架并排放在一起，可以留一款不动，另两款各转一档对照。
 - 用指南针点方块，可搜索全部 1,059 款装饰、回茶室或切回「壁挂试转」第一页。潜行用指南针点击展品可以取样。
 - 换页会重置展台、插花和框内物品。想保留自己的作品，请在展台外搭建。备用的两把旋转杖和点灯用的木棍在展区入口右侧的箱子里。
+
+## 彩球、花叶与栅栏
+
+![四格树叶拼接的离线模型对比，左图全部显示，右图自动隐藏接缝](docs/leaf-preview.png)
+
+小房间用指南针选「互动体验」，第一排右侧有红色彩球和白花橡叶。大馆从「材料与互动用品 → 彩球与树叶」领取样品，可在筑梦庭院试拼。
+
+- 金、红、白三款圣诞彩球与四款带花树叶可以先旋转再装叶，也可以装叶后转动。拿原版树叶点装饰，剪刀点树叶可取回，两个角度都会保留。
+- 装饰旋转杖水平转，壁挂旋转杖沿正面转。一次 22.5°，潜行反转。树叶本身仍与方格对齐。
+- 上下或左右、前后相接时自动收起接缝上的球和花，移开邻块后重新显示。以整颗球和单侧花片为单位，斜角不会把一颗球切成两半。
+- 11 款栅栏和 10 款门保留原模型，可按住连续对齐放置。门接石墙会自动降低，拆墙回升，手动开关和红石开关都能保留水。主世界木制款会燃烧，也能作燃料，靠近明火时请留意。
+
+下界砖栏与木栏仍能相连。门的一端接墙时，另一端的玻璃片也可能接到门上。两种情况与原版有差异。
 
 ## 给陶罐插花
 
@@ -60,7 +73,7 @@
 
 ## 散场之后，还有一首
 
-1.0.6 的初雪玩具街藏着一间小小的听音室。不需要集齐印章。旧世界不会自动增加建筑，请导入新版地图，原存档可以保留。
+1.0.7 的初雪玩具街藏着一间小小的听音室。不需要集齐印章。旧世界不会自动增加建筑，请导入新版地图，原存档可以保留。
 
 <details>
 <summary>查看入口、曲目和演奏方法</summary>
@@ -71,7 +84,7 @@
 
 房间里循环播放[《The End of the World》交响器乐版](work/atrium/score/sounds/music/seasons/coda.ogg)，约 3 分 19 秒。双簧管和单簧管先唱出主题，随后交给小提琴、长笛和大提琴。坐上琴凳，空手点黑白键可以弹奏六个八度。用指南针的音乐设置暂时停播配乐，琴键仍会发声。音量调到 0 则两者一起静音。
 
-在 1.0.6 离线导览中选择「初雪玩具街 → 羊毛合奏厅」，点击取景图左上角的「散场之后，还有一首」可边听边环顾房间。
+在 1.0.7 离线导览中选择「初雪玩具街 → 羊毛合奏厅」，点击取景图左上角的「散场之后，还有一首」可边听边环顾房间。
 
 [原曲](https://www.bellandcomusic.com/the-end-of-the-world-chords.html)由 Arthur Kent 作曲，Sylvia Dee 作词。馆内的纯器乐版单独编配和合成，未使用演唱录音。使用了 Versilian Studios 的 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) 乐器采样。采样的 CC0 声明仅适用于这些采样，歌曲本身的权利归原权利人所有。
 
@@ -79,7 +92,7 @@
 
 ## 彩陶花窗馆
 
-下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.12](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.12.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
+下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.13](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.13.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
 
 - 青色沿用 47 张原图，六个面都能向四周连接。
 - 另外 12 色的顶面和底面用同款竖窗的四张原图。单格用 `3`，两格用 `2、0`，三格用 `2、1、0`，再加一格就在中间多用一张 `1`。
