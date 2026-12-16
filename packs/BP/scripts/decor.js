@@ -1,12 +1,12 @@
 import {system,world} from "@minecraft/server";
+import {wallPose} from "./wall.js";
 
 const D="minecraft:cardinal_direction",T="mzc:turn",F="mzc:drape",H="mzc:lift",G="mzc:spin",W="mzc:swing";
 const seatType="mzc:wood_seat", seats=new Set(["mzc:oak_log_1","mzc:oak_log_2"]);
 const dirs=["north","east","south","west"];
 const delayed=new Map(), claims=new Set(), occupied=new Map(), locks=new Map();
 const key=(d,p)=>[d.id,p.x,p.y,p.z].join("/");
-function angle(p){
- const r=p.getState(T);
+function angle(p,r=p.getState(T)){
  return dirs.indexOf(p.getState(D))*90+(r===3?-1:r)*22.5;
 }
 function tell(player,s){
@@ -125,8 +125,12 @@ export function operate(b,player,hit={x:.5,z:.5}){
   // A tied curtain from an old save has a different default than a new closed one.
   const def=Number(b.typeId.slice(-1))-1,state=p.getState(F);
   const tied=state>2?state-2:(def+state)%3;
-  const a=angle(p)*Math.PI/180;
-  const side=tied||(((hit.x-.5)*Math.cos(a)+(hit.z-.5)*Math.sin(a))<=0?1:2);
+  const step=p.getState(T),{turn,roll}=step===4?wallPose(b):{turn:step,roll:0};
+  // Undo yaw and then the clockwise wall tilt before choosing the tied side.
+  const a=angle(p,turn)*Math.PI/180,r=roll*Math.PI/8;
+  const across=(hit.x-.5)*Math.cos(a)+(hit.z-.5)*Math.sin(a);
+  const localX=across*Math.cos(r)-((hit.y??.5)-.5)*Math.sin(r);
+  const side=tied||(localX<=0?1:2);
   frames(b,F,[side+2,((tied?0:side)-def+3)%3],[3]);sound(b,"step.cloth",tied?.82:1.1);
  }else if(p.getState(H)!==undefined){
   const v=p.getState(H),down=v>=2,parts=[];
@@ -146,7 +150,7 @@ function relevant(b){
 world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
  const held=e.itemStack?.typeId;
  if(["minecraft:compass","minecraft:feather","minecraft:paper"].includes(held)&&e.player.hasTag("mzc_gallery_user"))return;
- if(e.cancel||!e.block.typeId.startsWith("mzc:")||held==="mzc:rotator"||e.player.isSneaking||!relevant(e.block))return;
+ if(e.cancel||!e.block.typeId.startsWith("mzc:")||held==="mzc:rotator"||held==="mzc:wall_rotator"||e.player.isSneaking||!relevant(e.block))return;
  const player=e.player,at=e.block.location,d=e.block.dimension,hit=e.faceLocation,was=e.block.permutation;
  e.cancel=true;
  if(e.isFirstEvent===false||locks.has(player.id))return;

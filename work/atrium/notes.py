@@ -1,7 +1,7 @@
 """Visitor hand-off and the reproducible record of the packaged edition."""
 from common import *
-WORLD=OUT/'Mizuno_Seasons_1.0.2.mcworld'
-EXTRA=OUT/'Mizuno_CIT_1.2.8.mcaddon'
+WORLD=OUT/'Mizuno_Seasons_1.0.3.mcworld'
+EXTRA=OUT/'Mizuno_CIT_1.2.9.mcaddon'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
 heading='水野四季馆  ·  花时漫游'
@@ -9,24 +9,24 @@ def writeText(name,t):
  p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
 def opening():
  text=f"""{heading}
-基岩版 26.70 起  /  展馆 1.0.2  /  装饰 1.2.8
+基岩版 26.70 起  /  展馆 1.0.3  /  装饰 1.2.9
 
 先打开哪一个文件
 
 只想参观，打开 {WORLD.name} 就够了。
 导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
 地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览、十首分区配乐和一首隐藏曲。
-若已玩过旧版，请把 1.0.2 导入为新世界。旧存档会保留原来的建筑和进度。
+若已玩过旧版，请把 1.0.3 导入为新世界。旧存档会保留原来的建筑和进度。
 1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
 
 想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
-更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.8 即可。
+更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.9 即可。
 从 1.2.5 升级后，走近以前铺好的花窗，等附近区块加载，装饰包会补齐横铺的接缝。
-从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.8。
+从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.9。
 
 想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
 用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
-{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.2 地图和配套离线导览中查看。
+{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.3 地图和配套离线导览中查看。
 
 从樱花树下出发
 
@@ -59,7 +59,16 @@ def opening():
    在小兔乐队拿胡萝卜点 #182 棕兔玩偶，到雪人乐队拿雪球点 #206 迷你雪人，或带上音符盒听合奏。
 5　织光旅舍 → 晨橡房
    手持床点 #1 原木床架，装上后按原版规则使用。潜行用剪刀可拆下无人使用的床。
-   空手试试凳子、窗帘和台灯。想换个角度，从「材料与互动用品」领旋转杖。横向多格款保留放置朝向。
+   空手试试凳子、窗帘和台灯。想换个角度，从「材料与互动用品」领旋转杖。
+
+两把旋转杖
+
+· 从指南针的「材料与互动用品」领取，或在创造物品栏中搜索「壁挂旋转杖」。
+· 普通旋转杖调整水平方向。新杖在墙面内转动装饰，正对装饰点击顺时针 22.5°，潜行点击逆时针。
+  共 16 档，转回 0° 时恢复原模型。两把杖可交替使用，横向占多格的装饰仍然锁定。
+· 合成壁挂旋转杖用木棍、金锭、紫水晶碎片各一，摆放顺序不限。命令 /give @s mzc:wall_rotator
+· 竖向多格装饰整体旋转，仍点原占位格操作。物品框里的物品跟着转，空手可单独转物品。
+  原版墙牌需要保持直立。已装入的告示牌先潜行空手取下，框回正后再装。
 
 散场之后，还有一首
 
@@ -79,6 +88,16 @@ def opening():
 """
  writeText('入馆指南.txt',text)
 def proof():
+ from wallcheck import verify as check_wall
+ wall=check_wall()
+ assert wall['walls']==read(WORK/'addon.json')['walls']==438 and wall['tall']==13
+ runs=read(WORK/'walltest.json')
+ assert [(p['phase'],p['actors']) for p in runs]==[('rotate',1),('reload',0)]
+ for phase in runs:
+  base=WORK/'runs'/(WORK/'walltest.txt').read_text()/phase['phase']
+  t=(base/'console.log').read_text('utf-8')
+  assert 'SEASONS SUCCESS '+js(phase) in t and '1.2.9' in t and 'Quit correctly' in t
+  assert not (base/'issues.txt').read_text('utf-8').strip()
  cert=read(WORK/'certificate.json');audit=read(WORK/'audit.json')
  match=read(WORK/'ctm_check.json');glass=read(WORK/'glass_lab.json');old=read(WORK/'legacy_updated.json')
  cap=read(WORK/'capcheck.json');gallery=read(WORK/'allcardsQA.json');boards=read(WORK/'sampleQA.json')
@@ -92,14 +111,14 @@ def proof():
   else:assert 'SEASONS SUCCESS' in t,log
   if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
   if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t and 'listening room, replay and return OK' in t
-  assert '1.2.8' in t
+  assert ('1.2.8' if log in ('rejoin','glasslab') else '1.2.9') in t
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
  assert sha(MP4)==film['sha256']
  checks=[WORLD,EXTRA,HTML,MP4]
  assert all(p.is_file()for p in checks)
- assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,8])==2
- assert list(cert['packs'].values()).count([1,0,2])==2 and forms['passed']
+ assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,9])==2
+ assert list(cert['packs'].values()).count([1,0,3])==2 and forms['passed']
  assert len(cert['music'])==11 and cert['music'][-1]['sha256']==sha(D/'score/sounds/music/seasons/coda.ogg')
  assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
  assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
@@ -109,22 +128,28 @@ def proof():
  assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
  checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
  (OUT/'SHA256SUMS.txt').write_bytes((checksums+'\n').encode('ascii'))
- text=f"""{heading}  /  验收记录（展馆 1.0.2 · 装饰 1.2.8）
+ text=f"""{heading}  /  验收记录（展馆 1.0.3 · 装饰 1.2.9）
 基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-16
 
 成品复核
 · 地图压缩包内 {cert['archive']['files']:,} 项。验证 LevelDB 可读，世界内 2 个行为包和 3 个资源包的标识与版本对应。
-· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.8 和地图内嵌版逐个文件一致。
+· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.9 和地图内嵌版逐个文件一致。
 · {audit['placed']:,} 个地图构件方块与保存的数据对照。展品陈列记录 {audit['placements']:,} 处。
 · 图鉴 1,059 款，其中 980 个主款、79 个合并摆法。地图中 6 个兼容变体不另占图鉴编号。
 · 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
 · 23 处小建筑使用分区配色。{audit['rails']['count']:,} 块连通栅栏的邻接状态符合预期。
 · 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
 
+壁挂旋转杖
+· 共 {wall['walls']} 种壁挂摆法，其中 {wall['tall']} 种为竖向多格。横向跨格的装饰继续锁定。
+· 静态比对 {wall['views']} 种外观的 {wall['faces']:,} 个贴图面，检查四面墙上共 {wall['poses']:,} 个角度组合。
+· 隔离测试世界中模拟点击 {sum(p['clicks'] for p in runs)} 次，核对正转、潜行反转、16 步回正、两把旋转杖交替使用及落地装饰排除。
+· 检查壁灯开关、双格挂画、物品框和时钟的状态。保存重启后角度保留，拆除后未留下显示实体。
+
 连接玻璃
 · Java 原包 13 组规则和 {cap['originals']} 张玻璃 PNG 已核对，贴图逐字节一致。南北和东西两种铺法各测 1 至 32 格，合计 {cap['horizontal']} 组，每组检查顶面和底面。
 · 静态枚举 13 色共 {cap['patterns']:,} 种邻接情形，检查 {cap['checks']:,} 个可见面、{cap['columns']:,} 组竖纹和 {cap['seams']:,} 组接边像素。
-· 服务端另测 {glass['count']:,} 种平面排列，含跨区块、挖空、更换颜色和多层叠放，共 {glass['hits']:,} 次状态核对。
+· 1.2.8 的玻璃专项回归记录沿用至本版，连接代码和贴图保持不变。服务端另测 {glass['count']:,} 种平面排列，含跨区块、挖空、更换颜色和多层叠放，共 {glass['hits']:,} 次状态核对。
 · 重新读档核对 {match['cells']:,} 个玻璃与陶瓦坐标，状态不符 {match['bad']} 处。
 · 从 1.2.5 独立测试世界升级，未拆除的平台中 {old['already']} / 300 块玻璃在模拟玩家走近后连纹正确，12 组竖窗保持原顺序。
 · 连接只发生在相同的玻璃之间。12 种竖窗保留侧边窗棂，青色才是六面都按周边拼接的款式。

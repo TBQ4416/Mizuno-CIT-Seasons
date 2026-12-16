@@ -32,7 +32,7 @@ class Form{
  constructor(){this.icons=[];this.choice=[];this.inputs=[]}
  title(t){this.t=t;return this}
  body(t){this.b=t;return this}
- button(t,icon){this.choice.push(t);if(icon){assert.ok(fs.existsSync(mza+icon+'.png'),icon);icons.add(icon)}return this}
+ button(t,icon){this.choice.push(t);if(icon){assert.ok([mza,'../../packs/RP/'].some(dir=>fs.existsSync(dir+icon+'.png')),icon);icons.add(icon)}return this}
  textField(...x){this.inputs.push(x);return this}
  slider(...x){this.inputs.push(x);return this}
  dropdown(...x){this.inputs.push(x);return this}
@@ -109,6 +109,10 @@ for (const phrase of ["三块用 2、1、0", "顶底", "优先南北", "东西�
 let res=await ui("搜索展品",["",0,false],"下一页","下一页","上一页");assert.ok(res.b.includes('2 / 106'));
 res=await ui("初次参观","搜索展品",["Missing_prop__",0,false]);assert.ok(res.b.includes("没有找到"));
 await ui("人气互动","最近看过","#628","前往展品");dest([CATALOG[627][10],64,CATALOG[627][11]]);
+for(const [tool,id] of [["装饰旋转杖","mzc:rotator"],["壁挂旋转杖","mzc:wall_rotator"]]){
+ owned.length=0;await ui("材料与互动",tool);
+ assert.deepEqual(owned.map(x=>x.typeId),[id]);
+}
 let num=(await ui("材料与互动")).choice.length;
 for(let i=0;i<num-1;i++){owned.length=0;await ui("材料与互动",i);assert.ok(owned.length)}
 // Exercise the real panel callbacks, including the nested room -> studio -> room trip.

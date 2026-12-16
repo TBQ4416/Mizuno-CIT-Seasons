@@ -1,0 +1,162 @@
+// Installed only by walltest.py. Interactions go through a real inventory slot
+// and before-event dispatch, never through the implementation's rotate helper.
+import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
+import {BlockPermutation, Direction, GameMode, ItemStack, system, world} from "@minecraft/server";
+
+const tool="mzc:wall_rotator", art="mzc:wall_art", paint="mzc:painting_0";
+const facing="minecraft:cardinal_direction", turn="mzc:turn", roll="mzc:roll";
+const spot={x:8,y:65,z:8}, center={x:8.5,y:65,z:8.5};
+const wait=n=>new Promise(done=>system.runTimeout(()=>done(undefined),n));
+const check=(ok,why)=>{if(!ok)throw Error(why);};
+const log=s=>console.log("SEASONS "+s);
+const walls=[
+    {name:"north",dx:0,dz:-1,face:Direction.South},
+    {name:"east",dx:1,dz:0,face:Direction.West},
+    {name:"south",dx:0,dz:1,face:Direction.North},
+    {name:"west",dx:-1,dz:0,face:Direction.East}
+];
+
+async function run(phase){
+    const dim=world.getDimension("overworld");
+    const block=()=>dim.getBlock(spot);
+    const actors=()=>dim.getEntities({type:art,location:center,maxDistance:0.48});
+    const desc=()=>JSON.stringify([block().typeId,block().permutation.getAllStates(),
+        actors().map(e=>[e.getProperty(roll),e.location])]);
+    const standing=({dx,dz})=>({x:center.x-dx*3,y:64,z:center.z-dz*3});
+    const first=phase==="rotate";
+    if(first){
+        for(let x=4;x<=12;x++)for(let z=4;z<=12;z++)
+            dim.getBlock({x,y:63,z}).setType("minecraft:oak_planks");
+        block().below().setType("minecraft:oak_planks");
+    }
+    const p=spawnSimulatedPlayer({...standing(walls[0]),dimension:dim},"WallTester",GameMode.Creative);
+    let clicks=0;
+    try{
+        await wait(16);
+        const bag=p.getComponent("minecraft:inventory").container;
+        const slot=1;
+        bag.setItem(slot,new ItemStack(tool));
+        p.selectedSlotIndex=slot;
+        let wall=walls[0];
+        p.teleport(standing(wall),{facingLocation:center});
+        await wait(5);
+        const support=({dx,dz})=>dim.getBlock({x:spot.x+dx,y:spot.y,z:spot.z+dz});
+        async function fixture(id,next=walls[0],extra={}){
+            support(wall).setType("minecraft:air");
+            wall=next;
+            support(wall).setType("minecraft:oak_planks");
+            p.teleport(standing(wall),{facingLocation:center});
+            block().setPermutation(BlockPermutation.resolve(id,{[facing]:wall.name,...extra}));
+            await wait(6);
+        }
+        async function click(sneak=false,held=tool,at=spot){
+            if(bag.getItem(slot)?.typeId!==held)bag.setItem(slot,new ItemStack(held));
+            p.isSneaking=sneak;
+            await wait(1);
+            p.useItemInSlotOnBlock(slot,at,wall.face);
+            await wait(2);
+            p.stopUsingItem();
+            p.isSneaking=false;
+            await wait(10);
+            clicks++;
+        }
+        async function expect(step,id=paint){
+            for(let tries=0;tries<30;tries++){
+                const b=block(),states=b.permutation.getAllStates(),found=actors();
+                if(b.typeId===id && states[facing]===wall.name &&
+                   states[turn]===(step?4:0) && found.length===(step?1:0) &&
+                   (!step||found[0].getProperty(roll)===step))return;
+                await wait(2);
+            }
+            throw Error([phase,wall.name,id,"expected step",step,"click",clicks,desc()].join(" "));
+        }
+        if(first){
+            await fixture(paint);
+            await expect(0);
+            await click();await expect(1);
+            await click(true);await expect(0);
+            await click(true);await expect(15);
+            await click();await expect(0);
+            for(let i=1;i<=16;i++){await click();await expect(i%16);}
+            log("wall painting 16 steps and both wraps OK");
+            for(const side of walls.slice(1)){
+                await fixture(paint,side);
+                await click();await expect(1);
+                await click(true);await expect(0);
+            }
+            // An alternate merged wall model should keep its lamp switch.
+            const lamp="mzc:torch_0_wall";
+            await fixture(lamp,walls[0],{"mzc:lit":false});
+            await click();await expect(1,lamp);
+            check(block().permutation.getAllStates()["mzc:lit"]===false,"wall tool lit the lamp");
+            const unlit=actors()[0].getProperty("mzc:view");
+            await click(false,"minecraft:stick");
+            check(block().permutation.getAllStates()["mzc:lit"]&&actors()[0].getProperty("mzc:view")!==unlit,"lit appearance");
+            await click(false,"minecraft:stick");
+            await click(true);await expect(0,lamp);
+            check(block().permutation.getAllStates()["mzc:lit"]===false,"reverse lit the lamp");
+            await fixture("mzc:acacia_sign_bar");
+            await click(true);await expect(15,"mzc:acacia_sign_bar");
+            check(actors()[0].getProperty("mzc:reverse")===1,"reversed wall model");
+            await click();await expect(0,"mzc:acacia_sign_bar");
+            await fixture(paint,walls[0],{[turn]:3});
+            await click();await expect(1);
+            check(actors()[0].getProperty("mzc:pose")===15,"original yaw lost");
+            await click(false,"mzc:rotator");
+            check(actors()[0].getProperty("mzc:pose")===0,"yaw did not advance");
+            await click(true);await expect(0);
+            const tall="mzc:painting_2";
+            await fixture(tall);
+            const top=block().above();
+            if(top.isAir)top.setPermutation(block().permutation.withState("minecraft:multi_block_part",1));
+            await click(false,tool,top.location);await expect(1,tall);
+            check(top.permutation.getState(turn)===4,"upper part not rolled");
+            await click(true);await expect(0,tall);
+            check(top.permutation.getState(turn)===0,"upper part not restored");
+            block().setType("minecraft:air");await wait(4);
+            await fixture("mzc:item_frame_0");
+            await click(false,"minecraft:apple");
+            const holders=()=>dim.getEntities({type:"mzc:frame_holder",location:center,maxDistance:1.4});
+            check(holders().length===1,"item not attached");
+            await click();await expect(1,"mzc:item_frame_0");await wait(12);
+            check(holders()[0].getProperty("mzc:wall_roll")===1,"held picture orientation");
+            await click(true);await expect(0,"mzc:item_frame_0");
+            await fixture("mzc:clock_0");
+            await click();await expect(1,"mzc:clock_0");
+            await click(true,"minecraft:clock");await wait(7);
+            const dial=block().permutation.getAllStates();
+            check(actors()[0].getProperty("mzc:time")===12*Number(dial["mzc:clock_hour"])+Number(dial["mzc:clock_minute"]),"clock hands");
+            await click(true);await expect(0,"mzc:clock_0");
+            log("lit texture, reversed model, yaw, two-part art, item frame and dial OK");
+            // A floor decoration must neither rotate nor start its animation.
+            const floor="mzc:book_and_quill_3";
+            await fixture(floor);
+            await click();await expect(0,floor);
+            check(block().permutation.getAllStates()["mzc:motion"]===0,"typewriter activated");
+            await click(true);await expect(0,floor);
+            log("wall directions, lamp state and floor exclusion OK");
+            await fixture(paint);
+            for(let i=1;i<=3;i++){await click();await expect(i);}
+            check(dim.getEntities({type:art}).length===1,"duplicate art before save");
+        }else{
+            await expect(3);
+            await click(true);await expect(2);
+            bag.setItem(slot,undefined);
+            await wait(5);
+            p.breakBlock(spot,Direction.South);
+            await wait(6);p.stopBreakingBlock();
+            for(let n=0;n<50&&actors().length;n++)await wait(2);
+            check(block().isAir && !dim.getEntities({type:art}).length,"break cleanup "+desc());
+            check(support(wall).typeId==="minecraft:oak_planks","support removed");
+            log("wall save, reload, reverse and removal OK");
+        }
+        return {phase,clicks,actors:dim.getEntities({type:art}).length};
+    }finally{
+        if(p.isValid)p.disconnect();
+    }
+}
+
+system.afterEvents.scriptEventReceive.subscribe(e=>{
+    if(e.id!=="seasons:walltest"||!["rotate","reload"].includes(e.message))return;
+    run(e.message).then(r=>log("SUCCESS "+JSON.stringify(r))).catch(err=>log("FAIL "+err+" "+err.stack));
+});

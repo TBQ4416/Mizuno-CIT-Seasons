@@ -1,4 +1,4 @@
-pack.name=Mizuno · Cottage Decor  1.2.8  |  RP
+pack.name=Mizuno · Cottage Decor  1.2.9  |  RP
 pack.description=980 placeable decorations · Original art by Mizuno · Personal CIT port, JE 1.20.1
 mzc:itemGroup.name.home=Mizuno · Furniture & Windows
 mzc:itemGroup.name.textile=Mizuno · Awnings & Linens
@@ -988,6 +988,7 @@ tile.mzc:dark_oak_sign_welcome.name=Dark Oak Sign - Welcome §8· Mizuno§r
 tile.mzc:dark_oak_sign_xp_farm.name=Dark Oak Sign - XP Farm §8· Mizuno§r
 tile.mzc:chest_10.name=Open Adventure Chest §8· Mizuno§r
 item.mzc:rotator.name=Decor Rotation Wand §8· Mizuno§r
+item.mzc:wall_rotator.name=Wall Rotation Wand §8· Mizuno§r
 entity.mzc:wood_seat.name=Wooden Seat
 mzc:itemGroup.name.glass=Mizuno · Connected Glass
 mzc:itemGroup.name.rail=Mizuno · Fences & Gates

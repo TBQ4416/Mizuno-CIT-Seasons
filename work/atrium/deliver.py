@@ -19,8 +19,44 @@ def checkzip(p):
   for n in z.namelist():
    assert not n.startswith('/') and '\\' not in n and '..'not in Path(n).parts
   return len(z.namelist())
+def wall_addon():
+ from wallcheck import verify
+ import sys
+ sys.path.insert(0,str(ROOT/'tools'))
+ import project
+ verify()
+ packs=project.load_packs()
+ # A rolled decoration keeps its original unrolled permutations and all old yaw values.
+ changed=[]
+ with zipfile.ZipFile(OUT/'Mizuno_CIT_1.2.8.mcaddon') as old:
+  for key,prefix in project.ADDON.items():
+   with zipfile.ZipFile(io.BytesIO(old.read(key))) as prev:
+    for name in prev.namelist():
+     if name.endswith('/'):continue
+     payload=packs[prefix][name]
+     if name=='scripts/ctm.js' or name.startswith(('textures/blocks/','models/blocks/')):
+      assert payload==prev.read(name),name
+     if not name.startswith('blocks/') or payload==prev.read(name):continue
+     doc=json.loads(payload)
+     b=doc['minecraft:block']
+     assert b['description']['states']['mzc:turn'].pop()==4
+     assert 'mzc:wall_view' in b['permutations'].pop()['components']
+     assert doc==json.loads(prev.read(name)),name
+     changed.append(name)
+ assert len(changed)==438,len(changed)
+ f=OUT/'Mizuno_CIT_1.2.9.mcaddon'
+ temp=WORK/'wall-addon.tmp'
+ project.make_addon(packs,temp)
+ project.verify(packs,temp,None)
+ assert checkzip(temp)==2
+ os.replace(temp,f)
+ save(WORK/'addon.json',dict(bytes=f.stat().st_size,sha256=sha(f),walls=len(changed)))
+ print(f,f.stat().st_size,sha(f))
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
+ version=read(BP/'manifest.json')['header']['version']
+ if version==[1,2,9]:return wall_addon()
+ assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.
  with zipfile.ZipFile(ADDON)as baseline:

@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[展馆 1.0.2](outputs/水野四季馆/Mizuno_Seasons_1.0.2.mcworld) · [装饰 1.2.8](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[展馆 1.0.3](outputs/水野四季馆/Mizuno_Seasons_1.0.3.mcworld) · [装饰 1.2.9](outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -12,15 +12,23 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Mizuno_Seasons_1.0.2.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.2.mcworld) | 导入完整展馆 |
-| [Mizuno_CIT_1.2.8.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
+| [Mizuno_Seasons_1.0.3.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.3.mcworld) | 导入完整展馆 |
+| [Mizuno_CIT_1.2.9.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.2 地图与配套导览、1.2.8 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.3 地图与配套导览、1.2.9 装饰包和原参观短片 |
+
+## 壁挂旋转杖
+
+正对墙上的装饰，手持**壁挂旋转杖**点击一次，顺时针转 **22.5°**。潜行点击则逆时针转。共 16 档，转满一圈回到 0°。原来的装饰旋转杖仍用于调整水平朝向，两把杖可以交替使用。
+
+- 在展馆用指南针打开「材料与互动用品」，直接领杖。其他世界可在工作台用木棍、金锭、紫水晶碎片各一个无序合成，或输入 `/give @s mzc:wall_rotator`。
+- 支持 438 种壁挂摆法，包括 13 种竖向多格装饰。长挂画会整体转动，仍需瞄准原来占用的格子。横向跨格的装饰保持锁定。
+- 展示框里的物品会随框一起转，空手点击可单独转动物品。招牌框装有原版告示牌时，先潜行空手取下告示牌。框回到 0° 后可以重新装入。
 
 ## 散场之后，还有一首
 
-1.0.2 的初雪玩具街藏着一间小小的听音室。不需要集齐印章。旧世界不会自动增加建筑，请导入新版地图，原存档可以保留。
+1.0.3 的初雪玩具街藏着一间小小的听音室。不需要集齐印章。旧世界不会自动增加建筑，请导入新版地图，原存档可以保留。
 
 <details>
 <summary>查看入口、曲目和演奏方法</summary>
@@ -31,7 +39,7 @@
 
 房间里循环播放[《The End of the World》交响器乐版](work/atrium/score/sounds/music/seasons/coda.ogg)，约 3 分 19 秒。双簧管和单簧管先唱出主题，随后交给小提琴、长笛和大提琴。坐上琴凳，空手点黑白键可以弹奏六个八度。用指南针的音乐设置暂时停播配乐，琴键仍会发声。音量调到 0 则两者一起静音。
 
-在 1.0.2 离线导览中选择「初雪玩具街 → 羊毛合奏厅」，点击取景图左上角的「散场之后，还有一首」可边听边环顾房间。
+在 1.0.3 离线导览中选择「初雪玩具街 → 羊毛合奏厅」，点击取景图左上角的「散场之后，还有一首」可边听边环顾房间。
 
 [原曲](https://www.bellandcomusic.com/the-end-of-the-world-chords.html)由 Arthur Kent 作曲，Sylvia Dee 作词。馆内的纯器乐版单独编配和合成，未使用演唱录音。使用了 Versilian Studios 的 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) 乐器采样。采样的 CC0 声明仅适用于这些采样，歌曲本身的权利归原权利人所有。
 
@@ -39,7 +47,7 @@
 
 ## 彩陶花窗馆
 
-下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.8](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
+下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.9](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
 
 - 青色沿用 47 张原图，六个面都能向四周连接。
 - 另外 12 色的顶面和底面用同款竖窗的四张原图。单格用 `3`，两格用 `2、0`，三格用 `2、1、0`，再加一格就在中间多用一张 `1`。

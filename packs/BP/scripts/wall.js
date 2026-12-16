@@ -1,0 +1,194 @@
+import {system, world} from "@minecraft/server";
+import {views} from "./wall_data.js";
+
+// turn 0..3 are the original meshes. 4 delegates drawing to a non-colliding
+// projection. The real blocks still own interaction, lighting, loot and ticking.
+const art="mzc:wall_art", turn="mzc:turn", facing="minecraft:cardinal_direction";
+const part="minecraft:multi_block_part", dirs=["north","east","south","west"];
+const active=new Map(), pending=new Map();
+const tag=(d,p)=>"mzc:wall:"+d.id+":"+p.x+","+p.y+","+p.z;
+const local=b=>views[b.typeId.slice(4)];
+const center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
+function anchor(b,info){
+    const p=b.location;
+    if(info.height)p.y-=Math.sign(info.height)*b.permutation.getState(part);
+    return p;
+}
+function cells(dim,pos,info,b){
+    const h=info.height||1, group=[],source=b.permutation;
+    for(let i=0;i<Math.abs(h);i++){
+        const target=dim.getBlock({x:pos.x,y:pos.y+Math.sign(h)*i,z:pos.z});
+        if(!target||target.typeId!==b.typeId)return;
+        const p=target.permutation;
+        if((info.height&&p.getState(part)!==i)||p.getState(facing)!==source.getState(facing)||
+           p.getState(turn)!==source.getState(turn))return;
+        group.push({target,p});
+    }
+    return group;
+}
+function readPose(b,key){
+    const s=world.getDynamicProperty(key);
+    if(typeof s!=="string")return;
+    const [id,t,r]=s.split("/");
+    if(id!==b.typeId||!(+t>=0&&+t<=3&&+r>0&&+r<16))return;
+    return {turn:+t,roll:+r};
+}
+export function wallPose(b){
+    const info=local(b),t=b.permutation.getState(turn);
+    if(t===4&&info)return readPose(b,tag(b.dimension,anchor(b,info)))||{turn:0,roll:0};
+    return {turn:t||0,roll:0};
+}
+function find(dim,pos,key){
+    const rec=active.get(key);
+    if(rec?.entity.isValid)return rec.entity;
+    active.delete(key);
+    const found=dim.getEntities({type:art,location:center(pos),maxDistance:.25});
+    for(let i=1;i<found.length;i++)found[i].remove();
+    return found[0];
+}
+function remove(dim,pos,key){
+    const e=find(dim,pos,key);
+    if(e?.isValid)e.remove();
+    active.delete(key);
+    if(world.getDynamicProperty(key)!==undefined)world.setDynamicProperty(key,undefined);
+}
+function show(b,info,pos,key,pose,dir){
+    const dim=b.dimension,p=b.permutation;
+    const view=info.frames[info.state?Number(p.getState(info.state)):0];
+    const time=(p.getState("mzc:clock_hour")||0)*12+(p.getState("mzc:clock_minute")||0);
+    const yaw=(dir*4+(pose.turn===3?-1:pose.turn)+16)%16;
+    let e=find(dim,pos,key);
+    const spawn=!e;
+    if(spawn)e=dim.spawnEntity(art,center(pos),{initialRotation:0});
+    try{
+        const data={view,roll:pose.roll,pose:yaw,reverse:info.reverse?1:0,time};
+        for(const [name,value] of Object.entries(data)){
+            const prop="mzc:"+name;
+            if(spawn||e.getProperty(prop)!==value)e.setProperty(prop,value);
+        }
+        active.set(key,{entity:e,dim,pos});
+    }catch(err){
+        if(spawn&&e?.isValid)e.remove();
+        throw err;
+    }
+}
+// Write the complete vertical group in one tick. Never clear the wall or
+// adjacent blocks. Updating a clock, a lamp or a curtain preserves its state.
+function change(group,direction,stage){
+    try{
+        for(const {target,p} of group){
+            const next=p.withState(facing,direction).withState(turn,stage);
+            if(p.getState(turn)!==stage||p.getState(facing)!==direction)target.setPermutation(next);
+        }
+        for(const {target,p} of group){
+            if(target.typeId!==p.type.id||target.permutation.getState(turn)!==stage||
+               target.permutation.getState(facing)!==direction)throw Error("incomplete wall");
+        }
+    }catch(err){
+        for(const {target,p} of group)try{if(target.typeId===p.type.id)target.setPermutation(p);}catch{}
+        throw err;
+    }
+}
+export function rotateWall(b,sign,horizontal=false){
+    const info=local(b),p=b.permutation,dim=b.dimension;
+    if(!info||p.getState("mzc:piece")>0){
+        if(p.getState("mzc:piece")>0||p.getState("mzc:panel")!==undefined||p.getState(part)!==undefined&&!info)
+            return {error:"此款占多格，不能在墙面上旋转。"};
+        return {error:"请对壁挂装饰使用。落地和吊挂款请用普通旋转杖。"};
+    }
+    const pos=anchor(b,info),key=tag(dim,pos),group=cells(dim,pos,info,b);
+    if(!group)return {error:"装饰不完整，请先补齐所有分件。"};
+    if(group.some(({target})=>target.isWaterlogged))return {error:"请先排出装饰中的水。"};
+    const old=wallPose(b);
+    let dir=dirs.indexOf(p.getState(facing)),t=old.turn,r=old.roll;
+    if(horizontal){
+        const next=(dir*4+(t===3?-1:t)+16+sign)%16;
+        t=next%4;
+        dir=((next-t)/4+(t===3?1:0))%4;
+    }else r=(r+16+sign)%16;
+    const previous=world.getDynamicProperty(key);
+    try{
+        if(r){
+            show(b,info,pos,key,{turn:t,roll:r},dir);
+            world.setDynamicProperty(key,[b.typeId,t,r].join("/"));
+        }
+        change(group,dirs[dir],r?4:t);
+        if(!r)remove(dim,pos,key);
+    }catch(err){
+        world.setDynamicProperty(key,previous);
+        if(old.roll)queue(dim,pos);else remove(dim,pos,key);
+        return {error:"未能转动，请靠近后重试。"};
+    }
+    return {angle:22.5*(horizontal?(dir*4+(t===3?-1:t)+16)%16:r),step:1};
+}
+function sync(dim,pos,key){
+    if(!dim.isChunkLoaded(pos))return;
+    const b=dim.getBlock(pos);
+    if(!b)return;
+    const info=b.typeId.startsWith("mzc:")&&local(b);
+    if(!info||b.permutation.getState(turn)!==4||b.permutation.getState(part)>0){
+        remove(dim,pos,key);return;
+    }
+    const pose=readPose(b,key);
+    if(!pose){
+        // A pasted structure may lack the per-world angle. Fall back to
+        // visible native geometry instead of leaving an invisible block.
+        const group=cells(dim,pos,info,b);
+        if(group)change(group,b.permutation.getState(facing),0);
+        remove(dim,pos,key);return;
+    }
+    show(b,info,pos,key,pose,dirs.indexOf(b.permutation.getState(facing)));
+}
+let queued=false;
+function flush(){
+    queued=false;
+    let remaining=24;
+    for(const [key,{dim,pos}] of pending){
+        pending.delete(key);
+        try{sync(dim,pos,key);}catch{} // Retry via the block tick after chunk reload.
+        if(--remaining===0)break;
+    }
+    if(pending.size){queued=true;system.run(flush);}
+}
+function queue(dim,pos){
+    pending.set(tag(dim,pos),{dim,pos});
+    if(!queued){queued=true;system.run(flush);}
+}
+function changed({block}){
+    const info=local(block);
+    if(info)queue(block.dimension,anchor(block,info));
+}
+system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
+    blockComponentRegistry.registerCustomComponent("mzc:wall_view",{
+        onBlockStateChange:changed,onTick:changed,
+        onBreak({block,brokenBlockPermutation:p}){
+            const info=views[p.type.id.slice(4)],pos=block.location;
+            if(info?.height)pos.y-=Math.sign(info.height)*p.getState(part);
+            queue(block.dimension,pos);
+        }
+    });
+});
+world.afterEvents.entityLoad.subscribe(({entity:e})=>{
+    if(!e.isValid||e.typeId!==art)return;
+    const p=e.location;
+    queue(e.dimension,{x:Math.floor(p.x),y:Math.round(p.y),z:Math.floor(p.z)});
+});
+// Check only currently mounted objects, including command replacements.
+let cursor;
+system.runInterval(()=>{
+    if(!active.size)return;
+    if(!cursor)cursor=active.entries();
+    for(let i=0;i<24;i++){
+        const row=cursor.next();
+        if(row.done){cursor=undefined;break;}
+        const [key,{entity:e,dim,pos}]=row.value;
+        try{
+            if(!dim.isChunkLoaded(pos)){active.delete(key);continue;}
+            if(!e.isValid||dim.getBlock(pos)?.permutation.getState(turn)!==4){
+                queue(dim,pos);continue;
+            }
+            const p=e.location;
+            if(p.x!==pos.x+.5||p.y!==pos.y||p.z!==pos.z+.5)e.teleport(center(pos),{dimension:dim});
+        }catch{if(!e.isValid)active.delete(key);}
+    }
+},5);

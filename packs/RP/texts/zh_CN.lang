@@ -1,4 +1,4 @@
-pack.name=Mizuno · 生活装饰  1.2.8  |  RP
+pack.name=Mizuno · 生活装饰  1.2.9  |  RP
 pack.description=980 种可摆放装饰 · 原作 Mizuno · Java CIT 1.20.1 私人移植
 mzc:itemGroup.name.home=Mizuno · 家具与窗饰
 mzc:itemGroup.name.textile=Mizuno · 遮阳篷与衣物
@@ -988,6 +988,7 @@ tile.mzc:dark_oak_sign_welcome.name=深色橡木招牌 · 欢迎光临 §8· Miz
 tile.mzc:dark_oak_sign_xp_farm.name=深色橡木招牌 · 经验农场 §8· Mizuno§r
 tile.mzc:chest_10.name=敞开的冒险宝箱 §8· Mizuno§r
 item.mzc:rotator.name=装饰旋转杖 §8· Mizuno§r
+item.mzc:wall_rotator.name=壁挂旋转杖 §8· Mizuno§r
 entity.mzc:wood_seat.name=木凳座位
 mzc:itemGroup.name.glass=Mizuno · 连接花窗
 mzc:itemGroup.name.rail=Mizuno · 栅栏与栅栏门

@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.8 装饰包和 1.0.2 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.9 装饰包和 1.0.3 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -40,9 +40,15 @@ python tools/project.py world
 
 第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.8 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面直接引用 `packs/RP/textures/blocks/mzc/ctm` 中的原图。修改连接规则时只需在 `work/atrium/roofpane.py` 调整原图编号和模型朝向，并同步试铺预览与测试。
 
+## 壁挂模型与旋转
+
+修改壁挂方块、模型或材质绑定后，在 `work/atrium` 执行 `python wallart.py`，一并提交生成的方块状态、模型、控制器和 `wall_data.js`。普通方块沿用原来的 `mzc:turn` 数值 0 至 3。数值 4 用于启用壁挂旋转显示，原朝向和墙面角度按维度及位置保存在世界里。回正时恢复方块原本的显示方式。
+
+执行 `python wallart.py --check` 可检查生成文件是否同步。`python wallcheck.py` 检查贴图面、四种朝向和 16 档角度。服务端环境就绪后，`python walltest.py` 会在隔离世界模拟点击、重启读档及拆除清理。手工复测时，面对四个方向的墙分别检查正转和潜行反转，尝试在挂画、钟、展示框和壁灯上交替用两把杖。
+
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.2 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.3 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -68,13 +74,16 @@ python layout.py
 python nav.py
 python guidebuild.py
 node --experimental-vm-modules control.mjs
+python wallart.py --check
+python walltest.py
+python deliver.py
 python cast.py twilight
 python edition.py
 python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 限定了从 1.2.5 到 1.2.8 的变更范围，仅适用于复核本次玻璃更新。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.9 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
@@ -90,7 +99,7 @@ try {
 
 ## 全景导览与影片
 
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.2 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.3 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
 python viewmesh.py twilight

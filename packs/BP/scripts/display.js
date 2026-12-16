@@ -1,4 +1,5 @@
 import {world,system,ItemStack,BlockPermutation,BlockTypes,ItemTypes} from "@minecraft/server";
+import {wallPose} from "./wall.js";
 
 // The real stack lives in one non-siphonable slot. The hand is render-only:
 // no item name, lore, book content or player input ever goes into a command.
@@ -15,19 +16,22 @@ const signName=id=>id==="minecraft:oak_sign"?"minecraft:wall_sign":id.replace("d
 const native=id=>id==="minecraft:wall_sign"||id.endsWith("_wall_sign");
 function tell(p,msg){try{p.onScreenDisplay.setActionBar(msg);}catch{}}
 function sound(b,pitch=1){try{b.dimension.playSound("random.click",b.center(),{pitch,volume:.45});}catch{}}
-function pose(p){
-    const n=directions.indexOf(p.getState(wall)),step=p.getState(stage)||0;
-    return n*90+(step===3?-1:step)*22.5;
+function pose(b){
+    const p=b.permutation,n=directions.indexOf(p.getState(wall)),step=p.getState(stage)||0;
+    const {turn,roll}=step===4?wallPose(b):{turn:step,roll:0};
+    return {yaw:n*90+(turn===3?-1:turn)*22.5,roll};
 }
-function mountPoint(b,depth){
-    const p=b.center(),a=pose(b.permutation)*Math.PI/180;
+function mountPoint(b,depth,yaw){
+    const p=b.center(),a=yaw*Math.PI/180;
     p.x+=Math.sin(a)*depth;p.z-=Math.cos(a)*depth;return p;
 }
 function orient(e,b,data){
     const plaque=e.typeId===trim;
     if(!plaque)migrateView(e,data);
-    const angle=plaque?180+90*data.face:pose(b.permutation);
-    const p=plaque?{x:data.x+.5,y:data.y,z:data.z+.5}:mountPoint(b,data.depth);
+    const {yaw:angle,roll}=plaque?{yaw:180+90*data.face,roll:0}:pose(b);
+    // The frame rotates around the item centre. Keep the item's own 45° steps.
+    if(!plaque&&e.getProperty("mzc:wall_roll")!==roll)e.setProperty("mzc:wall_roll",roll);
+    const p=plaque?{x:data.x+.5,y:data.y,z:data.z+.5}:mountPoint(b,data.depth,angle);
     if(distance(e.location,p)>.00001)e.teleport(p);
     if(Math.abs(((e.getRotation().y-angle+720+180)%360)-180)>.05)e.setRotation({x:0,y:angle});
 }
@@ -162,7 +166,9 @@ function attach(b,p,source,creative,slot){
     const data={...b.location,base:b.typeId,creative,depth:v.depth,form:v.form,view:viewVersion};
     let e;
     try{
-        e=b.dimension.spawnEntity(holder,mountPoint(b,data.depth),{initialRotation:pose(b.permutation)});
+        const {yaw,roll}=pose(b);
+        e=b.dimension.spawnEntity(holder,mountPoint(b,data.depth,yaw),{initialRotation:yaw});
+        e.setProperty("mzc:wall_roll",roll);
         const vault=inventory(e);
         if(!vault||vault.getItem(0))throw Error("no free slot");
         applyView(e,stack,v,false);
@@ -180,6 +186,9 @@ function insertSign(b,p,source,creative){
     const id=source.typeId;
     if(!itemName(id))return false;
     const before=b.permutation,face=directions.indexOf(before.getState(wall));
+    if(before.getState(stage)===4){
+        tell(p,"§e请先用壁挂旋转杖将招牌框转回 0°，再装入告示牌。");return false;
+    }
     if(before.getState(stage)!==0){
         tell(p,"§e原版墙牌需要四正方向，请先将外框转正。");return false;
     }
@@ -253,6 +262,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
     const b=e.block,id=b.typeId;
     if(e.cancel||(!displays.has(id)&&!surrounds.has(id)&&!native(id)))return;
     const p=e.player,held=e.itemStack?.typeId,sneak=p.isSneaking;
+    if(held==="mzc:wall_rotator"){
+        if(native(id)&&find(b)?.e.typeId===trim){
+            e.cancel=true;
+            if(e.isFirstEvent!==false)system.run(()=>tell(p,"§e请先潜行空手取下告示牌，再旋转招牌框。"));
+        }
+        return;
+    }
     if(held==="mzc:rotator"||(p.hasTag("mzc_gallery_user")&&["minecraft:compass","minecraft:paper","minecraft:feather"].includes(held)))return;
     if(sneak&&held)return;
     if(native(id)){

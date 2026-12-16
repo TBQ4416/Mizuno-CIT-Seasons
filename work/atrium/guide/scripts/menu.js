@@ -9,7 +9,7 @@ const pageSize=10;
 export const idFor=new Map(CATALOG.map((r,i)=>[r[0],i+1]));
 const trial=[628,444,518,182,639,1,34,807,221,42,32,451,521,206,123,31];
 const kits=[
- ["日常互动","装床、剪刀、放入树叶、挂告示牌","bed_pink",["bed","shears","oak_leaves","oak_sign","apple","clock","mzc:rotator"]],
+ ["日常互动","装床、剪刀、放入树叶、挂告示牌","bed_pink",["bed","shears","oak_leaves","oak_sign","apple","clock","mzc:rotator","mzc:wall_rotator"]],
  ["玩偶合奏","不同玩偶喜欢不同的小礼物","snowball",["noteblock","carrot","wheat","wheat_seeds","snowball","music_disc_cat","gunpowder"]],
  ["咖啡与书桌","咖啡杯、吐司机、打字机和地球仪","book_writable",["mzc:milk_bucket_4a","mzc:bread_6","mzc:book_and_quill_3","mzc:cartography_table_1a","mzc:clock_0","mzc:oak_log_1"]],
  ["建造材料","木料、屋瓦、墙面、灯具和连纹玻璃","brick",[["oak_planks",64],["spruce_stairs",64],["dark_oak_log",64],["white_terracotta",64],["smooth_sandstone",64],["lantern",16],["mzc:glass_cyan",32]]],
@@ -172,7 +172,8 @@ export async function music(p){
 }
 export function kit(p){
  return choose(p,"木亭 · 自助领取","物品会放进背包，原有物品保留。自由建造区也可直接使用创造物品栏。",[
-  ["旋转杖","brush",p=>give(p,["mzc:rotator"])],
+  ["装饰旋转杖\n水平旋转","mzc_rotator",p=>give(p,["mzc:rotator"])],
+  ["壁挂旋转杖\n顺时针 22.5°，潜行逆时针","mzc_wall_rotator",p=>give(p,["mzc:wall_rotator"])],
   ...kits.map(([a,b,icon,list])=>[a+"\n"+b,icon,p=>give(p,list)]),
   ["补领指南针","compass_item",p=>give(p,[COMPASS])],home
  ]);
