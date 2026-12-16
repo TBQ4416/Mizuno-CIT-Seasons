@@ -15,24 +15,26 @@ git pull --ff-only
 
 ## 最快打包路径
 
-在根目录运行，使用 Python 3.11 标准库即可。运行时包在 `packs`，完整导览和音乐在 `work/atrium/guide` 与 `work/atrium/score`。
+日常交付使用独立装饰包和暖木陈列馆，在小房间测试。大展厅暂停更新，保留 1.0.7 及内置装饰 1.2.13。在根目录运行以下命令，使用 Python 3.11 标准库即可。
 
 ```powershell
 python tools/project.py check
 python tools/project.py addon
-python tools/project.py world
+python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.13 装饰包和 1.0.7 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.14 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
-- `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
+- `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
 
 ## 暖木陈列馆小地图
 
 在根目录运行 `python tools/gallery.py` 即可在 `dist` 建立独立的测试地图。加 `--check` 核对当前交付文件，加 `--output` 写入成品目录。此路径使用 1.2.5 暖木陈列馆的平坦世界模板和分类顺序、当前装饰包与 `work/atrium/room.js`。保留空的 `db/`，首次进入时用脚本生成房间。
 
-使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位。交付文件不含测试脚本和实验开关。
+使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。交付文件不含测试脚本和实验开关。
+
+服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
 ## Blockbench 编辑
 
@@ -41,7 +43,7 @@ python tools/project.py world
 ```powershell
 python tools/edit_models.py
 python tools/edit_models.py --apply
-python tools/project.py world
+python tools/gallery.py
 ```
 
 第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.8 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面直接引用 `packs/RP/textures/blocks/mzc/ctm` 中的原图。修改连接规则时只需在 `work/atrium/roofpane.py` 调整原图编号和模型朝向，并同步试铺预览与测试。
@@ -56,7 +58,7 @@ python tools/project.py world
 
 ## 插花模型与交互
 
-在 `work/atrium` 运行 `python vaseart.py` 同步花器、物品索引和渲染资源，`python vaseart.py --check` 校验生成结果。保留已发布的花种索引和口位顺序。基础模型来自现有的四个水平角度版本，空器沿用原几何。插花状态下才移除瓶塞、隐藏对应的芽或铺上泥土。双盆用状态值的低两位分别记录两处盆口，花种由持久实体按槽位保存。每个花朵实体只保存一件物品，禁止漏斗提取。同步更新小馆的 `VASE_ORDER`、展台位置、图鉴和测试。
+在 `work/atrium` 运行 `python vaseart.py` 同步花器、物品索引和渲染资源，`python vaseart.py --check` 校验生成结果。保留已发布的花种索引和口位顺序。基础模型来自现有的四个水平角度版本，空器沿用原几何。插花状态下才移除瓶塞、隐藏对应的芽或铺上泥土。双盆用状态值的低两位分别记录两处盆口，花种由持久实体按槽位保存。按 [Bedrock Wiki 双花盆示例](https://wiki.bedrock.dev/blocks/precise-interaction#double-flower-pot-example) 分开检查两个盆。把准星射线或触屏点击方向转回模型坐标，取最先碰到的盆身或花茎。改动盆口位置后请运行 `vasetest.py` 核对全部 16 个角度下的两朵花，再运行 `roomtest.py` 检查小馆第一排的红色郁金香与矢车菊。每个花朵实体只保存一件物品，禁止漏斗提取。同步更新小馆的 `VASE_ORDER`、展台位置、图鉴和测试。
 
 实现参考微软的[方块交互事件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/playerinteractwithblockbeforeevent?view=minecraft-bedrock-stable)、[自定义方块组件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable)、[实体库存](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_inventory?view=minecraft-bedrock-stable)和[渲染控制器](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/render_controller.v1.8.0?view=minecraft-bedrock-stable)。在下文的隔离测试环境用 `python vasetest.py` 验证实际物品交换、旋转、存档重载和掉落。
 
@@ -87,7 +89,9 @@ npm run test:browser
 
 `npm test` 会先用 `check_art.py` 将所有玻璃 PNG 与 Java 原包逐字节比对，再遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
 
-## 重建展馆
+## 重建展馆（归档）
+
+以下流程仅用于复现完整展馆。请使用 [1.0.7 对应的工程版本](https://github.com/TBQ4416/Mizuno-CIT-Seasons/tree/bfb18e00409d049cac8849655fd0a7c4e70169c3)。`python tools/project.py world` 用于单独生成展馆开发副本，日常小房间测试可跳过此节。
 
 Windows x64，使用 Python 3.11、Node.js 22。请在干净副本中操作，完整构建会写入导览数据与发行目录。将独立的 Bedrock Dedicated Server 1.26.70.3 测试安装放在 `work/server/dedicated`，包含 `bedrock_server.exe`、原始 `server.properties`、空的 `worlds` 目录与内容为 `[]` 的 `allowlist.json`。服务端需和工程在同一支持硬链接的卷上。不可使用运行中的服务器或含真实玩家存档的目录。测试程序临时使用本机回环地址及空白允许名单，退出时恢复配置。
 
@@ -120,7 +124,7 @@ python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.13 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。归档版本 1.2.13 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 

@@ -54,6 +54,40 @@ async function run(){
         const blooms=()=>dim.getEntities({type:"mzc:vase_flower"});
         const flowers=blooms().length;
         assert(flowers===1,"poppy in centre pot");
+        // Check the first display from the same low front angle as a visitor.
+        const start=player.location,rotation=player.getRotation(),pair=at(-8,1,-9);
+        const nearPair=()=>blooms().filter(e=>e.location.x===pair.x+.5&&e.location.z===pair.z+.5);
+        player.teleport({x:pair.x+.16,y:pair.y-1,z:pair.z+1.89});
+        await wait(6);
+        async function point(x,hand){
+            player.selectedSlotIndex=hand;
+            player.lookAtLocation({x:pair.x+x,y:pair.y+.44,z:pair.z+.75});
+            await wait(6);
+            const ray=player.getBlockFromViewDirection({maxDistance:4,includePassableBlocks:true});
+            assert(ray?.block.typeId==="mzc:flower_pot_1"&&Math.abs(ray.faceLocation.x-x)<.02,
+                "double pot aim "+x+" "+JSON.stringify(ray?.faceLocation));
+            if(hand===8)player.interactWithBlock(pair.location,ray.face);
+            else player.useItemInSlotOnBlock(hand,pair.location,ray.face,ray.faceLocation);
+            await wait(2);
+            if(hand===8)player.stopInteracting();
+            else player.stopUsingItem();
+            await wait(6);
+        }
+        const inPot=shape=>nearPair().find(e=>e.getProperty("mzc:shape")===shape)
+            ?.getComponent("minecraft:inventory").container.getItem(0)?.typeId;
+        await point(.204,slot("minecraft:red_tulip"));
+        assert(inPot(3)==="minecraft:red_tulip"&&!inPot(4)&&pair.permutation.getState("mzc:flowers")===1,"left tulip");
+        await point(.71,slot("minecraft:cornflower"));
+        assert(inPot(3)==="minecraft:red_tulip"&&inPot(4)==="minecraft:cornflower","right cornflower");
+        await point(.204,flower);
+        assert(inPot(3)==="minecraft:poppy"&&inPot(4)==="minecraft:cornflower","left swap");
+        await point(.71,8);
+        assert(inPot(3)==="minecraft:poppy"&&!inPot(4),"right removal");
+        await point(.204,8);
+        assert(!nearPair().length&&!pair.permutation.getState("mzc:flowers"),"left removal");
+        log("double pot: left tulip, right cornflower, left swap and separate removals OK");
+        player.teleport(start,{rotation});
+        await wait(4);
         await click(next,at(0,0,-9));
         assert(!blooms().length,"flowers cleared with display");
         const wallHit=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});

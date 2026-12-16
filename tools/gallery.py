@@ -67,8 +67,34 @@ def catalog(old, bp, version):
     return b"".join(b"export const " + k.encode() + b"=" + encode(v) + b";\n" for k, v in data.items())
 
 
-def contents():
-    packs = load_packs()
+def check_bed_frames(bp, rp):
+    # A server-side check for two occupied blocks cannot detect a missing client model.
+    terrain = json.loads(rp["textures/terrain_texture.json"])["texture_data"]
+    for i in range(6):
+        key = f"bed_{i}"
+        block = json.loads(bp[f"blocks/{key}.json"])["minecraft:block"]
+        require(block["description"]["traits"]["minecraft:multi_block"]["parts"] == 2, key)
+        base = block["components"]
+        heads = [p["components"] for p in block["permutations"]
+                 if p["condition"] == "q.block_state('minecraft:multi_block_part') == 1"]
+        require(len(heads) == 1, f"Missing or ambiguous head for {key}")
+        materials = base["minecraft:material_instances"]
+        for part, components in [(key, base), (key + "_part2", heads[0])]:
+            model = json.loads(rp[f"models/blocks/mzc/{part}.geo.json"])["minecraft:geometry"][0]
+            require(components["minecraft:geometry"] == model["description"]["identifier"]
+                    == "geometry.mzc." + part, f"Wrong geometry for {part}")
+            faces = [f for b in model["bones"] for c in b.get("cubes", []) for f in c["uv"].values()]
+            require(faces, f"Empty model for {part}")
+            for name in {f.get("material_instance", "*") for f in faces}:
+                paths = terrain[materials[name]["texture"]]["textures"]
+                require(paths and all(path + ".png" in rp for path in paths), f"Missing texture for {part}")
+    print("Verified both model halves and texture references for all six bed frames")
+
+
+def contents(packs=None):
+    if packs is None:
+        packs = load_packs(include_seasons=False)
+    check_bed_frames(packs[BP], packs[RP])
     files = {prefix + k: v for prefix in ADDON.values() for k, v in packs[prefix].items()}
     version = json.loads(files[BP+"manifest.json"])["header"]["version"]
     number = ".".join(map(str, version))

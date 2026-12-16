@@ -59,17 +59,41 @@ async function run(phase){
             await wait(5);
             expect([]);
         }
-        async function click(item,hit,at=spot){
+        async function click(item,hit,at=spot,face=Direction.Up){
             bag.setItem(0,item);
             p.selectedSlotIndex=0;
             await wait(2);
-            if(item)p.useItemInSlotOnBlock(0,at,Direction.Up,hit);
-            else p.interactWithBlock(at,Direction.Up);
+            if(item)p.useItemInSlotOnBlock(0,at,face,hit);
+            else p.interactWithBlock(at,face);
             await wait(2);
             if(item)p.stopUsingItem();
             else p.stopInteracting();
             await wait(7);
             clicks++;
+        }
+        // Aim at the actual pots instead of injecting synthetic top-centre hits.
+        // The first ray enters the shared south face at x=.40, where the old
+        // nearest-centre test picked the front right planter through empty air.
+        async function aimPot(turn,x,z,side,name,height=.26){
+            const a=turn*Math.PI/8,c=Math.cos(a),s=Math.sin(a);
+            const point=(u,v,y)=>({x:spot.x+.5+c*u-s*v,y,z:spot.z+.5+s*u+c*v});
+            p.teleport(point(x,side*1.6,64));
+            p.lookAtLocation(point(x,z,spot.y+height));
+            await wait(6);
+            const hit=p.getBlockFromViewDirection({maxDistance:5,includePassableBlocks:true});
+            check(hit?.block.typeId==="mzc:flower_pot_1","missed pair "+[turn,x,z,side]);
+            if(turn===0&&x===-.1)check(hit.face===Direction.South&&hit.faceLocation.x>.395,
+                "left inner rim regression ray");
+            await click(name?flower(name):undefined,hit.faceLocation,spot,hit.face);
+        }
+        function pair(left,right,turn){
+            expect([left,right].filter(Boolean),(left?1:0)|(right?2:0));
+            for(const [i,name] of [left,right].entries()){
+                if(!name)continue;
+                const actor=actors().find(e=>e.getProperty("mzc:shape")===3+i);
+                check(actor?.getProperty("mzc:bloom")===FLOWERS[name]&&actor.getProperty("mzc:pose")===turn,
+                    "wrong flower on "+[turn,i,name]);
+            }
         }
         await wait(5);
         check(p.getGameMode()===GameMode.Survival,"survival setup");
@@ -112,23 +136,29 @@ async function run(phase){
             for(const id of Object.keys(VASES)){
                 await fixture(id);
                 if(id==="flower_pot_1"){
-                    // These are two distinct mouths, even though the anchor is shared.
-                    const a={x:4.5/16,y:.5,z:6.5/16}, b={x:11.5/16,y:.5,z:9.5/16};
-                    await click(flower("red_tulip"),b);
-                    expect(["red_tulip"],2);
-                    await click(flower("poppy"),a);
-                    expect(["red_tulip","poppy"],3);
-                    await click(new ItemStack("mzc:rotator"));
-                    check(block().permutation.getState("mzc:turn")===1,"double pot rotation");
-                    expect(["red_tulip","poppy"],3);
-                    // Retarget the second mouth after a full quarter turn.
-                    for(let n=0;n<3;n++)await click(new ItemStack("mzc:rotator"));
-                    check(actors().every(e=>e.getProperty("mzc:pose")===4),"delayed flower rotation");
-                    await click(flower("cornflower"),{x:6.5/16,y:.75,z:11.5/16});
-                    expect(["cornflower","poppy"],3);
+                    await aimPot(0,-.1,-1.5/16,1,"red_tulip");
+                    pair("red_tulip",null,0);
+                    await aimPot(0,.1,1.5/16,-1,"poppy");
+                    pair("red_tulip","poppy",0);
+                    await aimPot(0,3.5/16,1.5/16,1,null,.58);
+                    pair("red_tulip",null,0);
+                    await aimPot(0,-3.5/16,-1.5/16,-1,null);
+                    pair(null,null,0);
+                    for(let n=0;n<16;n++){
+                        const side=n%2?1:-1;
+                        const left=n%2?"cornflower":"red_tulip",right=n%2?"poppy":"dandelion";
+                        await aimPot(n,-3.5/16,-1.5/16,side,left);
+                        pair(left,n?(n%2?"dandelion":"poppy"):null,n);
+                        await aimPot(n,3.5/16,1.5/16,-side,right);
+                        pair(left,right,n);
+                        await click(new ItemStack("mzc:rotator"));
+                        pair(left,right,(n+1)%16);
+                    }
+                    log("pair: front and back rims, empty hands, both shapes at all 16 turns OK");
                     block().setType("minecraft:air");
                     await wait(24);
                     check(!actors().length&&!drops().length,"creative double pot cleanup");
+                    p.teleport(stand,{facingLocation:block().center()});
                     continue;
                 }
                 for(const name of id==="terracotta_0"?Object.keys(FLOWERS):["poppy"]){

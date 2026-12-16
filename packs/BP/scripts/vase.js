@@ -13,13 +13,47 @@ function pose(perm){
     const s=perm.getState("mzc:turn");
     return (4*n+(s===3?-1:s)+16)%16;
 }
-function mouth(perm,hit){
-    if(perm.type.id!=="mzc:flower_pot_1")return 1;
-    // Model +X points west. Rotate the line through the two pot centers,
-    // then choose the closer one even when the pot is viewed from behind.
-    const a=pose(perm)*Math.PI/8, c=Math.cos(a),s=Math.sin(a);
-    const dot=(hit.x-.5)*(3.5*c-1.5*s)+(hit.z-.5)*(3.5*s+1.5*c);
-    return dot>1e-6?2:1;
+// Distance to the front of a box along a ray. Both are in unrotated
+// block coordinates (16 units per block, +X east and +Z south).
+function entry(o,d,x,z,r,low,high){
+    let near=0,far=Infinity;
+    for(const [offset,speed,min,max] of [[o.x-x,d.x,-r,r],[o.z-z,d.z,-r,r],[o.y,d.y,low,high]]){
+        if(Math.abs(speed)<1e-7){
+            if(offset<min||offset>max)return Infinity;
+            continue;
+        }
+        const t1=(min-offset)/speed,t2=(max-offset)/speed;
+        near=Math.max(near,Math.min(t1,t2));
+        far=Math.min(far,Math.max(t1,t2));
+        if(near>far)return Infinity;
+    }
+    return near;
+}
+function mouth(player,block,hit){
+    if(block.typeId!=="mzc:flower_pot_1")return 1;
+    // The shared selection box can be several pixels in front of the pot
+    // being pointed at. Follow the ray into the model before choosing a slot.
+    const perm=block.permutation,mask=perm.getState(state);
+    const a=pose(perm)*Math.PI/8,c=Math.cos(a),s=Math.sin(a);
+    const local=({x,y,z})=>({x:x*c+z*s,y,z:z*c-x*s});
+    const eye=player.getHeadLocation(),pos=block.location;
+    const origin=local({x:16*(eye.x-pos.x-.5),y:16*(eye.y-pos.y),z:16*(eye.z-pos.z-.5)});
+    function pick(d){
+        function pot(bit,x,z,top){
+            const occupied=mask&bit;
+            return Math.min(entry(origin,d,x,z,2.5,0,5),
+                entry(origin,d,x,z,occupied?2.5:1.5,5,occupied?top:8));
+        }
+        // Keep the same bit order as bud0 / bud1 and the saved flower actors.
+        const first=pot(1,-3.5,-1.5,14),second=pot(2,3.5,1.5,13);
+        return first===second?0:first<second?1:2;
+    }
+    const aim=()=>pick(local(player.getViewDirection()));
+    if(!hit)return aim();
+    const tap=()=>pick(local({x:hit.x-(eye.x-pos.x),y:hit.y-(eye.y-pos.y),z:hit.z-(eye.z-pos.z)}));
+    // Touch players can tap away from the crosshair. Empty-hand events
+    // sometimes omit faceLocation entirely, so never guess from occupancy.
+    return player.inputInfo?.lastInputModeUsed==="Touch" ? tap() : aim()||tap();
 }
 function watch(e){
     const raw=e.getDynamicProperty(anchor);
@@ -132,7 +166,11 @@ function interact(p,b,held,hit){
     if(locks.has(p.id))return;
     const id=p.id,slot=p.selectedSlotIndex,pos=b.location,dim=b.dimension;
     const perm=b.permutation;
-    const bit=hit?mouth(perm,hit):(perm.getState(state)===2?2:1);
+    const bit=mouth(p,b,hit);
+    if(!bit){
+        system.run(()=>{if(p.isValid)p.onScreenDisplay.setActionBar("§e请对准其中一个小盆或花茎。");});
+        return;
+    }
     locks.add(id);
     system.runTimeout(()=>locks.delete(id),3);
     system.run(()=>{

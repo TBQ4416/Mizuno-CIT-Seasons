@@ -57,9 +57,11 @@ def textures():
     print("Ready:", path)
 
 
-def load_packs():
+def load_packs(*, include_seasons=True):
     packs, headers = {}, {}
     for prefix, tree in PACKS.items():
+        if not include_seasons and prefix not in ADDON.values():
+            continue
         files = {}
         for f in sorted(tree.rglob("*")):
             if not f.is_file():
@@ -164,11 +166,14 @@ def main():
     args = parser.parse_args()
     if args.command == "textures":
         return textures()
-    packs = load_packs()
+    packs = load_packs(include_seasons=args.command == "world")
     number = ".".join(map(str, json.loads(packs["behavior_packs/mzc/"]["manifest.json"])["header"]["version"]))
     filename = f"Mizuno_CIT_{number}.mcaddon"
     if args.command == "check":
-        return verify(packs, RELEASE / filename, TEMPLATE)
+        import gallery
+        verify(packs, RELEASE / filename, None)
+        name, files = gallery.contents(packs)
+        return gallery.verify(RELEASE / name, files)
     DIST.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=DIST) as d:
         addon = Path(d) / filename
