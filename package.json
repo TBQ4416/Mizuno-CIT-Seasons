@@ -6,7 +6,7 @@
   "scripts": {
     "test": "cd work/atrium && node capcheck.cjs",
     "test:guide": "python tools/project.py textures && cd work/atrium && node --experimental-vm-modules control.mjs",
-    "test:browser": "cd work/atrium && node tourcheck.cjs && node samplecheck.cjs && node cardtest.cjs"
+    "test:browser": "cd work/atrium && node tourcheck.cjs isolated && node samplecheck.cjs && node cardtest.cjs"
   },
   "devDependencies": {
     "pngjs": "7.0.0",

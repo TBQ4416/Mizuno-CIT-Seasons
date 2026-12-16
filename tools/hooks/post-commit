@@ -1,0 +1,25 @@
+#!/bin/sh
+# Optional per-clone opt-in. Never stage files, create commits, rewrite history or sync main.
+set -eu
+[ "${MZC_NO_PUSH:-0}" != "1" ] || exit 0
+[ "$(git symbolic-ref -q HEAD || true)" = "refs/heads/develop" ] || exit 0
+[ "$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)" = "origin/develop" ] || exit 0
+expected="https://github.com/TBQ4416/Mizuno-CIT-Seasons.git"
+if [ "$(git remote get-url --all --push origin)" != "$expected" ] ||
+   [ "$(git remote get-url origin)" != "$expected" ]; then
+    echo "Mizuno: origin changed. Commit saved locally, automatic push skipped." >&2
+    exit 0
+fi
+for state in rebase-merge rebase-apply sequencer CHERRY_PICK_HEAD REVERT_HEAD; do
+    [ ! -e "$(git rev-parse --git-path "$state")" ] || exit 0
+done
+if ! git merge-base --is-ancestor origin/develop HEAD; then
+    echo "Mizuno: develop diverged. Check git fetch and git status. No push attempted." >&2
+    exit 0
+fi
+export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+if ! git -c credential.interactive=false -c http.version=HTTP/1.1 -c http.postBuffer=134217728 \
+    -c push.followTags=false push --porcelain origin refs/heads/develop:refs/heads/develop; then
+    echo "Mizuno: commit saved locally. Review the error and retry git push origin develop." >&2
+    exit 1
+fi

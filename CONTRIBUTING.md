@@ -1,0 +1,119 @@
+# 共同开发
+
+## 分支和权限
+
+仓库为私有。仓库所有者在 GitHub 的 Settings → Collaborators 邀请协作者后，对方才能访问。请使用自己的 GitHub 账号登录 Git，勿共享口令、令牌或含凭据的远端地址。
+
+```powershell
+git clone --branch develop https://github.com/TBQ4416/Mizuno-CIT-Seasons.git
+Set-Location Mizuno-CIT-Seasons
+git status -sb
+git pull --ff-only
+```
+
+小改动可直接在 `develop` 上协作。较大的功能建议从它切出 `feature/简短名称`，以 `develop` 为目标提交 PR。发布前再从 `develop` 向 `main` 提交 PR。多人修改同一件装饰时，请先约定谁改源模型，谁改脚本。
+
+## 最快打包路径
+
+在根目录运行，使用 Python 3.11 标准库即可。运行时包在 `packs`，完整导览和音乐在 `work/atrium/guide` 与 `work/atrium/score`。
+
+```powershell
+python tools/project.py check
+python tools/project.py addon
+python tools/project.py world
+```
+
+- `check` 逐个核对当前源文件与仓库内已发行的 1.2.7 装饰包和 1.0.0 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
+- `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
+- 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
+
+## Blockbench 编辑
+
+在 [编辑目录](outputs/1.2.5/Blockbench) 找到模型，以原文件名保存。索引以初始 1.2.5 版本为基准。请使用根目录下的新工具，原目录内的 Repack.cmd 只用于旧基线。
+
+```powershell
+python tools/edit_models.py
+python tools/edit_models.py --apply
+python tools/project.py world
+```
+
+第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.7 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面的独立玻璃贴图在 `packs/RP/textures/blocks/mzc/ctm/cap`。
+
+## 回归检查
+
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并将发行页的离线导览 HTML 放到 `outputs/水野四季馆`。
+
+```powershell
+npm ci --ignore-scripts
+npm test
+npm run test:guide
+npm run test:browser
+```
+
+玻璃检查遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
+
+## 重建展馆
+
+Windows x64，使用 Python 3.11、Node.js 22。请在干净副本中操作，完整构建会写入导览数据与发行目录。将独立的 Bedrock Dedicated Server 1.26.70.3 测试安装放在 `work/server/dedicated`，包含 `bedrock_server.exe`、原始 `server.properties`、空的 `worlds` 目录与内容为 `[]` 的 `allowlist.json`。服务端需和工程在同一支持硬链接的卷上。不可使用运行中的服务器或含真实玩家存档的目录。测试程序临时使用本机回环地址及空白允许名单，退出时恢复配置。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+npm ci --ignore-scripts
+python tools/project.py textures
+Set-Location work/atrium
+python layout.py
+python nav.py
+python guidebuild.py
+node --experimental-vm-modules control.mjs
+python cast.py timber
+python edition.py
+python edition.py rays
+python edition.py all
+```
+
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。历史版 `deliver.py` 限定了从 1.2.5 到 1.2.7 的变更范围，仅适用于复核本次发行。
+
+如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
+
+```powershell
+$env:MZC_PACK_ROOT = 'build/rebuild127'
+try {
+    python roofpane.py
+    node capcheck.cjs
+} finally {
+    Remove-Item Env:MZC_PACK_ROOT
+}
+```
+
+## 全景导览与影片
+
+发行页保留完整 HTML 和 MP4，可直接下载。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+
+```powershell
+python viewmesh.py timber
+.\compile.cmd
+python folio.py all
+python locationcards.py all
+python fieldguide.py
+python promenade.py all
+python filmcheck.py
+```
+
+原始十首音乐已随源代码提交。作曲程序为 `musicbook.py`、`instrument.py`、`music.py`。重新合成会更新 OGG 文件。原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
+
+## 同步
+
+常规协作可以手动提交并推送。先用 `git status -sb` 和 `git diff --cached --stat` 检查范围，选择本次修改，不要加入服务器、缓存、用户目录和凭据。
+
+```powershell
+git push origin develop
+git fetch origin
+git status -sb
+```
+
+开发者可以选择把 [post-commit 示例](tools/hooks/post-commit) 安装到自己克隆的 `.git/hooks/post-commit`，已有钩子请先人工合并。仅在目标远端和跟踪分支匹配时，钩子才会把 `develop` 的本地提交普通推送到同名分支。它不会提交文件，也不会操作 `main`。其他分支与其他克隆默认不自动同步。
+
+本次只需保留本地提交时，在当前 PowerShell 中设置 `$env:MZC_NO_PUSH='1'`，结束后用 `Remove-Item Env:MZC_NO_PUSH` 清除。下次成功推送将包含先前未推送的提交。网络或认证失败时保留本地提交。若远端已更新，先 `git fetch origin` 和 `git log --left-right --oneline HEAD...origin/develop`，核对并合并后再推送。禁止强制覆盖他人的提交。
