@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:recipe_shapeless":{"description":{"identifier":"mzc:rotator"},"tags":["crafting_table"],"unlock":[{"item":"minecraft:copper_ingot"}],"ingredients":[{"item":"minecraft:stick"},{"item":"minecraft:copper_ingot"},{"item":"minecraft:amethyst_shard"}],"result":{"item":"mzc:rotator","count":1}}}

@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.mzc.leaf":{"loop":true,"bones":{"root":{"rotation":[0,"180 - q.body_y_rotation + q.property('mzc:step') * 22.5",0]}}}}}

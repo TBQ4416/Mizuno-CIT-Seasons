@@ -1,0 +1,76 @@
+﻿Java blockstates,方块 ID,名称,创造栏,引用的 Java 模型数,模型路径
+acacia_fence.json,mzc:je_acacia_fence,金合欢木栅栏,是,2,block/acacia_fence_post | block/acacia_fence_side
+acacia_fence_gate.json,mzc:je_acacia_fence_gate,金合欢木栅栏门,是,4,block/acacia_fence_gate | block/acacia_fence_gate_open | block/acacia_fence_gate_wall | block/acacia_fence_gate_wall_open
+birch_fence.json,mzc:je_birch_fence,白桦木栅栏,是,2,block/birch_fence_post | block/birch_fence_side
+birch_fence_gate.json,mzc:je_birch_fence_gate,白桦木栅栏门,是,4,block/birch_fence_gate | block/birch_fence_gate_open | block/birch_fence_gate_wall | block/birch_fence_gate_wall_open
+bookshelf.json,mzc:je_bookshelf,立体书架 · 1,是,3,block/bookshelf | block/bookshelf_0 | block/bookshelf_1
+bookshelf.json,mzc:je_bookshelf_1,立体书架 · 2,是,3,block/bookshelf | block/bookshelf_0 | block/bookshelf_1
+bookshelf.json,mzc:je_bookshelf_2,立体书架 · 3,是,3,block/bookshelf | block/bookshelf_0 | block/bookshelf_1
+cake.json,mzc:je_cake,奶油整蛋糕,是,21,block/cake | block/cake_0 | block/cake_1 | block/cake_slice1 | block/cake_slice1_0 | block/cake_slice1_1 | block/cake_slice2 | block/cake_slice2_0 | block/cake_slice2_1 | block/cake_slice3 | block/cake_slice3_0 | block/cake_slice3_1 | block/cake_slice4 | block/cake_slice4_0 | block/cake_slice4_1 | block/cake_slice5 | block/cake_slice5_0 | block/cake_slice5_1 | block/cake_slice6 | block/cake_slice6_0 | block/cake_slice6_1
+cake.json,mzc:je_cake_1,可可整蛋糕,是,21,block/cake | block/cake_0 | block/cake_1 | block/cake_slice1 | block/cake_slice1_0 | block/cake_slice1_1 | block/cake_slice2 | block/cake_slice2_0 | block/cake_slice2_1 | block/cake_slice3 | block/cake_slice3_0 | block/cake_slice3_1 | block/cake_slice4 | block/cake_slice4_0 | block/cake_slice4_1 | block/cake_slice5 | block/cake_slice5_0 | block/cake_slice5_1 | block/cake_slice6 | block/cake_slice6_0 | block/cake_slice6_1
+cake.json,mzc:je_cake_2,莓果整蛋糕,是,21,block/cake | block/cake_0 | block/cake_1 | block/cake_slice1 | block/cake_slice1_0 | block/cake_slice1_1 | block/cake_slice2 | block/cake_slice2_0 | block/cake_slice2_1 | block/cake_slice3 | block/cake_slice3_0 | block/cake_slice3_1 | block/cake_slice4 | block/cake_slice4_0 | block/cake_slice4_1 | block/cake_slice5 | block/cake_slice5_0 | block/cake_slice5_1 | block/cake_slice6 | block/cake_slice6_0 | block/cake_slice6_1
+cherry_fence.json,mzc:je_cherry_fence,樱花木栅栏,是,2,block/cherry_fence_post | block/cherry_fence_side
+cherry_fence_gate.json,mzc:je_cherry_fence_gate,樱花木栅栏门,是,4,block/cherry_fence_gate | block/cherry_fence_gate_open | block/cherry_fence_gate_wall | block/cherry_fence_gate_wall_open
+coarse_dirt.json,mzc:je_coarse_dirt,砂土,是,1,block/coarse_dirt
+cracked_stone_bricks.json,mzc:je_cracked_stone_bricks,裂纹石砖 · 1,是,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+cracked_stone_bricks.json,mzc:je_cracked_stone_bricks_1,裂纹石砖 · 2,是,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+cracked_stone_bricks.json,mzc:je_cracked_stone_bricks_2,裂纹石砖 · 3,是,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+crafting_table.json,mzc:je_crafting_table,立体工作台,是,1,block/crafting_table
+crimson_fence.json,mzc:je_crimson_fence,绯红木栅栏,是,4,minecraft:block/crimson_fence_post | minecraft:block/crimson_fence_side | minecraft:block/crimson_fence_side_0 | minecraft:block/crimson_fence_side_1
+crimson_fence_gate.json,mzc:je_crimson_fence_gate,绯红木栅栏门,是,4,minecraft:block/crimson_fence_gate | minecraft:block/crimson_fence_gate_open | minecraft:block/crimson_fence_gate_wall | minecraft:block/crimson_fence_gate_wall_open
+dark_oak_fence.json,mzc:je_dark_oak_fence,深色橡木栅栏,是,2,block/dark_oak_fence_post | block/dark_oak_fence_side
+dark_oak_fence_gate.json,mzc:je_dark_oak_fence_gate,深色橡木栅栏门,是,4,block/dark_oak_fence_gate | block/dark_oak_fence_gate_open | block/dark_oak_fence_gate_wall | block/dark_oak_fence_gate_wall_open
+deepslate.json,mzc:je_deepslate,深板岩,是,1,minecraft:block/deepslate
+dirt_path.json,mzc:je_dirt_path,土径,是,1,minecraft:block/dirt_path
+fern.json,mzc:je_fern,山蕨 · 1,是,5,block/fern | block/fern_0 | block/fern_1 | block/fern_2 | block/fern_2_mirrored
+fern.json,mzc:je_fern_1,山蕨 · 2,是,5,block/fern | block/fern_0 | block/fern_1 | block/fern_2 | block/fern_2_mirrored
+fern.json,mzc:je_fern_2,山蕨 · 3,是,5,block/fern | block/fern_0 | block/fern_1 | block/fern_2 | block/fern_2_mirrored
+fern.json,mzc:je_fern_3,山蕨 · 4,是,5,block/fern | block/fern_0 | block/fern_1 | block/fern_2 | block/fern_2_mirrored
+fern.json,mzc:je_fern_4,山蕨 · 5,是,5,block/fern | block/fern_0 | block/fern_1 | block/fern_2 | block/fern_2_mirrored
+grass.json,mzc:je_grass,野草 · 1,是,4,block/grass | block/grass_0 | block/grass_1 | block/grass_2
+grass.json,mzc:je_grass_1,野草 · 2,是,4,block/grass | block/grass_0 | block/grass_1 | block/grass_2
+grass.json,mzc:je_grass_2,野草 · 3,是,4,block/grass | block/grass_0 | block/grass_1 | block/grass_2
+grass.json,mzc:je_grass_3,野草 · 4,是,4,block/grass | block/grass_0 | block/grass_1 | block/grass_2
+grass_block.json,mzc:je_grass_block,草方块 · 1,是,5,block/grass_block | block/grass_block_0 | block/grass_block_1 | block/grass_block_2 | block/grass_block_snow
+grass_block.json,mzc:je_grass_block_1,草方块 · 2,是,5,block/grass_block | block/grass_block_0 | block/grass_block_1 | block/grass_block_2 | block/grass_block_snow
+grass_block.json,mzc:je_grass_block_2,草方块 · 3,是,5,block/grass_block | block/grass_block_0 | block/grass_block_1 | block/grass_block_2 | block/grass_block_snow
+grass_block.json,mzc:je_grass_block_3,草方块 · 4,是,5,block/grass_block | block/grass_block_0 | block/grass_block_1 | block/grass_block_2 | block/grass_block_snow
+grass_block.json,mzc:je_grass_block_4,草方块 · 覆雪,是,5,block/grass_block | block/grass_block_0 | block/grass_block_1 | block/grass_block_2 | block/grass_block_snow
+gravel.json,mzc:je_gravel,砂砾,是,1,block/gravel
+infested_cracked_stone_bricks.json,mzc:je_infested_cracked_stone_bricks,裂纹石砖 · 1,同外观合并,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+infested_cracked_stone_bricks.json,mzc:je_infested_cracked_stone_bricks_1,裂纹石砖 · 2,同外观合并,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+infested_cracked_stone_bricks.json,mzc:je_infested_cracked_stone_bricks_2,裂纹石砖 · 3,同外观合并,3,block/cracked_stone_bricks | block/cracked_stone_bricks_0 | block/cracked_stone_bricks_1
+infested_mossy_stone_bricks.json,mzc:je_infested_mossy_stone_bricks,苔石砖 · 1,同外观合并,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+infested_mossy_stone_bricks.json,mzc:je_infested_mossy_stone_bricks_1,苔石砖 · 2,同外观合并,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+infested_mossy_stone_bricks.json,mzc:je_infested_mossy_stone_bricks_2,苔石砖 · 3,同外观合并,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+jungle_fence.json,mzc:je_jungle_fence,丛林木栅栏,是,2,block/jungle_fence_post | block/jungle_fence_side
+jungle_fence_gate.json,mzc:je_jungle_fence_gate,丛林木栅栏门,是,4,block/jungle_fence_gate | block/jungle_fence_gate_open | block/jungle_fence_gate_wall | block/jungle_fence_gate_wall_open
+kelp_plant.json,mzc:je_kelp_plant,海带茎 · 1,是,2,block/kelp_plant | block/kelp_plant_0
+kelp_plant.json,mzc:je_kelp_plant_1,海带茎 · 2,是,2,block/kelp_plant | block/kelp_plant_0
+large_fern.json,mzc:je_large_fern,大型蕨 · 1,是,4,block/large_fern_bottom | block/large_fern_bottom_0 | block/large_fern_top | block/large_fern_top_0
+large_fern.json,mzc:je_large_fern_1,大型蕨 · 2,是,4,block/large_fern_bottom | block/large_fern_bottom_0 | block/large_fern_top | block/large_fern_top_0
+lily_pad.json,mzc:je_lily_pad,睡莲 · 1,是,3,block/lily_pad | block/lily_pad_0 | block/lily_pad_1
+lily_pad.json,mzc:je_lily_pad_1,睡莲 · 2,是,3,block/lily_pad | block/lily_pad_0 | block/lily_pad_1
+lily_pad.json,mzc:je_lily_pad_2,睡莲 · 3,是,3,block/lily_pad | block/lily_pad_0 | block/lily_pad_1
+mangrove_fence.json,mzc:je_mangrove_fence,红树木栅栏,是,2,minecraft:block/mangrove_fence_post | minecraft:block/mangrove_fence_side
+mangrove_fence_gate.json,mzc:je_mangrove_fence_gate,红树木栅栏门,是,4,minecraft:block/mangrove_fence_gate | minecraft:block/mangrove_fence_gate_open | minecraft:block/mangrove_fence_gate_wall | minecraft:block/mangrove_fence_gate_wall_open
+mossy_stone_bricks.json,mzc:je_mossy_stone_bricks,苔石砖 · 1,是,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+mossy_stone_bricks.json,mzc:je_mossy_stone_bricks_1,苔石砖 · 2,是,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+mossy_stone_bricks.json,mzc:je_mossy_stone_bricks_2,苔石砖 · 3,是,3,block/mossy_stone_bricks | block/mossy_stone_bricks_0 | block/mossy_stone_bricks_1
+nether_brick_fence.json,mzc:je_nether_brick_fence,下界砖栅栏,是,2,block/nether_brick_fence_post | block/nether_brick_fence_side
+oak_fence.json,mzc:je_oak_fence,橡木栅栏,是,2,block/oak_fence_post | block/oak_fence_side
+oak_fence_gate.json,mzc:je_oak_fence_gate,橡木栅栏门,是,4,block/oak_fence_gate | block/oak_fence_gate_open | block/oak_fence_gate_wall | block/oak_fence_gate_wall_open
+sculk.json,mzc:je_sculk,幽匿块 · 1,是,2,minecraft:block/sculk | minecraft:block/sculk_rotate
+sculk.json,mzc:je_sculk_1,幽匿块 · 2,是,2,minecraft:block/sculk | minecraft:block/sculk_rotate
+seagrass.json,mzc:je_seagrass,海草 · 1,是,3,block/seagrass | block/seagrass_0 | block/seagrass_1
+seagrass.json,mzc:je_seagrass_1,海草 · 2,是,3,block/seagrass | block/seagrass_0 | block/seagrass_1
+seagrass.json,mzc:je_seagrass_2,海草 · 3,是,3,block/seagrass | block/seagrass_0 | block/seagrass_1
+spruce_fence.json,mzc:je_spruce_fence,云杉木栅栏,是,2,block/spruce_fence_post | block/spruce_fence_side
+spruce_fence_gate.json,mzc:je_spruce_fence_gate,云杉木栅栏门,是,4,block/spruce_fence_gate | block/spruce_fence_gate_open | block/spruce_fence_gate_wall | block/spruce_fence_gate_wall_open
+stone.json,mzc:je_stone,石头,是,1,block/stone
+tall_grass.json,mzc:je_tall_grass,高草丛 · 1,是,4,block/tall_grass_bottom | block/tall_grass_bottom_0 | block/tall_grass_top | block/tall_grass_top_0
+tall_grass.json,mzc:je_tall_grass_1,高草丛 · 2,是,4,block/tall_grass_bottom | block/tall_grass_bottom_0 | block/tall_grass_top | block/tall_grass_top_0
+tall_seagrass.json,mzc:je_tall_seagrass,高海草 · 1,是,4,block/tall_seagrass_bottom | block/tall_seagrass_bottom_0 | block/tall_seagrass_top | block/tall_seagrass_top_0
+tall_seagrass.json,mzc:je_tall_seagrass_1,高海草 · 2,是,4,block/tall_seagrass_bottom | block/tall_seagrass_bottom_0 | block/tall_seagrass_top | block/tall_seagrass_top_0
+warped_fence.json,mzc:je_warped_fence,诡异木栅栏,是,2,minecraft:block/warped_fence_post | minecraft:block/warped_fence_side
+warped_fence_gate.json,mzc:je_warped_fence_gate,诡异木栅栏门,是,4,minecraft:block/warped_fence_gate | minecraft:block/warped_fence_gate_open | minecraft:block/warped_fence_gate_wall | minecraft:block/warped_fence_gate_wall_open

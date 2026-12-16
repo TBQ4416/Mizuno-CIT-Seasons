@@ -1,0 +1,18 @@
+# JSON, lang, scripts and Blockbench inputs are hashed byte-for-byte.
+* -text
+*.png binary
+*.jpeg binary
+*.jpg binary
+*.ogg binary
+*.dat binary
+*.zip binary
+*.mcpack binary
+*.mcaddon binary
+*.mcworld binary
+*.bbmodel -diff
+*.bbmodel linguist-generated=true
+**/models/**/*.json linguist-generated=true
+**/blocks/**/*.json linguist-generated=true
+work/atrium/guide/scripts/data.js linguist-generated=true
+outputs/1.2.5/Mizuno_Catalog.html -diff linguist-generated=true
+work/atrium/build/** linguist-generated=true

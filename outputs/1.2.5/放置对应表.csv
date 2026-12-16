@@ -1,0 +1,63 @@
+﻿创造栏基础款,取用指令,点击顶面,点击侧面,点击底面,侧面所需格数,底面所需格数,对应壁挂 ID,对应吊挂 ID
+暖光灯串,/give @s mzc:lantern_0,暖光灯串,暖光灯串,暖光灯串 · 吊挂,2,2,mzc:lantern_0,mzc:lantern_0_top
+布罩台灯,/give @s mzc:torch_0,布罩台灯,布罩壁灯,布罩台灯,1,1,mzc:torch_0_wall,
+金边布罩台灯,/give @s mzc:torch_0a,金边布罩台灯,金边布罩壁灯,金边布罩台灯,1,1,mzc:torch_0a_wall,
+方罩台灯,/give @s mzc:torch_1,方罩台灯,双向方罩壁灯,方罩台灯,1,1,mzc:torch_1_wall,
+复古提灯,/give @s mzc:torch_2,复古提灯,复古壁灯,复古提灯,1,1,mzc:torch_2_wall,
+黄花灯笼,/give @s mzc:torch_3,黄花灯笼,黄花灯笼 · 壁挂,黄花灯笼,1,1,mzc:torch_3_wall,
+彩花灯笼,/give @s mzc:torch_3a,彩花灯笼,彩花灯笼 · 壁挂,彩花灯笼,1,1,mzc:torch_3a_wall,
+蓝花灯笼,/give @s mzc:torch_3b,蓝花灯笼,蓝花灯笼 · 壁挂,蓝花灯笼,1,1,mzc:torch_3b_wall,
+黑色提灯,/give @s mzc:torch_4,黑色提灯,黑色提灯 · 壁挂,黑色提灯,1,1,mzc:torch_4_wall,
+红色提灯,/give @s mzc:torch_4a,红色提灯,红色提灯 · 壁挂,红色提灯,1,1,mzc:torch_4a_wall,
+金色提灯,/give @s mzc:torch_4b,金色提灯,金色提灯 · 壁挂,金色提灯,1,1,mzc:torch_4b_wall,
+黑色枝形烛台,/give @s mzc:torch_5,黑色枝形烛台,黑色枝形烛台 · 壁挂,黑色枝形烛台,1,1,mzc:torch_5_wall,
+金色枝形烛台,/give @s mzc:torch_5a,金色枝形烛台,金色枝形烛台 · 壁挂,金色枝形烛台,1,1,mzc:torch_5a_wall,
+小方罩灯,/give @s mzc:torch_6,小方罩灯,小方罩壁灯,小方罩灯,1,1,mzc:torch_6_wall,
+格栅方灯,/give @s mzc:torch_7,格栅方灯,格栅方灯 · 壁挂,格栅方灯,1,1,mzc:torch_7_wall,
+火盆,/give @s mzc:torch_8,火盆,壁挂火炬,火盆,1,1,mzc:torch_8_wall,
+手柄烛台,/give @s mzc:torch_9,手柄烛台,悬臂烛灯,手柄烛台,1,1,mzc:torch_9_wall,
+红白三角旗,/give @s mzc:painting_decor_14,红白三角旗,红白三角旗,红白三角旗 · 吊挂,1,1,mzc:painting_decor_14,mzc:painting_decor_14_top
+蓝白三角旗,/give @s mzc:painting_decor_14a,蓝白三角旗,蓝白三角旗,蓝白三角旗 · 吊挂,1,1,mzc:painting_decor_14a,mzc:painting_decor_14a_top
+橙黄三角旗,/give @s mzc:painting_decor_14b,橙黄三角旗,橙黄三角旗,橙黄三角旗 · 吊挂,1,1,mzc:painting_decor_14b,mzc:painting_decor_14b_top
+青黄三角旗,/give @s mzc:painting_decor_14c,青黄三角旗,青黄三角旗,青黄三角旗 · 吊挂,1,1,mzc:painting_decor_14c,mzc:painting_decor_14c_top
+紫橙三角旗,/give @s mzc:painting_decor_14d,紫橙三角旗,紫橙三角旗,紫橙三角旗 · 吊挂,1,1,mzc:painting_decor_14d,mzc:painting_decor_14d_top
+红绿三角旗,/give @s mzc:painting_decor_14e,红绿三角旗,红绿三角旗,红绿三角旗 · 吊挂,1,1,mzc:painting_decor_14e,mzc:painting_decor_14e_top
+黑黄三角旗,/give @s mzc:painting_decor_14f,黑黄三角旗,黑黄三角旗,黑黄三角旗 · 吊挂,1,1,mzc:painting_decor_14f,mzc:painting_decor_14f_top
+茜草花盆栽,/give @s mzc:azure_bluet_0,茜草花盆栽,茜草花盆栽 · 壁挂,茜草花盆栽 · 吊挂,1,2,mzc:azure_bluet_0_wall,mzc:azure_bluet_0_top
+兰花盆栽,/give @s mzc:blue_orchid_0,兰花盆栽,兰花盆栽 · 壁挂,兰花盆栽 · 吊挂,1,2,mzc:blue_orchid_0_wall,mzc:blue_orchid_0_top
+矢车菊盆栽,/give @s mzc:cornflower_0,矢车菊盆栽,矢车菊盆栽 · 壁挂,矢车菊盆栽 · 吊挂,1,2,mzc:cornflower_0_wall,mzc:cornflower_0_top
+蒲公英盆栽,/give @s mzc:dandelion_0,蒲公英盆栽,蒲公英盆栽 · 壁挂,蒲公英盆栽 · 吊挂,1,2,mzc:dandelion_0_wall,mzc:dandelion_0_top
+滨菊盆栽,/give @s mzc:oxeye_daisy_0,滨菊盆栽,滨菊盆栽 · 壁挂,滨菊盆栽 · 吊挂,1,2,mzc:oxeye_daisy_0_wall,mzc:oxeye_daisy_0_top
+虞美人盆栽,/give @s mzc:poppy_0,虞美人盆栽,虞美人盆栽 · 壁挂,虞美人盆栽 · 吊挂,1,2,mzc:poppy_0_wall,mzc:poppy_0_top
+红色郁金香花箱,/give @s mzc:red_tulip_0,红色郁金香花箱,红色郁金香花箱 · 壁挂,红色郁金香花箱,1,1,mzc:red_tulip_0_wall,
+红橙双色郁金香花箱,/give @s mzc:red_tulip_0a,红橙双色郁金香花箱,红橙双色郁金香花箱 · 壁挂,红橙双色郁金香花箱,1,1,mzc:red_tulip_0a_wall,
+橙色郁金香花箱,/give @s mzc:orange_tulip_0,橙色郁金香花箱,橙色郁金香花箱 · 壁挂,橙色郁金香花箱,1,1,mzc:orange_tulip_0_wall,
+橙粉双色郁金香花箱,/give @s mzc:orange_tulip_0a,橙粉双色郁金香花箱,橙粉双色郁金香花箱 · 壁挂,橙粉双色郁金香花箱,1,1,mzc:orange_tulip_0a_wall,
+粉色郁金香花箱,/give @s mzc:pink_tulip_0,粉色郁金香花箱,粉色郁金香花箱 · 壁挂,粉色郁金香花箱,1,1,mzc:pink_tulip_0_wall,
+粉白双色郁金香花箱,/give @s mzc:pink_tulip_0a,粉白双色郁金香花箱,粉白双色郁金香花箱 · 壁挂,粉白双色郁金香花箱,1,1,mzc:pink_tulip_0a_wall,
+白色郁金香花箱,/give @s mzc:white_tulip_0,白色郁金香花箱,白色郁金香花箱 · 壁挂,白色郁金香花箱,1,1,mzc:white_tulip_0_wall,
+白紫双色郁金香花箱,/give @s mzc:white_tulip_0a,白紫双色郁金香花箱,白紫双色郁金香花箱 · 壁挂,白紫双色郁金香花箱,1,1,mzc:white_tulip_0a_wall,
+圆叶盆栽,/give @s mzc:oak_sapling_0,圆叶盆栽,圆叶盆栽 · 壁挂,圆叶盆栽 · 吊挂,2,3,mzc:oak_sapling_0_wall,mzc:oak_sapling_0_top
+双盆绿植,/give @s mzc:oak_sapling_1,双盆绿植,双盆绿植 · 壁挂,双盆绿植 · 吊挂,3,3,mzc:oak_sapling_1_wall,mzc:oak_sapling_1_top
+垂叶盆栽,/give @s mzc:oak_sapling_2,垂叶盆栽,垂叶盆栽 · 壁挂,垂叶盆栽 · 吊挂,2,3,mzc:oak_sapling_2_wall,mzc:oak_sapling_2_top
+垂藤花盆,/give @s mzc:oak_sapling_3,垂藤花盆,垂藤花盆 · 壁挂,垂藤花盆 · 吊挂,1,3,mzc:oak_sapling_3_wall,mzc:oak_sapling_3_top
+青草盆栽,/give @s mzc:grass_0,青草盆栽,青草盆栽 · 壁挂,青草盆栽 · 吊挂,1,2,mzc:grass_0_wall,mzc:grass_0_top
+蕨类盆栽,/give @s mzc:fern_0,蕨类盆栽,蕨类盆栽 · 壁挂,蕨类盆栽 · 吊挂,1,2,mzc:fern_0_wall,mzc:fern_0_top
+苹果摆件,/give @s mzc:apple_0,苹果摆件,苹果摆件 · 壁挂,苹果摆件 · 吊挂,1,1,mzc:apple_0_wall,mzc:apple_0_top
+苹果篮,/give @s mzc:apple_1,苹果篮,苹果篮,苹果篮 · 吊挂,1,1,,mzc:apple_1_top
+金苹果摆件,/give @s mzc:golden_apple_0,金苹果摆件,金苹果摆件 · 壁挂,金苹果摆件 · 吊挂,1,1,mzc:golden_apple_0_wall,mzc:golden_apple_0_top
+金苹果篮,/give @s mzc:golden_apple_1,金苹果篮,金苹果篮,金苹果篮 · 吊挂,1,1,,mzc:golden_apple_1_top
+甜菜篮,/give @s mzc:beetroot_1,甜菜篮,甜菜篮,甜菜篮 · 吊挂,1,1,,mzc:beetroot_1_top
+马铃薯篮,/give @s mzc:potato_1,马铃薯篮,马铃薯篮,马铃薯篮 · 吊挂,1,1,,mzc:potato_1_top
+胡萝卜篮,/give @s mzc:carrot_1,胡萝卜篮,胡萝卜篮,胡萝卜篮 · 吊挂,1,1,,mzc:carrot_1_top
+甜浆果篮,/give @s mzc:sweet_berries_1,甜浆果篮,甜浆果篮,甜浆果篮 · 吊挂,1,1,,mzc:sweet_berries_1_top
+发光浆果篮,/give @s mzc:glow_berries_1,发光浆果篮,发光浆果篮,发光浆果篮 · 吊挂,1,1,,mzc:glow_berries_1_top
+附魔金苹果摆件,/give @s mzc:enchanted_golden_apple_0,附魔金苹果摆件,附魔金苹果摆件 · 壁挂,附魔金苹果摆件 · 吊挂,1,1,mzc:enchanted_golden_apple_0_wall,mzc:enchanted_golden_apple_0_top
+生鸡肉,/give @s mzc:raw_chicken_0,生鸡肉,生鸡肉,生鸡肉 · 吊挂,1,1,,mzc:raw_chicken_0_top
+白瓷盘架,/give @s mzc:bowl_4,白瓷盘架,白瓷挂盘,白瓷盘架,1,1,mzc:bowl_4_wall,
+灰瓷盘架,/give @s mzc:bowl_4a,灰瓷盘架,灰瓷挂盘,灰瓷盘架,1,1,mzc:bowl_4a_wall,
+青花瓷盘架,/give @s mzc:bowl_4b,青花瓷盘架,青花瓷挂盘,青花瓷盘架,1,1,mzc:bowl_4b_wall,
+棕色皮革架,/give @s mzc:leather_0,棕色皮革架,棕色皮革架 · 壁挂,棕色皮革架,1,1,mzc:leather_0_wall,
+花斑皮革架,/give @s mzc:leather_0a,花斑皮革架,花斑皮革架 · 壁挂,花斑皮革架,1,1,mzc:leather_0a_wall,
+棕色兔皮架,/give @s mzc:rabbit_hide_0,棕色兔皮架,棕色兔皮架 · 壁挂,棕色兔皮架,1,1,mzc:rabbit_hide_0_wall,
+灰色兔皮架,/give @s mzc:rabbit_hide_0a,灰色兔皮架,灰色兔皮架 · 壁挂,灰色兔皮架,1,1,mzc:rabbit_hide_0a_wall,

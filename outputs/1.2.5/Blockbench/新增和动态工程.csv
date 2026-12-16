@@ -1,0 +1,376 @@
+﻿文件,方块 ID,名称,首个匹配状态,共用该模型的 ID
+art/painting_decor_41.bbmodel,painting_decor_41,双烛摆件,默认,painting_decor_41
+art/painting_decor_41_item.bbmodel,painting_decor_41,双烛摆件,物品栏,painting_decor_41
+blocks/je_bookshelf.bbmodel,je_bookshelf,立体书架 · 1,默认,je_bookshelf
+blocks/je_bookshelf_1.bbmodel,je_bookshelf_1,立体书架 · 2,默认,je_bookshelf_1
+blocks/je_bookshelf_2.bbmodel,je_bookshelf_2,立体书架 · 3,默认,je_bookshelf_2
+blocks/je_coarse_dirt.bbmodel,je_coarse_dirt,砂土,默认,je_coarse_dirt
+blocks/je_cracked_stone_bricks.bbmodel,je_cracked_stone_bricks,裂纹石砖 · 1,默认,je_cracked_stone_bricks
+blocks/je_cracked_stone_bricks_1.bbmodel,je_cracked_stone_bricks_1,裂纹石砖 · 2,默认,je_cracked_stone_bricks_1
+blocks/je_cracked_stone_bricks_2.bbmodel,je_cracked_stone_bricks_2,裂纹石砖 · 3,默认,je_cracked_stone_bricks_2
+blocks/je_crafting_table.bbmodel,je_crafting_table,立体工作台,默认,je_crafting_table
+blocks/je_deepslate.bbmodel,je_deepslate,深板岩,默认,je_deepslate
+blocks/je_dirt_path.bbmodel,je_dirt_path,土径,默认,je_dirt_path
+blocks/je_grass_block.bbmodel,je_grass_block,草方块 · 1,默认,je_grass_block
+blocks/je_grass_block_1.bbmodel,je_grass_block_1,草方块 · 2,默认,je_grass_block_1
+blocks/je_grass_block_2.bbmodel,je_grass_block_2,草方块 · 3,默认,je_grass_block_2
+blocks/je_grass_block_3.bbmodel,je_grass_block_3,草方块 · 4,默认,je_grass_block_3
+blocks/je_grass_block_4.bbmodel,je_grass_block_4,草方块 · 覆雪,默认,je_grass_block_4
+blocks/je_gravel.bbmodel,je_gravel,砂砾,默认,je_gravel
+blocks/je_infested_cracked_stone_bricks.bbmodel,je_infested_cracked_stone_bricks,,默认,je_infested_cracked_stone_bricks
+blocks/je_infested_cracked_stone_bricks_1.bbmodel,je_infested_cracked_stone_bricks_1,,默认,je_infested_cracked_stone_bricks_1
+blocks/je_infested_cracked_stone_bricks_2.bbmodel,je_infested_cracked_stone_bricks_2,,默认,je_infested_cracked_stone_bricks_2
+blocks/je_infested_mossy_stone_bricks.bbmodel,je_infested_mossy_stone_bricks,,默认,je_infested_mossy_stone_bricks
+blocks/je_infested_mossy_stone_bricks_1.bbmodel,je_infested_mossy_stone_bricks_1,,默认,je_infested_mossy_stone_bricks_1
+blocks/je_infested_mossy_stone_bricks_2.bbmodel,je_infested_mossy_stone_bricks_2,,默认,je_infested_mossy_stone_bricks_2
+blocks/je_mossy_stone_bricks.bbmodel,je_mossy_stone_bricks,苔石砖 · 1,默认,je_mossy_stone_bricks
+blocks/je_mossy_stone_bricks_1.bbmodel,je_mossy_stone_bricks_1,苔石砖 · 2,默认,je_mossy_stone_bricks_1
+blocks/je_mossy_stone_bricks_2.bbmodel,je_mossy_stone_bricks_2,苔石砖 · 3,默认,je_mossy_stone_bricks_2
+blocks/je_sculk.bbmodel,je_sculk,幽匿块 · 1,默认,je_sculk
+blocks/je_sculk_1.bbmodel,je_sculk_1,幽匿块 · 2,默认,je_sculk_1
+blocks/je_stone.bbmodel,je_stone,石头,默认,je_stone
+clay/terracotta.bbmodel,terracotta,原色连纹陶瓦,默认,terracotta
+clay/terracotta_black.bbmodel,terracotta_black,黑色连纹陶瓦,默认,terracotta_black
+clay/terracotta_blue.bbmodel,terracotta_blue,蓝色连纹陶瓦,默认,terracotta_blue
+clay/terracotta_brown.bbmodel,terracotta_brown,棕色连纹陶瓦,默认,terracotta_brown
+clay/terracotta_cyan.bbmodel,terracotta_cyan,青色连纹陶瓦,默认,terracotta_cyan
+clay/terracotta_gray.bbmodel,terracotta_gray,灰色连纹陶瓦,默认,terracotta_gray
+clay/terracotta_green.bbmodel,terracotta_green,绿色连纹陶瓦,默认,terracotta_green
+clay/terracotta_light_blue.bbmodel,terracotta_light_blue,淡蓝色连纹陶瓦,默认,terracotta_light_blue
+clay/terracotta_light_gray.bbmodel,terracotta_light_gray,淡灰色连纹陶瓦,默认,terracotta_light_gray
+clay/terracotta_lime.bbmodel,terracotta_lime,黄绿色连纹陶瓦,默认,terracotta_lime
+clay/terracotta_magenta.bbmodel,terracotta_magenta,品红色连纹陶瓦,默认,terracotta_magenta
+clay/terracotta_orange.bbmodel,terracotta_orange,橙色连纹陶瓦,默认,terracotta_orange
+clay/terracotta_pink.bbmodel,terracotta_pink,粉红色连纹陶瓦,默认,terracotta_pink
+clay/terracotta_purple.bbmodel,terracotta_purple,紫色连纹陶瓦,默认,terracotta_purple
+clay/terracotta_red.bbmodel,terracotta_red,红色连纹陶瓦,默认,terracotta_red
+clay/terracotta_white.bbmodel,terracotta_white,白色连纹陶瓦,默认,terracotta_white
+clay/terracotta_yellow.bbmodel,terracotta_yellow,黄色连纹陶瓦,默认,terracotta_yellow
+garden/je_fern.bbmodel,je_fern,山蕨 · 1,默认,je_fern
+garden/je_fern_1.bbmodel,je_fern_1,山蕨 · 2,默认,je_fern_1
+garden/je_fern_2.bbmodel,je_fern_2,山蕨 · 3,默认,je_fern_2
+garden/je_fern_3.bbmodel,je_fern_3,山蕨 · 4,默认,je_fern_3
+garden/je_fern_4.bbmodel,je_fern_4,山蕨 · 5,默认,je_fern_4
+garden/je_grass.bbmodel,je_grass,野草 · 1,默认,je_grass
+garden/je_grass_1.bbmodel,je_grass_1,野草 · 2,默认,je_grass_1
+garden/je_grass_2.bbmodel,je_grass_2,野草 · 3,默认,je_grass_2
+garden/je_grass_3.bbmodel,je_grass_3,野草 · 4,默认,je_grass_3
+garden/je_kelp_plant.bbmodel,je_kelp_plant,海带茎 · 1,默认,je_kelp_plant
+garden/je_kelp_plant_1.bbmodel,je_kelp_plant_1,海带茎 · 2,默认,je_kelp_plant_1
+garden/je_large_fern.bbmodel,je_large_fern,大型蕨 · 1,默认,je_large_fern
+garden/je_large_fern_1.bbmodel,je_large_fern_1,大型蕨 · 2,默认,je_large_fern_1
+garden/je_large_fern_1_item.bbmodel,je_large_fern_1,大型蕨 · 2,物品栏,je_large_fern_1
+garden/je_large_fern_1_v1.bbmodel,je_large_fern_1,大型蕨 · 2,q.block_state('minecraft:multi_block_part') == 1,je_large_fern_1
+garden/je_large_fern_item.bbmodel,je_large_fern,大型蕨 · 1,物品栏,je_large_fern
+garden/je_large_fern_v1.bbmodel,je_large_fern,大型蕨 · 1,q.block_state('minecraft:multi_block_part') == 1,je_large_fern
+garden/je_lily_pad.bbmodel,je_lily_pad,睡莲 · 1,默认,je_lily_pad
+garden/je_lily_pad_1.bbmodel,je_lily_pad_1,睡莲 · 2,默认,je_lily_pad_1
+garden/je_lily_pad_2.bbmodel,je_lily_pad_2,睡莲 · 3,默认,je_lily_pad_2
+garden/je_seagrass.bbmodel,je_seagrass,海草 · 1,默认,je_seagrass
+garden/je_seagrass_1.bbmodel,je_seagrass_1,海草 · 2,默认,je_seagrass_1
+garden/je_seagrass_2.bbmodel,je_seagrass_2,海草 · 3,默认,je_seagrass_2
+garden/je_tall_grass.bbmodel,je_tall_grass,高草丛 · 1,默认,je_tall_grass
+garden/je_tall_grass_1.bbmodel,je_tall_grass_1,高草丛 · 2,默认,je_tall_grass_1
+garden/je_tall_grass_1_item.bbmodel,je_tall_grass_1,高草丛 · 2,物品栏,je_tall_grass_1
+garden/je_tall_grass_1_v1.bbmodel,je_tall_grass_1,高草丛 · 2,q.block_state('minecraft:multi_block_part') == 1,je_tall_grass_1
+garden/je_tall_grass_item.bbmodel,je_tall_grass,高草丛 · 1,物品栏,je_tall_grass
+garden/je_tall_grass_v1.bbmodel,je_tall_grass,高草丛 · 1,q.block_state('minecraft:multi_block_part') == 1,je_tall_grass
+garden/je_tall_seagrass.bbmodel,je_tall_seagrass,高海草 · 1,默认,je_tall_seagrass
+garden/je_tall_seagrass_1.bbmodel,je_tall_seagrass_1,高海草 · 2,默认,je_tall_seagrass_1
+garden/je_tall_seagrass_1_item.bbmodel,je_tall_seagrass_1,高海草 · 2,物品栏,je_tall_seagrass_1
+garden/je_tall_seagrass_1_v1.bbmodel,je_tall_seagrass_1,高海草 · 2,q.block_state('minecraft:multi_block_part') == 1,je_tall_seagrass_1
+garden/je_tall_seagrass_item.bbmodel,je_tall_seagrass,高海草 · 1,物品栏,je_tall_seagrass
+garden/je_tall_seagrass_v1.bbmodel,je_tall_seagrass,高海草 · 1,q.block_state('minecraft:multi_block_part') == 1,je_tall_seagrass
+glass/glass_blue.bbmodel,glass_blue,蓝色竖接花窗玻璃,默认,glass_blue
+glass/glass_brown.bbmodel,glass_brown,棕色竖接花窗玻璃,默认,glass_brown
+glass/glass_cyan.bbmodel,glass_cyan,青色无缝花窗玻璃,默认,glass_cyan
+glass/glass_gray.bbmodel,glass_gray,灰色竖接花窗玻璃,默认,glass_gray
+glass/glass_light_blue.bbmodel,glass_light_blue,淡蓝色竖接花窗玻璃,默认,glass_light_blue
+glass/glass_light_gray.bbmodel,glass_light_gray,淡灰色竖接花窗玻璃,默认,glass_light_gray
+glass/glass_lime.bbmodel,glass_lime,黄绿色竖接花窗玻璃,默认,glass_lime
+glass/glass_magenta.bbmodel,glass_magenta,品红色竖接花窗玻璃,默认,glass_magenta
+glass/glass_orange.bbmodel,glass_orange,橙色竖接花窗玻璃,默认,glass_orange
+glass/glass_pink.bbmodel,glass_pink,粉红色竖接花窗玻璃,默认,glass_pink
+glass/glass_purple.bbmodel,glass_purple,紫色竖接花窗玻璃,默认,glass_purple
+glass/glass_red.bbmodel,glass_red,红色竖接花窗玻璃,默认,glass_red
+glass/glass_yellow.bbmodel,glass_yellow,黄色竖接花窗玻璃,默认,glass_yellow
+je_food/je_cake.bbmodel,je_cake,奶油整蛋糕,默认,je_cake
+je_food/je_cake_1.bbmodel,je_cake_1,可可整蛋糕,默认,je_cake_1
+je_food/je_cake_1_v1.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 1,je_cake_1
+je_food/je_cake_1_v2.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 2,je_cake_1
+je_food/je_cake_1_v3.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 3,je_cake_1
+je_food/je_cake_1_v4.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 4,je_cake_1
+je_food/je_cake_1_v5.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 5,je_cake_1
+je_food/je_cake_1_v6.bbmodel,je_cake_1,可可整蛋糕,q.block_state('mzc:bites') == 6,je_cake_1
+je_food/je_cake_2.bbmodel,je_cake_2,莓果整蛋糕,默认,je_cake_2
+je_food/je_cake_2_v1.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 1,je_cake_2
+je_food/je_cake_2_v2.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 2,je_cake_2
+je_food/je_cake_2_v3.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 3,je_cake_2
+je_food/je_cake_2_v4.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 4,je_cake_2
+je_food/je_cake_2_v5.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 5,je_cake_2
+je_food/je_cake_2_v6.bbmodel,je_cake_2,莓果整蛋糕,q.block_state('mzc:bites') == 6,je_cake_2
+je_food/je_cake_v1.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 1,je_cake
+je_food/je_cake_v2.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 2,je_cake
+je_food/je_cake_v3.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 3,je_cake
+je_food/je_cake_v4.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 4,je_cake
+je_food/je_cake_v5.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 5,je_cake
+je_food/je_cake_v6.bbmodel,je_cake,奶油整蛋糕,q.block_state('mzc:bites') == 6,je_cake
+light/torch_8.bbmodel,torch_8,火盆,默认,torch_8
+light/torch_8_item.bbmodel,torch_8,火盆,物品栏,torch_8
+light/torch_8_wall.bbmodel,torch_8_wall,壁挂火炬,默认,torch_8_wall
+light/torch_8_wall_item.bbmodel,torch_8_wall,壁挂火炬,物品栏,torch_8_wall
+light/torch_9.bbmodel,torch_9,手柄烛台,默认,torch_9
+light/torch_9_item.bbmodel,torch_9,手柄烛台,物品栏,torch_9
+light/torch_9_wall.bbmodel,torch_9_wall,悬臂烛灯,默认,torch_9_wall
+light/torch_9_wall_item.bbmodel,torch_9_wall,悬臂烛灯,物品栏,torch_9_wall
+motion/blind_1_0.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 0,acacia_trapdoor_0
+motion/blind_1_1.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 1,acacia_trapdoor_0
+motion/blind_1_2.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 2,acacia_trapdoor_0
+motion/blind_1_3.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 3,acacia_trapdoor_0
+motion/blind_2_0.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 0,acacia_trapdoor_0
+motion/blind_2_1.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 1,acacia_trapdoor_0
+motion/blind_2_2.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 2,acacia_trapdoor_0
+motion/blind_2_3.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 3,acacia_trapdoor_0
+motion/blind_3_0.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 0,acacia_trapdoor_0
+motion/blind_3_1.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 1,acacia_trapdoor_0
+motion/blind_3_2.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 2,acacia_trapdoor_0
+motion/blind_3_3.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 3,acacia_trapdoor_0
+motion/blind_4_0.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 4) && q.block_state('mzc:turn') == 0,acacia_trapdoor_0
+motion/blind_4_1.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 4) && q.block_state('mzc:turn') == 1,acacia_trapdoor_0
+motion/blind_4_2.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 4) && q.block_state('mzc:turn') == 2,acacia_trapdoor_0
+motion/blind_4_3.bbmodel,acacia_trapdoor_0,横条百叶帘,(q.block_state('mzc:lift') == 4) && q.block_state('mzc:turn') == 3,acacia_trapdoor_0
+motion/book_and_quill_3_motion1.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 1 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion2.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 2 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion3.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 3 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion4.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 4 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion5.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 5 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion6.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 6 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion7.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 7 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/book_and_quill_3_motion8.bbmodel,book_and_quill_3,打字机,q.block_state('mzc:motion') == 8 && q.block_state('mzc:turn') == 0,book_and_quill_3
+motion/milk_bucket_4a_motion1.bbmodel,milk_bucket_4a,白瓷咖啡杯,q.block_state('mzc:motion') == 1 && q.block_state('mzc:turn') == 0,milk_bucket_4a
+motion/milk_bucket_4a_motion2.bbmodel,milk_bucket_4a,白瓷咖啡杯,q.block_state('mzc:motion') == 2 && q.block_state('mzc:turn') == 0,milk_bucket_4a
+motion/milk_bucket_4a_motion3.bbmodel,milk_bucket_4a,白瓷咖啡杯,q.block_state('mzc:motion') == 3 && q.block_state('mzc:turn') == 0,milk_bucket_4a
+motion/milk_bucket_4b_motion1.bbmodel,milk_bucket_4b,棕色咖啡杯,q.block_state('mzc:motion') == 1 && q.block_state('mzc:turn') == 0,milk_bucket_4b
+motion/milk_bucket_4b_motion2.bbmodel,milk_bucket_4b,棕色咖啡杯,q.block_state('mzc:motion') == 2 && q.block_state('mzc:turn') == 0,milk_bucket_4b
+motion/milk_bucket_4b_motion3.bbmodel,milk_bucket_4b,棕色咖啡杯,q.block_state('mzc:motion') == 3 && q.block_state('mzc:turn') == 0,milk_bucket_4b
+motion/milk_bucket_6_motion1.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 1 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion10.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 10 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion11.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 11 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion12.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 12 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion13.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 13 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion14.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 14 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion15.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 15 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion2.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 2 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion3.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 3 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion4.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 4 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion5.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 5 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion6.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 6 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion7.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 7 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion8.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 8 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/milk_bucket_6_motion9.bbmodel,milk_bucket_6,手摇磨豆机,q.block_state('mzc:motion') == 9 && q.block_state('mzc:turn') == 0,milk_bucket_6
+motion/roll_1_0.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 0,"white_banner_0, white_banner_4"
+motion/roll_1_1.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 1,"white_banner_0, white_banner_4"
+motion/roll_1_2.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 2,"white_banner_0, white_banner_4"
+motion/roll_1_3.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 3) && q.block_state('mzc:turn') == 3,"white_banner_0, white_banner_4"
+motion/roll_2_0.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 0,"white_banner_0, white_banner_4"
+motion/roll_2_1.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 1,"white_banner_0, white_banner_4"
+motion/roll_2_2.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 2,"white_banner_0, white_banner_4"
+motion/roll_2_3.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 2) && q.block_state('mzc:turn') == 3,"white_banner_0, white_banner_4"
+motion/roll_3_0.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 0,"white_banner_0, white_banner_4"
+motion/roll_3_1.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 1,"white_banner_0, white_banner_4"
+motion/roll_3_2.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 2,"white_banner_0, white_banner_4"
+motion/roll_3_3.bbmodel,white_banner_0,窗帘杆,(q.block_state('mzc:lift') == 1) && q.block_state('mzc:turn') == 3,"white_banner_0, white_banner_4"
+motion/spin_cartography_table_1.bbmodel,cartography_table_1,蓝色地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 0,cartography_table_1
+motion/spin_cartography_table_1_r1.bbmodel,cartography_table_1,蓝色地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 1,cartography_table_1
+motion/spin_cartography_table_1_r2.bbmodel,cartography_table_1,蓝色地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 2,cartography_table_1
+motion/spin_cartography_table_1_r3.bbmodel,cartography_table_1,蓝色地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 3,cartography_table_1
+motion/spin_cartography_table_1a.bbmodel,cartography_table_1a,复古地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 0,cartography_table_1a
+motion/spin_cartography_table_1a_r1.bbmodel,cartography_table_1a,复古地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 1,cartography_table_1a
+motion/spin_cartography_table_1a_r2.bbmodel,cartography_table_1a,复古地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 2,cartography_table_1a
+motion/spin_cartography_table_1a_r3.bbmodel,cartography_table_1a,复古地球仪,(q.block_state('mzc:spin') > 0) && q.block_state('mzc:turn') == 3,cartography_table_1a
+motion/tie_3_0.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 3) && q.block_state('mzc:turn') == 0,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_3_1.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 3) && q.block_state('mzc:turn') == 1,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_3_2.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 3) && q.block_state('mzc:turn') == 2,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_3_3.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 3) && q.block_state('mzc:turn') == 3,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_4_0.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 4) && q.block_state('mzc:turn') == 0,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_4_1.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 4) && q.block_state('mzc:turn') == 1,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_4_2.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 4) && q.block_state('mzc:turn') == 2,"white_banner_1, white_banner_2, white_banner_3"
+motion/tie_4_3.bbmodel,white_banner_1,白色长窗帘,(q.block_state('mzc:drape') == 4) && q.block_state('mzc:turn') == 3,"white_banner_1, white_banner_2, white_banner_3"
+portions/baked_potato_0_bite1.bbmodel,baked_potato_0,烤马铃薯,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,baked_potato_0
+portions/baked_potato_0_bite2.bbmodel,baked_potato_0,烤马铃薯,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,baked_potato_0
+portions/beetroot_soup_0_bite1.bbmodel,beetroot_soup_0,一碗甜菜汤,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,beetroot_soup_0
+portions/beetroot_soup_0_bite2.bbmodel,beetroot_soup_0,一碗甜菜汤,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,beetroot_soup_0
+portions/beetroot_soup_0_bite3.bbmodel,beetroot_soup_0,一碗甜菜汤,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,beetroot_soup_0
+portions/bread_0_bite1.bbmodel,bread_0,方形面包,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_0
+portions/bread_0_bite2.bbmodel,bread_0,方形面包,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_0
+portions/bread_0_bite3.bbmodel,bread_0,方形面包,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,bread_0
+portions/bread_0_bite4.bbmodel,bread_0,方形面包,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,bread_0
+portions/bread_1_bite1.bbmodel,bread_1,砧板面包,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_1
+portions/bread_1_bite2.bbmodel,bread_1,砧板面包,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_1
+portions/bread_1_bite3.bbmodel,bread_1,砧板面包,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,bread_1
+portions/bread_1_bite4.bbmodel,bread_1,砧板面包,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,bread_1
+portions/bread_2_bite1.bbmodel,bread_2,面包篮,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_2
+portions/bread_2_bite2.bbmodel,bread_2,面包篮,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_2
+portions/bread_3_bite1.bbmodel,bread_3,圆面包篮,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_3
+portions/bread_3_bite2.bbmodel,bread_3,圆面包篮,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_3
+portions/bread_4_bite1.bbmodel,bread_4,法棍篮,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_4
+portions/bread_4_bite2.bbmodel,bread_4,法棍篮,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_4
+portions/bread_4_bite3.bbmodel,bread_4,法棍篮,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,bread_4
+portions/bread_5_bite1.bbmodel,bread_5,三明治,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,bread_5
+portions/bread_5_bite2.bbmodel,bread_5,三明治,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,bread_5
+portions/bread_5_bite3.bbmodel,bread_5,三明治,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,bread_5
+portions/bread_5_bite4.bbmodel,bread_5,三明治,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,bread_5
+portions/bread_6_toast1.bbmodel,bread_6,薄荷绿吐司机,q.block_state('mzc:toast') == 1 && q.block_state('mzc:turn') == 0,bread_6
+portions/bread_6_toast2.bbmodel,bread_6,薄荷绿吐司机,q.block_state('mzc:toast') == 2 && q.block_state('mzc:turn') == 0,bread_6
+portions/bread_6_toast3.bbmodel,bread_6,薄荷绿吐司机,q.block_state('mzc:toast') == 3 && q.block_state('mzc:turn') == 0,bread_6
+portions/bread_6_toast4.bbmodel,bread_6,薄荷绿吐司机,q.block_state('mzc:toast') == 4 && q.block_state('mzc:turn') == 0,bread_6
+portions/bread_6_toast5.bbmodel,bread_6,薄荷绿吐司机,q.block_state('mzc:toast') == 5 && q.block_state('mzc:turn') == 0,bread_6
+portions/bread_6a_toast1.bbmodel,bread_6a,红色吐司机,q.block_state('mzc:toast') == 1 && q.block_state('mzc:turn') == 0,bread_6a
+portions/bread_6a_toast2.bbmodel,bread_6a,红色吐司机,q.block_state('mzc:toast') == 2 && q.block_state('mzc:turn') == 0,bread_6a
+portions/bread_6a_toast3.bbmodel,bread_6a,红色吐司机,q.block_state('mzc:toast') == 3 && q.block_state('mzc:turn') == 0,bread_6a
+portions/bread_6a_toast4.bbmodel,bread_6a,红色吐司机,q.block_state('mzc:toast') == 4 && q.block_state('mzc:turn') == 0,bread_6a
+portions/bread_6a_toast5.bbmodel,bread_6a,红色吐司机,q.block_state('mzc:toast') == 5 && q.block_state('mzc:turn') == 0,bread_6a
+portions/cake_0_bite1.bbmodel,cake_0,奶油蛋糕切片,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cake_0
+portions/cake_0_bite2.bbmodel,cake_0,奶油蛋糕切片,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cake_0
+portions/cake_0_bite3.bbmodel,cake_0,奶油蛋糕切片,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cake_0
+portions/cake_0a_bite1.bbmodel,cake_0a,巧克力夹心蛋糕切片,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cake_0a
+portions/cake_0a_bite2.bbmodel,cake_0a,巧克力夹心蛋糕切片,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cake_0a
+portions/cake_0a_bite3.bbmodel,cake_0a,巧克力夹心蛋糕切片,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cake_0a
+portions/cake_0b_bite1.bbmodel,cake_0b,莓果奶油蛋糕切片,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cake_0b
+portions/cake_0b_bite2.bbmodel,cake_0b,莓果奶油蛋糕切片,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cake_0b
+portions/cake_0b_bite3.bbmodel,cake_0b,莓果奶油蛋糕切片,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cake_0b
+portions/cake_1_bite1.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_1_bite2.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_1_bite3.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_1_bite4.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_1_bite5.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 5 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_1_bite6.bbmodel,cake_1,巧克力蛋糕,q.block_state('mzc:bites') == 6 && q.block_state('mzc:turn') == 0,cake_1
+portions/cake_2_bite1.bbmodel,cake_2,金盘巧克力蛋糕,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cake_2
+portions/cake_2_bite2.bbmodel,cake_2,金盘巧克力蛋糕,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cake_2
+portions/cake_2_bite3.bbmodel,cake_2,金盘巧克力蛋糕,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cake_2
+portions/cake_2_bite4.bbmodel,cake_2,金盘巧克力蛋糕,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,cake_2
+portions/cooked_chicken_0_bite1.bbmodel,cooked_chicken_0,整盘烤鸡,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_chicken_0
+portions/cooked_chicken_0_bite2.bbmodel,cooked_chicken_0,整盘烤鸡,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_chicken_0
+portions/cooked_chicken_0_bite3.bbmodel,cooked_chicken_0,整盘烤鸡,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cooked_chicken_0
+portions/cooked_chicken_0_bite4.bbmodel,cooked_chicken_0,整盘烤鸡,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,cooked_chicken_0
+portions/cooked_cod_0_bite1.bbmodel,cooked_cod_0,烤鱼串,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_cod_0
+portions/cooked_cod_0_bite2.bbmodel,cooked_cod_0,烤鱼串,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_cod_0
+portions/cooked_mutton_0_bite1.bbmodel,cooked_mutton_0,烤羊排,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_mutton_0
+portions/cooked_mutton_0_bite2.bbmodel,cooked_mutton_0,烤羊排,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_mutton_0
+portions/cooked_mutton_0_bite3.bbmodel,cooked_mutton_0,烤羊排,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cooked_mutton_0
+portions/cooked_porkchop_0_bite1.bbmodel,cooked_porkchop_0,猪排餐,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_porkchop_0
+portions/cooked_porkchop_0_bite2.bbmodel,cooked_porkchop_0,猪排餐,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_porkchop_0
+portions/cooked_porkchop_0_bite3.bbmodel,cooked_porkchop_0,猪排餐,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cooked_porkchop_0
+portions/cooked_porkchop_0_bite4.bbmodel,cooked_porkchop_0,猪排餐,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,cooked_porkchop_0
+portions/cooked_rabbit_0_bite1.bbmodel,cooked_rabbit_0,烤兔肉餐,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_rabbit_0
+portions/cooked_rabbit_0_bite2.bbmodel,cooked_rabbit_0,烤兔肉餐,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_rabbit_0
+portions/cooked_rabbit_0_bite3.bbmodel,cooked_rabbit_0,烤兔肉餐,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cooked_rabbit_0
+portions/cooked_salmon_0_bite1.bbmodel,cooked_salmon_0,烤鲑鱼餐,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cooked_salmon_0
+portions/cooked_salmon_0_bite2.bbmodel,cooked_salmon_0,烤鲑鱼餐,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cooked_salmon_0
+portions/cooked_salmon_0_bite3.bbmodel,cooked_salmon_0,烤鲑鱼餐,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cooked_salmon_0
+portions/cookie_1_bite1.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,cookie_1
+portions/cookie_1_bite2.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,cookie_1
+portions/cookie_1_bite3.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,cookie_1
+portions/cookie_1_bite4.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,cookie_1
+portions/cookie_1_bite5.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 5 && q.block_state('mzc:turn') == 0,cookie_1
+portions/cookie_1_bite6.bbmodel,cookie_1,烤盘曲奇,q.block_state('mzc:bites') == 6 && q.block_state('mzc:turn') == 0,cookie_1
+portions/egg_4_bite1.bbmodel,egg_4,煎锅培根蛋,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,egg_4
+portions/egg_4_bite2.bbmodel,egg_4,煎锅培根蛋,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,egg_4
+portions/egg_4a_bite1.bbmodel,egg_4a,煎锅松饼,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,egg_4a
+portions/egg_4a_bite2.bbmodel,egg_4a,煎锅松饼,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,egg_4a
+portions/egg_5_bite1.bbmodel,egg_5,培根煎蛋餐,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,egg_5
+portions/egg_5_bite2.bbmodel,egg_5,培根煎蛋餐,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,egg_5
+portions/egg_5_bite3.bbmodel,egg_5,培根煎蛋餐,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,egg_5
+portions/egg_5a_bite1.bbmodel,egg_5a,黄油松饼叠,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,egg_5a
+portions/egg_5a_bite2.bbmodel,egg_5a,黄油松饼叠,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,egg_5a
+portions/egg_5a_bite3.bbmodel,egg_5a,黄油松饼叠,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,egg_5a
+portions/mushroom_stew_0_bite1.bbmodel,mushroom_stew_0,一碗蘑菇煲,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,mushroom_stew_0
+portions/mushroom_stew_0_bite2.bbmodel,mushroom_stew_0,一碗蘑菇煲,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,mushroom_stew_0
+portions/mushroom_stew_0_bite3.bbmodel,mushroom_stew_0,一碗蘑菇煲,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,mushroom_stew_0
+portions/pumpkin_pie_0_bite1.bbmodel,pumpkin_pie_0,南瓜派,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,pumpkin_pie_0
+portions/pumpkin_pie_0_bite2.bbmodel,pumpkin_pie_0,南瓜派,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,pumpkin_pie_0
+portions/pumpkin_pie_0_bite3.bbmodel,pumpkin_pie_0,南瓜派,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,pumpkin_pie_0
+portions/pumpkin_pie_0_bite4.bbmodel,pumpkin_pie_0,南瓜派,q.block_state('mzc:bites') == 4 && q.block_state('mzc:turn') == 0,pumpkin_pie_0
+portions/rabbit_stew_0_bite1.bbmodel,rabbit_stew_0,一碗兔肉煲,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,rabbit_stew_0
+portions/rabbit_stew_0_bite2.bbmodel,rabbit_stew_0,一碗兔肉煲,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,rabbit_stew_0
+portions/rabbit_stew_0_bite3.bbmodel,rabbit_stew_0,一碗兔肉煲,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,rabbit_stew_0
+portions/steak_0_bite1.bbmodel,steak_0,牛排餐,q.block_state('mzc:bites') == 1 && q.block_state('mzc:turn') == 0,steak_0
+portions/steak_0_bite2.bbmodel,steak_0,牛排餐,q.block_state('mzc:bites') == 2 && q.block_state('mzc:turn') == 0,steak_0
+portions/steak_0_bite3.bbmodel,steak_0,牛排餐,q.block_state('mzc:bites') == 3 && q.block_state('mzc:turn') == 0,steak_0
+rail/je_acacia_fence.bbmodel,je_acacia_fence,金合欢木栅栏,默认,je_acacia_fence
+rail/je_acacia_fence_gate.bbmodel,je_acacia_fence_gate,金合欢木栅栏门,默认,je_acacia_fence_gate
+rail/je_acacia_fence_gate_open.bbmodel,je_acacia_fence_gate,金合欢木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_acacia_fence_gate
+rail/je_acacia_fence_gate_wall.bbmodel,je_acacia_fence_gate,金合欢木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_acacia_fence_gate
+rail/je_acacia_fence_gate_wall_open.bbmodel,je_acacia_fence_gate,金合欢木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_acacia_fence_gate
+rail/je_acacia_fence_item.bbmodel,je_acacia_fence,金合欢木栅栏,物品栏,je_acacia_fence
+rail/je_birch_fence.bbmodel,je_birch_fence,白桦木栅栏,默认,je_birch_fence
+rail/je_birch_fence_gate.bbmodel,je_birch_fence_gate,白桦木栅栏门,默认,je_birch_fence_gate
+rail/je_birch_fence_gate_open.bbmodel,je_birch_fence_gate,白桦木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_birch_fence_gate
+rail/je_birch_fence_gate_wall.bbmodel,je_birch_fence_gate,白桦木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_birch_fence_gate
+rail/je_birch_fence_gate_wall_open.bbmodel,je_birch_fence_gate,白桦木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_birch_fence_gate
+rail/je_birch_fence_item.bbmodel,je_birch_fence,白桦木栅栏,物品栏,je_birch_fence
+rail/je_cherry_fence.bbmodel,je_cherry_fence,樱花木栅栏,默认,je_cherry_fence
+rail/je_cherry_fence_gate.bbmodel,je_cherry_fence_gate,樱花木栅栏门,默认,je_cherry_fence_gate
+rail/je_cherry_fence_gate_open.bbmodel,je_cherry_fence_gate,樱花木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_cherry_fence_gate
+rail/je_cherry_fence_gate_wall.bbmodel,je_cherry_fence_gate,樱花木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_cherry_fence_gate
+rail/je_cherry_fence_gate_wall_open.bbmodel,je_cherry_fence_gate,樱花木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_cherry_fence_gate
+rail/je_cherry_fence_item.bbmodel,je_cherry_fence,樱花木栅栏,物品栏,je_cherry_fence
+rail/je_crimson_fence.bbmodel,je_crimson_fence,绯红木栅栏,默认,je_crimson_fence
+rail/je_crimson_fence_gate.bbmodel,je_crimson_fence_gate,绯红木栅栏门,默认,je_crimson_fence_gate
+rail/je_crimson_fence_gate_open.bbmodel,je_crimson_fence_gate,绯红木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_crimson_fence_gate
+rail/je_crimson_fence_gate_wall.bbmodel,je_crimson_fence_gate,绯红木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_crimson_fence_gate
+rail/je_crimson_fence_gate_wall_open.bbmodel,je_crimson_fence_gate,绯红木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_crimson_fence_gate
+rail/je_crimson_fence_item.bbmodel,je_crimson_fence,绯红木栅栏,物品栏,je_crimson_fence
+rail/je_dark_oak_fence.bbmodel,je_dark_oak_fence,深色橡木栅栏,默认,je_dark_oak_fence
+rail/je_dark_oak_fence_gate.bbmodel,je_dark_oak_fence_gate,深色橡木栅栏门,默认,je_dark_oak_fence_gate
+rail/je_dark_oak_fence_gate_open.bbmodel,je_dark_oak_fence_gate,深色橡木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_dark_oak_fence_gate
+rail/je_dark_oak_fence_gate_wall.bbmodel,je_dark_oak_fence_gate,深色橡木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_dark_oak_fence_gate
+rail/je_dark_oak_fence_gate_wall_open.bbmodel,je_dark_oak_fence_gate,深色橡木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_dark_oak_fence_gate
+rail/je_dark_oak_fence_item.bbmodel,je_dark_oak_fence,深色橡木栅栏,物品栏,je_dark_oak_fence
+rail/je_jungle_fence.bbmodel,je_jungle_fence,丛林木栅栏,默认,je_jungle_fence
+rail/je_jungle_fence_gate.bbmodel,je_jungle_fence_gate,丛林木栅栏门,默认,je_jungle_fence_gate
+rail/je_jungle_fence_gate_open.bbmodel,je_jungle_fence_gate,丛林木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_jungle_fence_gate
+rail/je_jungle_fence_gate_wall.bbmodel,je_jungle_fence_gate,丛林木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_jungle_fence_gate
+rail/je_jungle_fence_gate_wall_open.bbmodel,je_jungle_fence_gate,丛林木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_jungle_fence_gate
+rail/je_jungle_fence_item.bbmodel,je_jungle_fence,丛林木栅栏,物品栏,je_jungle_fence
+rail/je_mangrove_fence.bbmodel,je_mangrove_fence,红树木栅栏,默认,je_mangrove_fence
+rail/je_mangrove_fence_gate.bbmodel,je_mangrove_fence_gate,红树木栅栏门,默认,je_mangrove_fence_gate
+rail/je_mangrove_fence_gate_open.bbmodel,je_mangrove_fence_gate,红树木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_mangrove_fence_gate
+rail/je_mangrove_fence_gate_wall.bbmodel,je_mangrove_fence_gate,红树木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_mangrove_fence_gate
+rail/je_mangrove_fence_gate_wall_open.bbmodel,je_mangrove_fence_gate,红树木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_mangrove_fence_gate
+rail/je_mangrove_fence_item.bbmodel,je_mangrove_fence,红树木栅栏,物品栏,je_mangrove_fence
+rail/je_nether_brick_fence.bbmodel,je_nether_brick_fence,下界砖栅栏,默认,je_nether_brick_fence
+rail/je_nether_brick_fence_item.bbmodel,je_nether_brick_fence,下界砖栅栏,物品栏,je_nether_brick_fence
+rail/je_oak_fence.bbmodel,je_oak_fence,橡木栅栏,默认,je_oak_fence
+rail/je_oak_fence_gate.bbmodel,je_oak_fence_gate,橡木栅栏门,默认,je_oak_fence_gate
+rail/je_oak_fence_gate_open.bbmodel,je_oak_fence_gate,橡木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_oak_fence_gate
+rail/je_oak_fence_gate_wall.bbmodel,je_oak_fence_gate,橡木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_oak_fence_gate
+rail/je_oak_fence_gate_wall_open.bbmodel,je_oak_fence_gate,橡木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_oak_fence_gate
+rail/je_oak_fence_item.bbmodel,je_oak_fence,橡木栅栏,物品栏,je_oak_fence
+rail/je_spruce_fence.bbmodel,je_spruce_fence,云杉木栅栏,默认,je_spruce_fence
+rail/je_spruce_fence_gate.bbmodel,je_spruce_fence_gate,云杉木栅栏门,默认,je_spruce_fence_gate
+rail/je_spruce_fence_gate_open.bbmodel,je_spruce_fence_gate,云杉木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_spruce_fence_gate
+rail/je_spruce_fence_gate_wall.bbmodel,je_spruce_fence_gate,云杉木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_spruce_fence_gate
+rail/je_spruce_fence_gate_wall_open.bbmodel,je_spruce_fence_gate,云杉木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_spruce_fence_gate
+rail/je_spruce_fence_item.bbmodel,je_spruce_fence,云杉木栅栏,物品栏,je_spruce_fence
+rail/je_warped_fence.bbmodel,je_warped_fence,诡异木栅栏,默认,je_warped_fence
+rail/je_warped_fence_1.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_10.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_11.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_12.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_13.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_14.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_15.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_2.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_3.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_4.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_5.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_6.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_7.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && q.block_state('minecraft:connection_east') && q.block_state('minecraft:connection_south') && !q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_8.bbmodel,je_warped_fence,诡异木栅栏,!q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_9.bbmodel,je_warped_fence,诡异木栅栏,q.block_state('minecraft:connection_north') && !q.block_state('minecraft:connection_east') && !q.block_state('minecraft:connection_south') && q.block_state('minecraft:connection_west'),je_warped_fence
+rail/je_warped_fence_gate.bbmodel,je_warped_fence_gate,诡异木栅栏门,默认,je_warped_fence_gate
+rail/je_warped_fence_gate_open.bbmodel,je_warped_fence_gate,诡异木栅栏门,!q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_warped_fence_gate
+rail/je_warped_fence_gate_wall.bbmodel,je_warped_fence_gate,诡异木栅栏门,q.block_state('mzc:in_wall') && !q.block_state('mzc:gate_open'),je_warped_fence_gate
+rail/je_warped_fence_gate_wall_open.bbmodel,je_warped_fence_gate,诡异木栅栏门,q.block_state('mzc:in_wall') && q.block_state('mzc:gate_open'),je_warped_fence_gate
+rail/je_warped_fence_item.bbmodel,je_warped_fence,诡异木栅栏,物品栏,je_warped_fence
