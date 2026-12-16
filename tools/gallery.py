@@ -1,0 +1,115 @@
+"""Rebuild the original one-room Bedrock gallery with the current CIT packs."""
+import argparse
+import json
+import os
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo
+
+from project import ROOT, RELEASE, ATRIUM, DIST, ADDON, load_packs, write, require
+
+BASE = ROOT / "outputs/1.2.5/Mizuno_Gallery_1.2.5.mcworld"
+GUIDE = "behavior_packs/guide/"
+BP = "behavior_packs/mzc/"
+RP = "resource_packs/mzc/"
+# Three rows of five. A two-block painting is directly under the crosshair.
+FIRST = [
+    "item_frame_0", "torch_0_wall", "painting_2c", "clock_0b", "painting_0a",
+    "white_banner_1", "oak_sign_1", "oak_sapling_1_wall", "item_frame_1a", "acacia_sign_coffee",
+    "oak_trapdoor_0", "apple_0_wall", "painting_0c", "torch_3a_wall", "orange_carpet_0a",
+]
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+
+
+def catalog(old, bp, version):
+    data = {k: json.loads((ATRIUM / "build" / (k + ".json")).read_bytes())
+            for k in ("CAT", "HINTS", "TAKE", "SPECIAL")}
+    # Preserve the original visitor categories and their handcrafted ordering.
+    source = old.read(GUIDE + "scripts/main.js").decode("utf8")
+    groups = next(l for l in source.splitlines() if l.startswith("const G="))
+    data["G"] = json.loads(groups.removeprefix("const G=").rstrip(";"))
+    cat = data["CAT"]
+    require(set(cat) == {k for group in data["G"] for k in group["keys"]}, "Gallery categories")
+    require(all(f"blocks/{k}.json" in bp for k in cat), "Missing gallery block")
+    for k, base in data["TAKE"].items():
+        require(k in cat and base in cat, k)
+    views = json.loads(bp["scripts/wall_data.js"].decode("utf8").split("export const views=")[1].strip().rstrip(";"))
+    eligible = {k for k, v in cat.items() if v["mount"] == "wall" and not v["shutters"]
+                and (v["count"] == 1 or v["direction"] in ("up", "down"))}
+    require(eligible == set(views) and len(set(FIRST)) == 15 and set(FIRST) <= eligible, "Wall list")
+    data["WALL"] = FIRST + [k for k in cat if k in eligible and k not in FIRST]
+    data["VERSION"] = version
+    print(f'{len(cat)} exhibits, {len(views)} wall decorations, {len(data["TAKE"])} merged placements')
+    return b"".join(b"export const " + k.encode() + b"=" + encode(v) + b";\n" for k, v in data.items())
+
+
+def contents():
+    packs = load_packs()
+    files = {prefix + k: v for prefix in ADDON.values() for k, v in packs[prefix].items()}
+    version = json.loads(files[BP+"manifest.json"])["header"]["version"]
+    number = ".".join(map(str, version))
+    with ZipFile(BASE) as old:
+        name = old.read("levelname.txt")
+        updated = name.replace(b"1.2.5", number.encode())
+        level = old.read("level.dat")
+        # Bedrock's little endian NBT stores the UTF-8 length immediately before the name.
+        field = len(name).to_bytes(2, "little") + name
+        require(name.endswith(b"1.2.5") and level.count(field) == 1, "Unexpected template level name")
+        data = level[8:].replace(field, len(updated).to_bytes(2, "little") + updated)
+        files["level.dat"] = level[:4] + len(data).to_bytes(4, "little") + data
+        files["levelname.txt"] = updated
+        m = json.loads(old.read(GUIDE+"manifest.json"))
+        for node in [m["header"], *m["modules"]]:
+            node["version"] = version
+        files[GUIDE+"manifest.json"] = encode(m)
+        files[GUIDE+"scripts/main.js"] = (ATRIUM / "room.js").read_bytes()
+        files[GUIDE+"scripts/catalog.js"] = catalog(old, packs[BP], number)
+        for layer, parts in [("behavior", [GUIDE, BP]), ("resource", [RP])]:
+            key = "world_" + layer + "_packs.json"
+            stack = json.loads(old.read(key))
+            require(len(stack) == len(parts), key)
+            for ref, prefix in zip(stack, parts):
+                header = json.loads(files[prefix+"manifest.json"])["header"]
+                require(ref["pack_id"] == header["uuid"] and header["version"] == version, prefix)
+                ref["version"] = version
+            files[key] = encode(stack)
+    return "Mizuno_Gallery_" + number + ".mcworld", files
+
+
+def verify(path, files):
+    with ZipFile(path) as z:
+        require(z.testzip() is None and z.getinfo("db/").is_dir(), "World archive or db/")
+        require(len(z.namelist()) == len(files)+1 and set(z.namelist()) == set(files) | {"db/"}, "File set")
+        for key, data in files.items():
+            require(z.read(key) == data, key)
+    print("Verified", path, path.stat().st_size, "bytes")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the checked-in small world")
+    mode.add_argument("--output", action="store_true", help="write to the project output folder")
+    args = parser.parse_args()
+    name, files = contents()
+    if args.check:
+        return verify(RELEASE / name, files)
+    dest = RELEASE if args.output else DIST
+    dest.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest) as work:
+        path = Path(work) / name
+        with ZipFile(path, "w") as z:
+            # An empty world is intentional. The guide builds the room once on first spawn.
+            z.writestr(ZipInfo("db/", (2026, 1, 1, 0, 0, 0)), b"")
+            for key in sorted(files):
+                write(z, key, files[key])
+        verify(path, files)
+        os.replace(path, dest / name)
+    print(dest / name)
+
+
+if __name__ == "__main__":
+    main()

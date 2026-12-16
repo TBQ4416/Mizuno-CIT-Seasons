@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[展馆 1.0.3](outputs/水野四季馆/Mizuno_Seasons_1.0.3.mcworld) · [装饰 1.2.9](outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.9.mcworld) · [展馆 1.0.3](outputs/水野四季馆/Mizuno_Seasons_1.0.3.mcworld) · [装饰 1.2.9](outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -8,15 +8,24 @@
 
 ## 选择下载文件
 
-需要基岩版 **26.70 或以上**。1.21.110 是内置水野工艺材质的版本。仅参观时导入地图即可，世界内已经启用了全部五个包。
+需要基岩版 **26.70 或以上**。两张地图可分别导入，均已内置装饰包。完整的水野四季馆另带水野工艺材质 1.21.110 和配乐。
 
 | 文件 | 用途 |
 | --- | --- |
+| [Mizuno_Gallery_1.2.9.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.9.mcworld) | 暖木陈列馆，约 8 MB，进门即可试转 |
 | [Mizuno_Seasons_1.0.3.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.3.mcworld) | 导入完整展馆 |
 | [Mizuno_CIT_1.2.9.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.9.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.3 地图与配套导览、1.2.9 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.3 地图与配套导览、1.2.9 装饰包和原参观短片 |
+
+## 暖木陈列馆 · 小房间测试图
+
+只想试装饰时，单独导入 [暖木陈列馆](outputs/水野四季馆/Mizuno_Gallery_1.2.9.mcworld) 即可。27 × 36 格的房间保留茶室和三排展台，内置装饰包 1.2.9 和小馆导览。第一次进入会自动搭建房间。大展馆的环境材质和配乐没有随小馆打包。
+
+- 进门正对《月下白鹿》，手中的壁挂旋转杖可以直接试用。用羽毛点方块翻到下一页，用纸点方块返回上一页。壁挂试转共 30 页。
+- 用指南针点方块，可搜索全部 1,059 款装饰、回茶室或切回「壁挂试转」第一页。潜行用指南针点击展品可以取样。
+- 换页会重置展台和框内物品。想保留自己的作品，请在展台外搭建。备用的两把旋转杖和点灯用的木棍在展区入口右侧的箱子里。
 
 ## 壁挂旋转杖
 

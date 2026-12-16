@@ -28,6 +28,12 @@ python tools/project.py world
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
 
+## 暖木陈列馆小地图
+
+在根目录运行 `python tools/gallery.py` 即可在 `dist` 建立独立的测试地图。加 `--check` 核对当前交付文件，加 `--output` 写入成品目录。此路径使用 1.2.5 暖木陈列馆的平坦世界模板和分类顺序、当前装饰包与 `work/atrium/room.js`。保留空的 `db/`，首次进入时用脚本生成房间。
+
+使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、工具、试转与全部壁挂展位。交付文件不含测试脚本和实验开关。
+
 ## Blockbench 编辑
 
 在 [编辑目录](outputs/1.2.5/Blockbench) 找到模型，以原文件名保存。索引以初始 1.2.5 版本为基准。请使用根目录下的新工具，原目录内的 Repack.cmd 只用于旧基线。

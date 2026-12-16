@@ -1,0 +1,666 @@
+import {world,system,ItemStack} from "@minecraft/server";
+import {ActionFormData,ModalFormData} from "@minecraft/server-ui";
+import {CAT,G,SPECIAL,TAKE,HINTS,WALL,VERSION} from "./catalog.js";
+
+const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
+const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","je_cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
+const CONNECT=["glass_blue","je_oak_fence","glass_cyan","je_oak_fence_gate","glass_yellow","glass_brown","glass_gray","glass_light_blue","glass_light_gray","glass_lime","glass_magenta","glass_orange","glass_pink","glass_purple","glass_red"];
+const BEDS=["bed_0","torch_0","bed_2","clock_1a","bed_1","bed_3","clock_1","bed_4","torch_1","bed_5","oak_log_2","rabbit_hide_1","white_banner_1","white_wool_0","torch_0a"];
+const TOYS=["rabbit_hide_1","creeper_head_0","snow_block_0","white_wool_0","white_wool_0a","raw_porkchop_4","egg_1","pink_wool_0","creeper_head_1","rabbit_hide_1c","rabbit_hide_1e","rabbit_hide_1b","creeper_head_2","rabbit_hide_1a","egg_2","rabbit_hide_1d","orange_wool_0","magenta_wool_0","light_blue_wool_0","yellow_wool_0","lime_wool_0","gray_wool_0","light_gray_wool_0","cyan_wool_0","purple_wool_0","blue_wool_0","brown_wool_0","green_wool_0","red_wool_0","black_wool_0"];
+const ALL=Object.keys(CAT);
+const TOOLS_TOY=["noteblock","carrot","wheat","wheat_seeds","snowball","gunpowder"].map(s=>"minecraft:"+s);
+function pageSize(id){return id==="toys"?TOYS.length:PAGE;}
+function toyCell(i){
+  // Five in the back, three in front (one centered in the last group).
+  const [x,z]=[[0,ROWS[0]],[-8,ROWS[1]],[8,ROWS[1]],[0,ROWS[2]]][Math.floor(i/8)];
+  const u=i%8;
+  return [x+(u<5?u-2:i>=24?0:u-6),1,z+(u<5?2:3)];
+}
+const DEPTH=["milk_bucket_5","honey_bottle_1","honey_bottle_2","honey_bottle_0","sugar_6","cookie_0","glass_bottle_8","water_bottle_1","water_bottle_1a","water_bottle_1b","water_bottle_3","water_bottle_5","bowl_3","milk_bucket_1","sugar_5","sugar_5a","sugar_7","glass_bottle_0","glass_bottle_1","glass_bottle_1a","glass_bottle_2","glass_bottle_2a","glass_bottle_3","glass_bottle_4","water_bottle_0","water_bottle_6","water_bottle_7","water_bottle_7a","water_bottle_7b","potion_0","splash_potion_0","lingering_potion_0"];
+const SHUTTERS=["birch_trapdoor_1","oak_trapdoor_1","spruce_trapdoor_1"];
+// Shared with the offline catalog. Keep this array in JSON syntax, one row per shelf.
+const FRONTS=["painting_7a","painting_7","painting_1","painting_1a","painting_1b","painting_1c","painting_1d","lantern_0","lantern_0_top"];
+const RENDER=[
+  "white_banner_1","bucket_of_cod_0","water_bottle_2","white_banner_2","white_banner_3",
+  "white_banner_4","bucket_of_pufferfish_0","bucket_of_salmon_0","bucket_of_tropical_fish_0","bucket_of_tropical_fish_1",
+  "dark_oak_fence_1","iron_bars_1","water_bucket_0","water_bucket_4","white_banner_0"
+];
+const REVIEW=["torch_3_wall","flower_pot_0","honey_bottle_1","bed_5","oak_sign_bakery","painting_decor_50","torch_8_wall","water_bottle_7","painting_decor_41","bread_5","dark_oak_fence_0","book_9","black_carpet_0","cauldron_4","painting_decor_20","acacia_fence_0","acacia_fence_1","apple_1_top","bamboo_0","bed_0","bed_1","bed_2","bed_4","beetroot_1_top","beetroot_soup_0","birch_fence_0","birch_fence_1","blaze_powder_0","book_10","book_7","book_8","bowl_0","bowl_1","bread_2","bucket_0","carrot_1","carrot_1_top","cauldron_4a","cauldron_4b","cauldron_4c","cauldron_4d","cauldron_6","crafting_table_6","crafting_table_6a","crafting_table_7","crafting_table_7a","dark_oak_fence_1","enchanted_book_0","flower_pot_0a","flower_pot_0b","glass_bottle_4","glowstone_dust_0","golden_apple_1_top","gunpowder_0","honey_bottle_2","jungle_sapling_4","lava_bucket_0","melon_seeds_0","milk_bucket_0","milk_bucket_5","mushroom_stew_0","nether_wart_0","oak_sapling_1_top","oak_sign_2","painting_8","painting_decor_12","painting_decor_13","painting_decor_20a","painting_decor_50a","painting_decor_50b","painting_decor_50c","painting_decor_50d","painting_decor_50e","rabbit_stew_0","raw_rabbit_0","redstone_0","torch_3","torch_3a","torch_3a_wall","torch_3b","torch_3b_wall","torch_4","torch_4_wall","torch_4a","torch_4a_wall","torch_4b","torch_4b_wall","torch_6","torch_7","torch_7_wall","torch_8","water_bottle_7a","water_bottle_7b","water_bucket_0","water_bucket_4","white_banner_1","white_banner_2","white_banner_3","black_carpet_0a","blue_carpet_0","blue_carpet_0a","brown_carpet_0","brown_carpet_0a","cyan_carpet_0","cyan_carpet_0a","gray_carpet_0","gray_carpet_0a","green_carpet_0","green_carpet_0a","light_blue_carpet_0","light_blue_carpet_0a","light_gray_carpet_0","light_gray_carpet_0a","lime_carpet_0","lime_carpet_0a","magenta_carpet_0","magenta_carpet_0a","orange_carpet_0","orange_carpet_0a","pink_carpet_0","pink_carpet_0a","purple_carpet_0","purple_carpet_0a","red_carpet_0","red_carpet_0a","white_carpet_0","yellow_carpet_0","yellow_carpet_0a","acacia_sign_armorer","acacia_sign_bakery","acacia_sign_bar","acacia_sign_blacksmith","acacia_sign_butcher","acacia_sign_cleric","acacia_sign_coffee","acacia_sign_enchant","acacia_sign_farmer","acacia_sign_fisherman","acacia_sign_fletcher","acacia_sign_inn","acacia_sign_library","acacia_sign_map","acacia_sign_open","acacia_sign_potion","acacia_sign_shepherd","acacia_sign_shop","acacia_sign_stonemason","acacia_sign_tannery","acacia_sign_tavern","acacia_sign_toolsmith","acacia_sign_weaponsmith","acacia_sign_welcome","acacia_sign_xp_farm","birch_sign_armorer","birch_sign_bakery","birch_sign_bar","birch_sign_blacksmith","birch_sign_butcher","birch_sign_cleric","birch_sign_coffee","birch_sign_enchant","birch_sign_farmer","birch_sign_fisherman","birch_sign_fletcher","birch_sign_inn","birch_sign_library","birch_sign_map","birch_sign_open","birch_sign_potion","birch_sign_shepherd","birch_sign_shop","birch_sign_stonemason","birch_sign_tannery","birch_sign_tavern","birch_sign_toolsmith","birch_sign_weaponsmith","birch_sign_welcome","birch_sign_xp_farm","dark_oak_sign_armorer","dark_oak_sign_bakery","dark_oak_sign_bar","dark_oak_sign_blacksmith","dark_oak_sign_butcher","dark_oak_sign_cleric","dark_oak_sign_coffee","dark_oak_sign_enchant","dark_oak_sign_farmer","dark_oak_sign_fisherman","dark_oak_sign_fletcher","dark_oak_sign_inn","dark_oak_sign_library","dark_oak_sign_map","dark_oak_sign_open","dark_oak_sign_potion","dark_oak_sign_shepherd","dark_oak_sign_shop","dark_oak_sign_stonemason","dark_oak_sign_tannery","dark_oak_sign_tavern","dark_oak_sign_toolsmith","dark_oak_sign_weaponsmith","dark_oak_sign_welcome","dark_oak_sign_xp_farm","jungle_sign_armorer","jungle_sign_bakery","jungle_sign_bar","jungle_sign_blacksmith","jungle_sign_butcher","jungle_sign_cleric","jungle_sign_coffee","jungle_sign_enchant","jungle_sign_farmer","jungle_sign_fisherman","jungle_sign_fletcher","jungle_sign_inn","jungle_sign_library","jungle_sign_map","jungle_sign_open","jungle_sign_potion","jungle_sign_shepherd","jungle_sign_shop","jungle_sign_stonemason","jungle_sign_tannery","jungle_sign_tavern","jungle_sign_toolsmith","jungle_sign_weaponsmith","jungle_sign_welcome","jungle_sign_xp_farm","oak_sign_armorer","oak_sign_bar","oak_sign_blacksmith","oak_sign_butcher","oak_sign_cleric","oak_sign_coffee","oak_sign_enchant","oak_sign_farmer","oak_sign_fisherman","oak_sign_fletcher","oak_sign_inn","oak_sign_library","oak_sign_map","oak_sign_open","oak_sign_potion","oak_sign_shepherd","oak_sign_shop","oak_sign_stonemason","oak_sign_tannery","oak_sign_tavern","oak_sign_toolsmith","oak_sign_weaponsmith","oak_sign_welcome","oak_sign_xp_farm","spruce_sign_armorer","spruce_sign_bakery","spruce_sign_bar","spruce_sign_blacksmith","spruce_sign_butcher","spruce_sign_cleric","spruce_sign_coffee","spruce_sign_enchant","spruce_sign_farmer","spruce_sign_fisherman","spruce_sign_fletcher","spruce_sign_inn","spruce_sign_library","spruce_sign_map","spruce_sign_open","spruce_sign_potion","spruce_sign_shepherd","spruce_sign_shop","spruce_sign_stonemason","spruce_sign_tannery","spruce_sign_tavern","spruce_sign_toolsmith","spruce_sign_weaponsmith","spruce_sign_welcome","spruce_sign_xp_farm"];
+const tools=[
+  ["minecraft:compass","§r§6陈列目录 §7· 对方块使用"],
+  ["minecraft:feather","§r§e下一页 §7· 对方块使用"],
+  ["minecraft:paper","§r§f上一页 §7· 对方块使用"]
+];
+const stateKey="mzc:showroom2";
+let location, page, busy=false, failures=0;
+function dim(){return world.getDimension("overworld");}
+function point(x,y,z){return {x:location.x+x,y:location.y+y,z:location.z+z};}
+function pos(x,y,z){
+  const p=point(x,y,z);
+  return [p.x,p.y,p.z].join(" ");
+}
+function issue(msg){
+  failures++;
+  if(failures<=8)console.warn("MZ_GALLERY "+String(msg));
+}
+function cmd(str,optional=false){
+  try{return dim().runCommand(str).successCount>0;}
+  catch(e){if(!optional)issue(str+" "+String(e));return false;}
+}
+function fill(x0,y0,z0,x1,y1,z1,name){
+  const id="minecraft:"+name;
+  const x=pos(x0,y0,z0),y=pos(x1,y1,z1);
+  if(x===y){cmd("setblock "+x+" "+id,true);return;}
+  cmd("fill "+x+" "+y+" "+id,true);
+}
+function one(x,y,z,name){fill(x,y,z,x,y,z,name);}
+function display(key,x,y,z){
+  const meta=CAT[key];
+  if(!meta){issue("Unknown model "+key);return;}
+  if(meta.shutters){
+    // A real opening through the middle of the 3-block display. Store only holes cut by the gallery.
+    const behind=dim().getBlock(point(x,y,z-1));
+    if(behind?.typeId==="minecraft:smooth_sandstone"){
+      one(x,y,z-1,"air");
+      const holes=JSON.parse(world.getDynamicProperty("mzc:openings")||"[]");
+      holes.push([x,y,z-1]);world.setDynamicProperty("mzc:openings",JSON.stringify(holes));
+    }
+    for (const leaf of [1,2]){
+      const at=pos(x+(leaf===1?-1:1),y,z);
+      if(!cmd("setblock "+at+" "+ID+key+' ["minecraft:cardinal_direction"="north","mzc:panel"='+leaf+']'))issue("Shutter "+key+" "+leaf);
+    }
+    return;
+  }
+  const state=meta.facing?' ["minecraft:cardinal_direction"="'+meta.face+'"]':"";
+  const ok=cmd("setblock "+pos(x,y,z)+" "+ID+key+state);
+  if(!ok && dim().getBlock(point(x,y,z))?.typeId!==ID+key)issue("Missing "+key);
+}
+function room(){
+  // The café and the display aisles share a glazed oak roof.
+  fill(-13,-2,-26,13,-2,9,"stone_bricks");
+  fill(-13,-1,-26,13,-1,9,"oak_planks");
+  for(const x of [-13,13]){
+    fill(x,0,-26,x,5,9,"glass");
+    fill(x,0,-26,x,0,9,"spruce_planks");
+    for(const z of [-26,-20,-14,-8,-2,4,9])fill(x,0,z,x,5,z,"stripped_spruce_log");
+  }
+  for(const z of [-26,9]){
+    fill(-12,0,z,12,5,z,"glass");
+    fill(-12,0,z,12,0,z,"spruce_planks");
+    for(const x of [-9,-5,0,5,9])fill(x,0,z,x,5,z,"stripped_spruce_log");
+  }
+  fill(-13,6,-26,13,6,9,"glass");
+  for(const x of [-13,-10,-5,0,5,10,13])fill(x,6,-26,x,6,9,"dark_oak_planks");
+  for(const z of [-26,-20,-13,-6,-3,2,8,9]){
+    fill(-13,5,z,13,5,z,"spruce_planks");
+    for(const x of [-11,-6,-2,2,6,11])one(x,5,z,"ochre_froglight");
+  }
+  // Recessed windows and a green runner.
+  fill(-9,0,-4,9,4,-4,"smooth_sandstone");
+  for(const x of [-9,-6,-2,2,6,9]){
+    fill(x,0,-4,x,4,-4,"stripped_spruce_log");
+    one(x,4,-4,"ochre_froglight");
+  }
+  for(const x of [-4,4]){
+    fill(x-1,1,-4,x+1,3,-4,"glass");
+    fill(x,1,-4,x,3,-4,"spruce_planks");
+    fill(x-1,0,-3,x+1,0,-3,"stripped_oak_log");
+  }
+  for(const x of [-8,8]){
+    fill(x,0,-4,x,3,-4,"bookshelf");
+    fill(x<0?x+1:x-1,0,-4,x<0?x+1:x-1,3,-4,"bookshelf");
+  }
+  fill(-9,4,-3,9,4,-3,"spruce_planks");
+  fill(-5,-1,0,5,-1,6,"dark_oak_planks");
+  fill(-4,-1,1,4,-1,5,"green_wool");
+  fill(-3,-1,2,3,-1,4,"lime_terracotta");
+  for(const x of [-4,4])for(const z of [1,5])one(x,-1,z,"yellow_terracotta");
+  // Oak countertop and window seating.
+  fill(-1,0,-3,1,0,-3,"spruce_planks");
+  fill(-8,0,2,-7,0,2,"spruce_planks");
+  fill(7,0,2,8,0,2,"spruce_planks");
+  for(const z of ROWS){
+    fill(-10,0,z,10,4,z,"smooth_sandstone");
+    fill(-10,0,z+1,10,0,z+2,"stripped_oak_log");
+    fill(-10,4,z+1,10,4,z+2,"spruce_planks");
+    for(const x of [-10,-6,-2,2,6,10]){
+      fill(x,0,z+1,x,4,z+1,"stripped_spruce_log");
+      one(x,4,z+2,"ochre_froglight");
+    }
+    for(const x of COLS){
+      fill(x-1,0,z+2,x+1,0,z+2,"spruce_planks");
+      fill(x-1,-1,z+3,x+1,-1,z+3,"stripped_birch_log");
+    }
+  }
+  for(const x of [-11,11])fill(x,-1,-25,x,-1,8,"green_terracotta");
+  // This supply chest is outside the resettable cells. Stock it only on world creation.
+  const chest=pos(8,0,-6);
+  cmd("setblock "+chest+' minecraft:chest ["minecraft:cardinal_direction"="west"]');
+  for(let color=0;color<16;color++){
+    cmd("replaceitem block "+chest+" slot.container "+color+" minecraft:bed 1 "+color);
+  }
+  cmd("replaceitem block "+chest+" slot.container 16 minecraft:straw_bed 1");
+  cmd("replaceitem block "+chest+" slot.container 17 minecraft:shears 1");
+  cmd("replaceitem block "+chest+" slot.container 24 mzc:rotator 1");
+  cmd("replaceitem block "+chest+" slot.container 25 mzc:wall_rotator 1");
+  cmd("replaceitem block "+chest+" slot.container 26 minecraft:stick 1");
+  TOOLS_TOY.forEach((id,i)=>cmd("replaceitem block "+chest+" slot.container "+(18+i)+" "+id+" 1"));
+}
+function cafe(){
+  // Back wall, window box, shelf and hanging arrangements.
+  display("clock_0b",0,3,-3);
+  display("painting_decor_34a",-1,2,-3);
+  display("painting_decor_30a",1,2,-3);
+  display("painting_decor_32a",0,2,-3);
+  display("milk_bucket_5",-1,1,-3);
+  display("bread_6",0,1,-3);
+  display("cookie_0",1,1,-3);
+  display("oak_sapling_1_top",-5,3,-3);
+  display("orange_tulip_0",-4,1,-3);
+  display("clock_1b",-3,1,-3);
+  display("bread_4",3,1,-3);
+  display("red_tulip_0",4,1,-3);
+  display("oak_sapling_2_top",5,3,-3);
+  display("torch_3a_wall",-2,2,-3);
+  display("torch_3a_wall",2,2,-3);
+  display("barrel_0",-3,0,-2);
+  display("barrel_0b",-4,0,-2);
+  display("wheat_1",-5,0,-2);
+  display("birch_sapling_7",3,0,-2);
+  display("birch_sapling_1",5,0,-2);
+  // Afternoon tea.
+  fill(-2,0,1,2,0,1,"spruce_planks");
+  display("cornflower_0",-2,1,1);
+  display("bread_2",-1,1,1);
+  display("cake_2",0,1,1);
+  display("milk_bucket_3",1,1,1);
+  display("torch_5a",2,1,1);
+  display("oak_log_2",-2,0,3);
+  display("oak_log_2",2,0,3);
+  display("birch_sapling_0",-5,0,2);
+  display("birch_sapling_3",5,0,2);
+  display("rabbit_hide_1",-7,1,2);
+  display("white_wool_0",-8,1,2);
+  display("skeleton_skull_0",7,1,2);
+  display("glass_bottle_2",8,1,2);
+  display("bed_2",-7,0,0);
+  display("bed_1",7,0,0);
+}
+function cell(meta,i){
+  const z=ROWS[Math.floor(i/5)], x=COLS[i%5];
+  if(meta.shutters)return [x,2,z+1];
+  if(meta.count>1 && meta.direction==="north")return [x,1,z+3];
+  if(meta.mount==="ceiling")return [x-(meta.direction==="east"?1:0),3,z+2];
+  if(meta.mount==="wall"){
+    const y=meta.direction==="down"&&meta.count>1 ? 3 : meta.count>1&&meta.direction==="up" ? 1 : 2;
+    return [x-(meta.direction==="east"?1:0),y,z+(meta.depth?2:1)];
+  }
+  return [x,1,z+2];
+}
+// Entities must go first. Otherwise breaking the host sign, leaves or item
+// frame can generate a detached item, or leave a skin on the new exhibit.
+function exhibitCell(v){
+  const x=Math.floor(v.x)-location.x,y=Math.floor(v.y+.005)-location.y,z=Math.floor(v.z)-location.z;
+  return y>=1&&y<=3&&COLS.some(c=>Math.abs(c-x)<=1)&&ROWS.some(r=>z>r&&z<=r+3);
+}
+function overlays(){
+  const collection=[];
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art"]){
+    for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
+      if(e.isValid&&exhibitCell(e.location))collection.push(e);
+    }
+  }
+  return collection;
+}
+function clearShelves(){
+  // The two outside players of each ensemble use the lip in front of a post.
+  for(const spot of JSON.parse(world.getDynamicProperty("mzc:toy_lip")||"[]")){
+    const b=dim().getBlock(point(...spot));
+    if(b?.typeId.startsWith(ID)&&TOYS.includes(b.typeId.slice(ID.length)))b.setType("minecraft:air");
+  }
+  world.setDynamicProperty("mzc:toy_lip",undefined);
+  for(const e of overlays()){
+    const p=e.location,sign=e.typeId==="mzc:frame_trim";
+    if(e.typeId==="mzc:wood_seat")e.getComponent("minecraft:rideable")?.ejectRiders();
+    e.remove();
+    if(sign){
+      const b=dim().getBlock({x:Math.floor(p.x),y:Math.round(p.y),z:Math.floor(p.z)});
+      if(b?.typeId==="minecraft:wall_sign"||b?.typeId.endsWith("_wall_sign"))b.setType("minecraft:air");
+    }
+  }
+  for(const [x,y,z] of JSON.parse(world.getDynamicProperty("mzc:openings")||"[]")){
+    if(dim().getBlock(point(x,y,z))?.isAir)one(x,y,z,"smooth_sandstone");
+  }
+  world.setDynamicProperty("mzc:openings","[]");
+  for(const z of ROWS)for(const x of COLS){
+    fill(x-1,1,z+1,x+1,3,z+3,"air");
+    fill(x-1,0,z+3,x+1,0,z+3,"air");
+  }
+}
+// Use actual neighbours so the same components handle the exhibit and normal building.
+function neighbours(k,x,y,z){
+  const extras=[];
+  if(CAT[k].group==="glass"||CAT[k].group==="clay"){
+    const w=k==="glass_cyan"||CAT[k].group==="clay"?1:0;
+    for(let dx=-w;dx<=w;dx++)for(let dy=0;dy<=2;dy++){
+      if(dx||dy)extras.push([k,x+dx,y+dy,z]);
+    }
+  }else if(CAT[k].group==="rail"){
+    for(const dx of [-1,1])extras.push([k.replace(/_gate$/,""),x+dx,y,z]);
+  }
+  return extras;
+}
+function writeShelves(keys,id){
+  clearShelves();
+  if(id==="toys"){
+    const lip=[];
+    for(const [i,k] of keys.entries()){
+      const [x,y,z]=toyCell(i);
+      if(i%8>=5)one(x,0,z,"spruce_planks");
+      if(i%8===0||i%8===4){
+        if(!dim().getBlock(point(x,y,z))?.isAir)continue;
+        lip.push([x,y,z]);
+      }
+      display(k,x,y,z);
+    }
+    world.setDynamicProperty("mzc:toy_lip",JSON.stringify(lip));
+    return;
+  }
+  for(let i=0;i<keys.length;i++){
+    const m=CAT[keys[i]];
+    const a=cell(m,i);
+    if(m.direction==="north"&&m.count>1)one(a[0],0,a[2],"spruce_planks");
+    display(keys[i],...a);
+    if(id==="links"||id==="life"||id==="clay")for(const b of neighbours(keys[i],...a))display(...b);
+  }
+}
+function specialSpots(){
+  const placements=[];
+  const plants=Object.keys(SPECIAL).filter(k=>!k.startsWith("painting_"));
+  const art=Object.keys(SPECIAL).filter(k=>k.startsWith("painting_"));
+  for(const [i,k] of plants.entries()){
+    for(const [j,[dx,dy,dz]] of SPECIAL[k].entries())placements.push([k,j+1,COLS[i]+dx,1+dy,ROWS[0]+2+dz]);
+    placements.push([k,0,COLS[i],1,ROWS[2]+2]);
+  }
+  for(const [i,k] of art.entries()){
+    for(const [j,[dx,dy,dz]] of SPECIAL[k].entries())placements.push([k,j+1,[-8,-4,4,8][i]-1+dx,1+dy,ROWS[1]+1+dz]);
+  }
+  return placements;
+}
+function writeSpecial(){
+  clearShelves();
+  for(const x of COLS)fill(x-1,0,ROWS[0]+3,x+1,0,ROWS[0]+3,"spruce_planks");
+  for(const [k,piece,x,y,z] of specialSpots()){
+    const state=' ["minecraft:cardinal_direction"="north","mzc:piece"='+piece+']';
+    if(!cmd("setblock "+pos(x,y,z)+" "+ID+k+state))issue("Missing exhibit "+k+" #"+piece);
+  }
+}
+function featured(){
+  return {title:"馆藏精选",keys:["bed_1","birch_sapling_2","chest_10","oak_sapling_0_top","lantern_0","milk_bucket_3","cookie_0","painting_decor_30a","torch_3a","bread_6","spruce_sign_bakery","snow_block_1","barrel_0","rabbit_hide_1","water_bottle_2"]};
+}
+function listFor(ref){
+  if(ref.id==="wall")return {title:"壁挂试转",keys:WALL};
+  if(ref.id==="toys")return {title:"玩偶合奏",keys:TOYS};
+  if(ref.id==="life")return {title:"互动体验",keys:LIFE};
+  if(ref.id==="beds")return {title:"床架体验",keys:BEDS};
+  if(ref.id==="links")return {title:"花窗与栅栏",keys:CONNECT};
+  if(ref.id==="depth")return {title:"玻璃与内容物",keys:DEPTH};
+  if(ref.id==="front")return {title:"横画与灯串",keys:FRONTS};
+  if(ref.id==="render")return {title:"渲染与碰撞复查",keys:RENDER};
+  if(ref.id==="shutters")return {title:"双扇百叶窗",keys:SHUTTERS};
+  if(ref.id==="review")return {title:"防闪烁复查",keys:REVIEW};
+  if(ref.id==="featured")return featured();
+  if(ref.id==="full")return {title:"原尺寸特展",keys:Object.keys(SPECIAL)};
+  if(ref.id==="query"){
+    const q=ref.query.toLowerCase().trim().replace(/^mzc:/,"");
+    return {title:"搜索 · "+q,keys:ALL.filter(k=>(k+" "+CAT[k].zh+" "+CAT[k].en).toLowerCase().includes(q))};
+  }
+  return G.find(g=>g.id===ref.id)||featured();
+}
+function view(player,cafeView,wallView=false){
+  if(!player)return;
+  const seat=player.getComponent("minecraft:riding")?.entityRidingOn;
+  if(seat?.typeId==="mzc:wood_seat")seat.getComponent("minecraft:rideable")?.ejectRider(player);
+  const here=cafeView?point(.5,0,6.4):point(.5,0,wallView?-5.95:-5.05);
+  const focus=cafeView?point(.5,1.55,-1.6):point(.5,wallView?2:1.85,-9.5);
+  player.teleport(here,{dimension:dim(),facingLocation:focus});
+}
+function showPage(player,ref,move=true){
+  if(!location||busy)return;
+  if(player&&(player.dimension.id!=="minecraft:overworld"||Math.abs(player.location.x-location.x)>32||Math.abs(player.location.z-location.z)>32)){
+    view(player,false);
+    system.runTimeout(()=>showPage(player,ref,false),20);
+    return;
+  }
+  const group=listFor(ref);
+  if(!group.keys.length){player?.sendMessage("§e没有找到匹配的装饰。请尝试更短的关键词。");return;}
+  const size=pageSize(ref.id),count=Math.ceil(group.keys.length/size);
+  const index=((ref.index||0)%count+count)%count;
+  page={...ref,index};
+  world.setDynamicProperty("mzc:catalog",JSON.stringify(page));
+  const keys=group.keys.slice(index*size,index*size+size);
+  const n=failures;
+  if(ref.id==="full")writeSpecial();
+  else writeShelves(keys,ref.id);
+  if(move)view(player,false,ref.id==="wall");
+  if(player&&ref.id==="wall"&&index===0){
+    loadTools(player);
+    player.sendMessage("§6壁挂试转 §f· 壁挂旋转杖每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。选目录里的「壁挂试转」可重置展台。");
+  }
+  if(player&&ref.id==="toys"){
+    giveToyTools(player);
+    player.sendMessage("§6玩偶合奏 §f· 第一排中央有八只玩偶。手持音符盒点其中一只，它们会依次跳起奏乐。第二排两端和第三排中央还有三组。");
+    player.sendMessage("§6轻拍与投喂 §f· 平时点击会弹跳发声，潜行空手点可安静轻拍。看准星提示，拿喜欢的物品点一下会连跳冒爱心，不消耗物品。");
+  }
+  if(player&&ref.id==="beds"){
+    giveBeds(player);
+    player.sendMessage("§6床架体验 §f· 前两排各有三款床架。拿床点床架，或拿床架点无人使用的床，即可安装。潜行持剪刀点可拆下床。");
+    player.sendMessage("§6试睡 §f· 用指南针选「切换昼夜」，夜间空手点装好的床。换展会清空床铺，若要保留重生点请把床放在展台外。");
+  }
+  if(player&&ref.id==="life"){
+    loadTools(player);
+    player.sendMessage("§6第一排 §f· 左起用苹果、普通告示牌试装两个框。空手点钟暂停或继续，手持树叶点最右两件。");
+    player.sendMessage("§6第二排 §f· 品尝兔肉煲和蛋糕，观察蜂蜜罐，试试手摇磨豆机和打字机。");
+    player.sendMessage("§6第三排 §f· 点骷髅头烛灯、坐下、拉窗帘、转地球仪、喝咖啡。§e展台会随换页清空，保留物品请先取回。");
+  }
+  if(player&&ref.id==="light"&&index===0)player.sendMessage("§6骷髅头烛灯 §f· 第一排中央，手持木棍点击可熄灭或点燃头顶的蜡烛。");
+  if(player&&ref.id==="clay")player.sendMessage("§6连纹陶瓦 §f· 每款拼成九格。潜行用指南针取样，试试在展台外拼出拐角和内凹。");
+  if(player&&ref.id==="links"){
+    player.sendMessage("§6花窗与栅栏 §f· 第一排中央是九格青色花窗，右边是可开关的橡木栅栏门。其余花窗上下拼接。潜行用指南针取样后可在展台外试拼。");
+  }
+  if(player&&ref.id==="depth"&&index===0){
+    player.teleport(point(-5.5,0,-5.4),{dimension:dim(),facingLocation:point(-5.5,1.48,-9)});
+    player.sendMessage("§6玻璃与内容物 §f· 第一排左起为滴滤咖啡壶、蜂蜜罐、蜂蜜罐组、玻璃瓶蜂蜜、咖啡豆罐。可用旋转杖检查各个角度。");
+  }
+  if(player&&ref.id==="front"){
+    player.teleport(point(-6.5,0,-5.6),{dimension:dim(),facingLocation:point(-7.5,2.4,-10)});
+    player.sendMessage("§6横画与灯串 §f· 第一排左起是抽象组合、三幅花卉。横跨多格的展品按放置方向固定。潜行用指南针取样，正对墙点最左一格，向右留出空间。");
+  }
+  if(player&&ref.id==="render"){
+    player.teleport(point(-3.5,0,-4.85),{dimension:dim(),facingLocation:point(-3.5,1.9,-9.5)});
+    player.sendMessage("§6第一排左起 §f· 长窗帘、鳕鱼桶、冰桶饮品。左右移动看帘杆，俯视水面，再绕到侧面看瓶身。第三排左侧两款桌腿可对照选框位置。");
+  }
+  if(player&&ref.id==="shutters"){
+    player.teleport(point(-3.5,0,-5.4),{dimension:dim(),facingLocation:point(-3.5,2.5,-10)});
+    player.sendMessage("§6双扇百叶窗 §f· 第一排从左到右是白桦木、橡木、云杉木。空窗洞请点窗台上表面，装好玻璃后可点玻璃正面。双扇窗横跨多格，朝向在放置时确定。");
+  }
+  if(player&&ref.id==="review"&&index===0)player.sendMessage("§6复查提示 §f· 贴近后缓慢横移，再退远看文字、瓶身标签和灯底。双烛的烛火会按原贴图轮流明灭。");
+  if(player){
+    if(ref.id==="full")player.sendMessage("§6原尺寸特展 §f· 第一排展示原尺寸绿植，第二排是四幅大画，第三排提供相同绿植的常规版作对照。潜行取样会得到常规版。");
+    else player.sendMessage("§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+keys.length+" 件，沿左右通道向里查看。");
+    if(failures!==n)player.sendMessage("§e部分展品未放置成功，请检查资源包和行为包。");
+  }
+}
+function turn(player,amount){
+  const old=page||{id:"life",index:0};
+  const last=Math.ceil(listFor(old).keys.length/pageSize(old.id))-1;
+  let ref={...old,index:old.index+amount};
+  if(old.id==="featured"||((ref.index<0||ref.index>last)&&old.id!=="query")){
+    const order=[{id:"wall",keys:WALL},{id:"life",keys:LIFE},{id:"toys",keys:TOYS},{id:"beds",keys:BEDS},{id:"links",keys:CONNECT},...G];
+    const i=order.findIndex(g=>g.id===old.id);
+    const g=order[(i<0?(amount>0?0:order.length-1):i+amount+order.length)%order.length];
+    ref={id:g.id,index:amount>0?0:Math.ceil(g.keys.length/pageSize(g.id))-1};
+  }
+  const p=player.location;
+  const inAisles=player.dimension.id==="minecraft:overworld"&&p.z<location.z-4&&p.z>location.z-26&&Math.abs(p.x-location.x)<12;
+  showPage(player,ref,!inAisles);
+}
+const ICONS=["snow_block_0", "rabbit_hide_1", "creeper_head_0", "bone_2", "white_wool_0", "oak_sign_bakery"];
+function takeIcons(player) {
+  const c=player.getComponent("minecraft:inventory")?.container;
+  if(!c)return;
+  const have=new Set(),empty=[];
+  for(let i=0;i<c.size;i++){
+    const it=c.getItem(i);
+    if(it)have.add(it.typeId);else empty.push(i);
+  }
+  let added=0,missing=0;
+  for(const key of ICONS){
+    const id=ID+key;
+    if(have.has(id))continue;
+    if(!empty.length){missing++;continue;}
+    c.setItem(empty.shift(),new ItemStack(id));
+    added++;
+  }
+  player.sendMessage("§6物品栏取样 §f· 已放入 "+added+" 件，已有样品不会重复领取。"+(missing?"请留出 "+missing+" 个空位后再取。":""));
+}
+function giveToyTools(player){
+  const inv=player.getComponent("minecraft:inventory")?.container;
+  if(!inv)return;
+  const have=new Set(),empty=[];
+  for(let i=0;i<inv.size;i++){
+    const item=inv.getItem(i);
+    if(item)have.add(item.typeId);else if(i!==8)empty.push(i);
+  }
+  let added=0;
+  for(const id of TOOLS_TOY){
+    if(!empty.length)break;
+    if(!have.has(id)){inv.setItem(empty.shift(),new ItemStack(id));added++;}
+  }
+  player.sendMessage("§6合奏用品 §f· "+(added?"已补入 "+added+" 件试用物品。":"")+"第一排右前方的箱子也有音符盒和玩偶喜欢的物品。");
+}
+function giveBeds(player){
+  const p="mzc:gallery_bed_samples";
+  let mask=Number(player.getDynamicProperty(p)||0);
+  const inv=player.getComponent("minecraft:inventory")?.container;
+  const chest=dim().getBlock(point(8,0,-6))?.getComponent("minecraft:inventory")?.container;
+  let added=0;
+  if(inv&&chest?.size>=16){
+    const empty=[];
+    for(let j=9;j<inv.size;j++)if(!inv.getItem(j))empty.push(j);
+    for(let j=0;j<8;j++)if(!inv.getItem(j))empty.push(j);
+    // Use known vanilla colour slots and preserve the last bare-hand slot.
+    for(const [i,aux] of [14,11,0].entries()){
+      if(mask&(1<<i))continue;
+      if(!empty.length)break;
+      const sample=chest.getItem(aux);
+      if(sample?.typeId!=="minecraft:bed")continue;
+      inv.setItem(empty.shift(),sample);
+      mask|=1<<i;
+      player.setDynamicProperty(p,mask);
+      added++;
+    }
+  }
+  player.sendMessage("§6试装用品 §f· "+(added?"已向背包放入 "+added+" 张床。":"")+"第一排右前方的箱子里备有 16 色床、一次性草床和拆床用的剪刀。");
+}
+function toggleLight(player){
+  const t=world.getTimeOfDay(),night=t>=12542&&t<=23459;
+  world.setTimeOfDay(night?5700:14500);
+  player.sendMessage(night?"§6已切到白天。":"§6已切到夜晚。§f空手点击床铺即可试睡。");
+}
+async function directory(player){
+  if(!location||busy)return;
+  const current=page||{id:"life",index:0};
+  const opts=new ActionFormData().title("暖木陈列馆 · "+ALL.length+" 件")
+    .body("分类每页最多三排，每排五件。空手点展品体验互动，潜行用指南针取样。合并款会发放基础物品。换展会清空展台、床铺和框中物品。请先取回物品，在展台外自由搭建。")
+    .button("壁挂试转  ·  "+WALL.length+" 款","textures/items/mzc_wall_rotator")
+    .button("玩偶合奏  ·  "+TOYS.length+" 款玩偶与音符盒")
+    .button("互动体验  ·  展示框、时钟与茶点","textures/items/cake")
+    .button("床架体验  ·  6 款床架与 16 色床")
+    .button("切换昼夜  ·  试睡或赏灯")
+    .button("花窗与栅栏  ·  连接示范")
+    .button("按名称或 ID 搜索","textures/items/name_tag")
+    .button("下一页","textures/items/feather")
+    .button("上一页","textures/items/paper")
+    .button("返回茶室","textures/items/cake")
+    .button("馆藏精选")
+    .button("原尺寸特展  ·  9 件")
+    .button("防闪烁复查  ·  "+REVIEW.length+" 件")
+    .button("双扇百叶窗  ·  3 款")
+    .button("渲染与碰撞复查  ·  "+RENDER.length+" 件")
+    .button("横画与灯串  ·  "+FRONTS.length+" 件")
+    .button("物品栏取样  ·  领取 6 件")
+    .button("玻璃与内容物  ·  32 件");
+  for(const g of G)opts.button((current.id===g.id?"◆ ":"")+g.title+"  ·  "+g.keys.length);
+  const a=await opts.show(player);
+  if(a.canceled)return;
+  const quick=["wall","toys","life","beds","lightSwitch","links"];
+  const target=quick[a.selection];
+  if(target==="lightSwitch"){toggleLight(player);return;}
+  if(target){showPage(player,{id:target,index:0});return;}
+  const choice=a.selection-quick.length;
+  if(choice===0){
+    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 茶具、oak、bed_1").submitButton("查看展品").show(player);
+    if(!search.canceled)showPage(player,{id:"query",query:String(search.formValues?.[0]||"").slice(0,80),index:0});
+  }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
+  else if(choice===3)view(player,true);
+  else if(choice===4)showPage(player,{id:"featured",index:0});
+  else if(choice===5)showPage(player,{id:"full",index:0});
+  else if(choice===6)showPage(player,{id:"review",index:0});
+  else if(choice===7)showPage(player,{id:"shutters",index:0});
+  else if(choice===8)showPage(player,{id:"render",index:0});
+  else if(choice===9)showPage(player,{id:"front",index:0});
+  else if(choice===10)takeIcons(player);
+  else if(choice===11)showPage(player,{id:"depth",index:0});
+  else showPage(player,{id:G[choice-12].id,index:0});
+}
+function loadTools(player){
+  const c=player.getComponent("minecraft:inventory").container;
+  for(const [id,label] of [...tools,
+    ["mzc:rotator","§r§6装饰旋转杖 §7· 水平"],
+    ["mzc:wall_rotator","§r§b壁挂旋转杖 §7· 22.5° · 潜行反转"],
+    ["minecraft:apple"],["minecraft:oak_sign"],["minecraft:oak_leaves"],["minecraft:clock"]]){
+    let found=false;
+    for(let i=0;i<c.size;i++)if(c.getItem(i)?.typeId===id){found=true;break;}
+    if(!found){
+      const item=new ItemStack(id);
+      if(label)item.nameTag=label;
+      // Keep a free hand on the hotbar for clocks, signs and seats.
+      if(id==="minecraft:clock" && !c.getItem(9))c.setItem(9,item);
+      else c.addItem(item);
+    }
+  }
+}
+function welcome(player){
+  if(!player.hasTag("mzc_gallery_user"))player.addTag("mzc_gallery_user");
+  loadTools(player);
+  player.sendMessage("§6暖木陈列馆 · "+VERSION+" §f指南针打开目录或返回茶室，潜行用指南针取样。羽毛下一页，纸上一页。");
+  player.sendMessage("§b壁挂旋转杖 §f每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。");
+  player.sendMessage("§e换页会重置展台和框中物品。§f想保留作品，请在展台外搭建。");
+}
+function sampleID(id){
+  if(!id.startsWith(ID))return id;
+  const k=id.slice(ID.length);
+  return ID+(TAKE[k]||k);
+}
+function horizontal(k,piece=0){
+  const m=CAT[k];
+  if(piece>0&&SPECIAL[k]){
+    const [x0,,z0]=SPECIAL[k][0];
+    return SPECIAL[k].some(([x,,z])=>x!==x0||z!==z0);
+  }
+  return Boolean(m?.shutters||(m?.count>1&&m.direction!=="up"&&m.direction!=="down"));
+}
+function init(player,attempt=0){
+  try{
+    const saved=world.getDynamicProperty(stateKey);
+    if(saved){
+      location=JSON.parse(saved);
+      page=JSON.parse(world.getDynamicProperty("mzc:catalog")||'{"id":"life","index":0}');
+      welcome(player);return;
+    }
+    if(world.seed!==undefined && String(world.seed)!=="23072016")return;
+    if(!location)location={x:Math.floor(player.location.x),y:Math.max(-58,Math.floor(player.location.y)+2),z:Math.floor(player.location.z)};
+    if(!dim().getBlock(point(-13,0,-26))||!dim().getBlock(point(13,0,9)))throw Error("正在载入区块");
+    busy=true;
+    cmd("time set noon",true);
+    cmd("weather clear",true);
+    cmd("gamerule doDaylightCycle true",true);
+    for(const rule of ["doWeatherCycle","doMobSpawning","doFireTick"])cmd("gamerule "+rule+" false",true);
+    cmd("gamerule spawnradius 0",true);
+    room();
+    if(dim().getBlock(point(0,-1,6))?.typeId!=="minecraft:dark_oak_planks")throw Error("无法搭建地板");
+    cafe();
+    page={id:"wall",index:0};
+    writeShelves(WALL.slice(0,PAGE),"wall");
+    world.setDynamicProperty("mzc:catalog",JSON.stringify(page));
+    cmd("setworldspawn "+pos(0,0,6),true);
+    world.setDynamicProperty(stateKey,JSON.stringify(location));
+    view(player,false,true);
+    welcome(player);
+    const bag=player.getComponent("minecraft:inventory").container;
+    for(let i=0;i<9;i++)if(bag.getItem(i)?.typeId==="mzc:wall_rotator"){
+      player.selectedSlotIndex=i;break;
+    }
+    if(failures)player.sendMessage("§e部分展品未能载入，请检查陈列馆的行为包与资源包。");
+  }catch(e){
+    if(attempt<6)system.runTimeout(()=>init(player,attempt+1),20);
+    else {issue(e);player.sendMessage("§c陈列馆初始化失败，请检查世界内容日志。");}
+  }finally{busy=false;}
+}
+world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
+  if(initialSpawn)system.runTimeout(()=>init(player),24);
+});
+// A twelve-hour gallery day keeps the clocks moving and the skylight bright.
+// A visitor can still deliberately use /time set night to inspect lamp effects.
+function maintainLight(){
+  if(!location||page?.id==="beds")return;
+  const t=world.getTimeOfDay();
+  if(t>=12000&&t<12040)world.setTimeOfDay(t-12000);
+}
+system.runInterval(maintainLight,20);
+const recentInteractions=new Map();
+world.afterEvents.playerLeave.subscribe(({playerId})=>recentInteractions.delete(playerId));
+world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+  const tool=tools.findIndex(t=>t[0]===event.itemStack?.typeId);
+  if(!location)return;
+  if(tool<0){
+    if(event.block.typeId.startsWith(ID)&&(event.itemStack?.typeId==="mzc:wall_rotator"||HINTS[event.block.typeId.slice(ID.length)]))recentInteractions.set(event.player.id,system.currentTick);
+    return;
+  }
+  event.cancel=true;
+  if(event.isFirstEvent===false)return;
+  const p=event.player;
+  const block=sampleID(event.block.typeId);
+  const take=p.isSneaking&&block.startsWith(ID)&&CAT[block.slice(ID.length)];
+  system.run(()=>{
+    if(tool===0&&take){
+      try{
+        const extra=p.getComponent("minecraft:inventory").container.addItem(new ItemStack(block));
+        p.sendMessage(extra?"§e物品栏已满。":"§a已取得 §f"+(CAT[block.slice(ID.length)]?.zh||block));
+      }catch(e){issue(e);}
+    }else if(tool===0)directory(p).catch(e=>p.sendMessage("§e请关闭其他界面后重试。"));
+    else turn(p,tool===1?1:-1);
+  });
+});
+system.runInterval(()=>{
+  if(!location||busy)return;
+  for(const player of world.getPlayers()){
+    try{
+      if(system.currentTick-(recentInteractions.get(player.id)??-80)<32)continue;
+      const held=player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex)?.typeId;
+      const wand=held==="mzc:rotator"||held==="mzc:wall_rotator";
+      const hit=player.getBlockFromViewDirection({maxDistance:8,includePassableBlocks:true});
+      const id=hit?.block.typeId;
+      if(id?.startsWith(ID)){
+        const m=CAT[id.slice(ID.length)];
+        if(wand){
+          if(m&&horizontal(id.slice(ID.length),hit.block.permutation.getState("mzc:piece")))
+            player.onScreenDisplay.setActionBar("§f"+m.zh+"   §e横向占多格，请按所需方向重新放置");
+          continue;
+        }
+        const suffix=SPECIAL[id.slice(ID.length)]?(hit.block.permutation.getState("mzc:piece")>0?" §6· 原尺寸":" §7· 常规版"):"";
+        const hint=HINTS[id.slice(ID.length)];
+        if(m)player.onScreenDisplay.setActionBar("§f"+m.zh+suffix+"   §7"+id+(hint?"   §e"+hint:""));
+      }
+    }catch(_){}
+  }
+},6);
+system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
+  if(id!=="mzc:gallery")return;
+
+  if(!location||sourceEntity?.typeId!=="minecraft:player")return;
+  if(message==="home"){view(sourceEntity,true);welcome(sourceEntity);}
+  else if(message==="next"||message==="prev")turn(sourceEntity,message==="next"?1:-1);
+  else if(message==="tools")loadTools(sourceEntity);
+  else if(message==="shutters")showPage(sourceEntity,{id:"shutters",index:0});
+  else if(message==="icons")takeIcons(sourceEntity);
+  else if(message==="wall"||message==="life"||message==="links"||message==="beds"||message==="toys")showPage(sourceEntity,{id:message,index:0});
+  else if(message==="light")toggleLight(sourceEntity);
+  else if(message==="depth")showPage(sourceEntity,{id:"depth",index:0});
+  else if(message==="front")showPage(sourceEntity,{id:"front",index:0});
+  else if(message==="render")showPage(sourceEntity,{id:"render",index:0});
+  else if(message==="review")showPage(sourceEntity,{id:"review",index:0});
+  else if(message==="full")showPage(sourceEntity,{id:"full",index:0});
+  else if(message)showPage(sourceEntity,{id:"query",query:message.slice(0,80),index:0});
+});

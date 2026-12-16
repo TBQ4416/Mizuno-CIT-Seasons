@@ -2,6 +2,7 @@
 from common import *
 WORLD=OUT/'Mizuno_Seasons_1.0.3.mcworld'
 EXTRA=OUT/'Mizuno_CIT_1.2.9.mcaddon'
+ROOM=OUT/'Mizuno_Gallery_1.2.9.mcworld'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
 heading='水野四季馆  ·  花时漫游'
@@ -13,7 +14,12 @@ def opening():
 
 先打开哪一个文件
 
-只想参观，打开 {WORLD.name} 就够了。
+只想快速试装饰，打开 {ROOM.name}。这是 27 × 36 格的独立暖木陈列馆，带装饰包和导览。
+首次进入自动搭好房间，正对双格画《月下白鹿》。手持壁挂旋转杖可直接试转，潜行反转。
+用羽毛或纸点方块翻页，指南针打开目录、返回茶室或切换到「壁挂试转」。潜行用指南针取样。
+小馆换页时会清空展台及框内物品，长期搭建请选展台以外的位置。下方九馆和音乐介绍适用于大地图。
+
+想参观完整的九馆，打开 {WORLD.name} 就够了。
 导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
 地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览、十首分区配乐和一首隐藏曲。
 若已玩过旧版，请把 1.0.3 导入为新世界。旧存档会保留原来的建筑和进度。
@@ -115,7 +121,12 @@ def proof():
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
  assert sha(MP4)==film['sha256']
- checks=[WORLD,EXTRA,HTML,MP4]
+ small=read(WORK/'roomtest.json')
+ assert small['walls']==wall['walls'] and small['pages']==30 and not small['art']
+ base=WORK/'runs'/(WORK/'smallroom.txt').read_text()/'tour'
+ assert not (base/'issues.txt').read_text('utf8').strip()
+ assert 'SEASONS SUCCESS '+js(small) in (base/'console.log').read_text('utf8')
+ checks=[WORLD,EXTRA,ROOM,HTML,MP4]
  assert all(p.is_file()for p in checks)
  assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,9])==2
  assert list(cert['packs'].values()).count([1,0,3])==2 and forms['passed']
@@ -139,6 +150,11 @@ def proof():
 · 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
 · 23 处小建筑使用分区配色。{audit['rails']['count']:,} 块连通栅栏的邻接状态符合预期。
 · 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
+
+暖木陈列馆小地图
+· 从 1.2.5 小馆的空白平坦世界模板生成，保留 27 × 36 格房间和茶室，内置 1.2.9 装饰与小馆导览。
+· 在副本中首次生成房间，检查开局准星、工具和补给箱。模拟玩家转动画作再回正，换页后展台未留旋转显示实体。
+· 翻过 {small['pages']} 页，逐格核对 {small['walls']} 种壁挂及其竖向分件，再从互动体验页反向翻回。未在 Windows 客户端手动试玩。
 
 壁挂旋转杖
 · 共 {wall['walls']} 种壁挂摆法，其中 {wall['tall']} 种为竖向多格。横向跨格的装饰继续锁定。
