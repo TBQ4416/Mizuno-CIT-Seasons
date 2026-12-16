@@ -9,6 +9,8 @@
 *.mcpack binary
 *.mcaddon binary
 *.mcworld binary
+*.mcstructure binary
+tools/model-state.json text eol=lf
 *.bbmodel -diff
 *.bbmodel linguist-generated=true
 **/models/**/*.json linguist-generated=true

@@ -1,0 +1,131 @@
+"""Visitor hand-off and the reproducible record of the packaged edition."""
+from common import *
+WORLD=OUT/'Mizuno_Seasons_1.0.0.mcworld'
+EXTRA=OUT/'Mizuno_CIT_1.2.7.mcaddon'
+HTML=OUT/'Mizuno_Seasons_Guide.html'
+MP4=OUT/'Mizuno_Seasons_Tour.mp4'
+heading='水野四季馆  ·  花时漫游'
+def writeText(name,t):
+ p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
+def opening():
+ text=f"""{heading}
+基岩版 26.70 起  /  展馆 1.0.0  /  装饰 1.2.7
+
+先打开哪一个文件
+
+只想参观，打开 {WORLD.name} 就够了。
+导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
+地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览和十首配乐。
+1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
+
+想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
+更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.7 即可。
+从 1.2.5 升级后，走近以前铺好的花窗，等附近区块加载，装饰包会补齐横铺的接缝。
+只在本展馆参观无需另装。若之前已导入内置 1.2.6 的先行版，新馆里原有天窗已连好，无需重建。
+
+想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
+用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
+想看短片，打开 {MP4.name}。画面按存档方块和材质离线渲染，实际光影以游戏为准。
+
+从樱花树下出发
+
+北     春芽温室      晴潮鱼市      麦香食街
+       彩陶花窗馆    花时中庭      琥珀工坊
+南     初雪玩具街    织光旅舍      暮色书院
+
+· 手持指南针点方块可打开导览。瞄准装饰使用，可看同款详情、前往展品位置、领取或去庭院试摆。
+· 选择「九馆地图」前往展区、小店和观景点。走遍九馆后可在地图页领取九馆纪念星。
+· 潜行时用指南针点方块，传到筑梦庭院。照样再做一次，返回原来参观的位置和朝向。
+  128 × 128 格草坪留给你自由建造。南侧木亭有试装墙、吊梁、材料箱与返回牌。建造会随存档保存。
+· 在「音乐」里按 5% 调音量，0 为静音。默认 55%，可跟随展区换曲或固定一首循环。
+  如果听不见，请同时检查游戏的主音量和音乐音量。在「参观设置」里还能调时间和防误拆。
+· 地图默认单人创造模式，开启命令，关闭随机刻、自然刷怪、天气变化、火势蔓延和 TNT 爆炸。
+  想做涉及生长或红石的其他测试时，可另存一份世界并自行调整规则。
+
+先试这五处
+
+1　彩陶花窗馆 → 琉璃露台 / 花窗仰望
+   陶瓦廊有上下传送牌。上层目标落点为 -48.5  71  8.5，楼下为 -48.5  64  11.5。
+   13 款同色玻璃横铺都在顶面和底面连纹。青色六面连纹，另 12 款竖放保留窗棂。
+   例如四块同色竖窗从上到下依次显示 2、1、1、0 号图。不同颜色之间会留下边框。
+   在「材料与互动用品」中领取「花窗天顶」或「连纹窗与栅栏」，到庭院试铺 3 × 3，再挖掉中心格。
+2　麦香食街 → 麦穗烘焙坊与榛果咖啡馆
+   试试 #444 吐司机、#521 手摇磨豆机和 #451 蛋糕。可分次吃的餐点吃完约 45 秒后补齐。
+3　暮色书院 → 航图与信笺
+   点击 #628 打字机看第三行浅灰字逐字出现。旁边的 #638 蓝色地球仪也能转动。
+4　初雪玩具街 → 羊毛合奏厅
+   在小兔乐队拿胡萝卜点 #182 棕兔玩偶，到雪人乐队拿雪球点 #206 迷你雪人，或带上音符盒听合奏。
+5　织光旅舍 → 晨橡房
+   手持床点 #1 原木床架，装上后按原版规则使用。潜行用剪刀可拆下无人使用的床。
+   空手试试凳子、窗帘和台灯。想换个角度，从「材料与互动用品」领旋转杖。横向多格款保留放置朝向。
+
+展品编号为导览与图鉴共用的编号。合并款会领取主物品，落地、挂墙或吊挂时按放置面变化。
+展馆的防误拆仅用于防止手误。建议在筑梦庭院自由试建，避免直接改动展品。
+"""
+ writeText('入馆指南.txt',text)
+def proof():
+ cert=read(WORK/'certificate.json');audit=read(WORK/'audit.json')
+ match=read(WORK/'ctm_check.json');glass=read(WORK/'glass_lab.json');old=read(WORK/'legacy_updated.json')
+ cap=read(WORK/'capcheck.json');gallery=read(WORK/'allcardsQA.json');boards=read(WORK/'sampleQA.json')
+ forms=read(WORK/'forms.json');intro=read(WORK/'guideQA.json');film=read(WORK/'film/movie-proof.json')
+ for log in ('rejoin','glasslab','release','checkrays','checkall'):
+  base=WORK/'runs'/(WORK/(log+'.txt')).read_text()/{'rejoin':'legacy','glasslab':'panes','release':'world'}.get(log,'lab')
+  assert (base/'issues.txt').exists() and not (base/'issues.txt').read_text('utf-8').strip(),log
+  t=(base/'console.log').read_text('utf-8')
+  assert 'Version: 1.26.70.3' in t and 'Quit correctly' in t,log
+  if log=='release':assert t.lower().count('successfully found the block')==4
+  else:assert 'SEASONS SUCCESS' in t,log
+  if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
+  if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t
+  assert '1.2.7' in t
+ assert sha(WORLD)==cert['archive']['sha256']
+ assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
+ assert sha(MP4)==film['sha256']
+ checks=[WORLD,EXTRA,HTML,MP4]
+ assert all(p.is_file()for p in checks)
+ assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,7])==2
+ assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
+ assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
+ assert old['already']==old['after']==old['match']==300
+ assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
+ checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
+ text=f"""{heading}  /  验收记录
+基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-16
+
+成品复核
+· 地图压缩包内 {cert['archive']['files']:,} 项。验证 LevelDB 可读，世界内 2 个行为包和 3 个资源包的标识与版本对应。
+· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.7 和地图内嵌版逐个文件一致。
+· {audit['placed']:,} 个地图构件方块与保存的数据对照。展品陈列记录 {audit['placements']:,} 处。
+· 图鉴 1,059 款，其中 980 个主款、79 个合并摆法。地图中 6 个兼容变体不另占图鉴编号。
+· 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
+· 23 处小建筑使用分区配色。{audit['rails']['count']:,} 块连通栅栏的邻接状态符合预期。
+· 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
+
+连接玻璃
+· 静态枚举 13 色共 {cap['patterns']:,} 种邻接情形，检查 {cap['checks']:,} 个可见面、{cap['columns']:,} 组竖纹和 {cap['seams']:,} 组接边像素。
+· 服务端另测 {glass['count']:,} 种平面排列，含跨区块、挖空、更换颜色和多层叠放，共 {glass['hits']:,} 次状态核对。
+· 重新读档核对 {match['cells']:,} 个玻璃与陶瓦坐标，状态不符 {match['bad']} 处。
+· 从 1.2.5 独立测试世界升级，未拆除的平台中 {old['already']} / 300 块玻璃在模拟玩家走近后连纹正确，12 组竖窗保持原顺序。
+· 连接只发生在相同的玻璃之间。12 种竖窗保留侧边窗棂，青色才是六面都按周边拼接的款式。
+
+参观与互动
+· 在发行地图副本中用模拟玩家测试指南针往返和朝向、试放打字机、九馆传送与印章、展品防误拆、塔钟校时、露台上下与餐点补齐。
+· 展品视线检测共 1,059 个目标。1,031 个命中指定坐标，21 个命中紧邻的同款方块。另有 7 个水草展品位于水池观察窗后，需隔玻璃观看。
+· 另外通过脚本检查 {forms['screens']} 次菜单展示、{forms['idQueries']:,} 次检索。没有逐一真人操作每一项互动。
+· 十首原配乐共 {cert['seconds']:.3f} 秒。已解码并检查双声道音频，离线导览内能切换曲目和调音量。
+
+离线文件
+· 浏览器离线读取全部 {gallery['cards']:,} 张图鉴卡、{gallery['plans']} 张位置图、{gallery['angles']} 张全景和 {gallery['posters']} 张取景图。核对 {gallery['pins']:,} 个标点，无越界。
+· 试铺预览读取 {boards['textures']} 张实际玻璃贴图，核对 {boards['seen']:,} 组面向和邻接组合，复查 {boards['actual']:,} 个绘制出的格子。
+· MP4 全片解码通过。1920 × 1080，24 帧每秒，{film['frames']:,} 帧，{film['seconds']:.2f} 秒。
+· 展品图、全景和影片为离线渲染。没有启动 Windows 游戏客户端核对最终着色、设备声音和实际帧率。
+
+文件 SHA-256
+{checksums}
+"""
+ writeText('验收记录.txt',text)
+ print(checksums)
+if __name__=='__main__':
+ opening()
+ if 'final'in sys.argv:proof()
+

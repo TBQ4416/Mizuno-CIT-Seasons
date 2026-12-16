@@ -1,0 +1,151 @@
+from rooms import *
+def lunch(s,x,z,plates,mat='dark_oak',seat=33):
+ f=s.sub(x,z)
+ desk(f,-len(plates)//2+1,0,plates,mat,style='open')
+ for side in (-1,1):
+  for u in ([-1,1]if len(plates)>=3 else[0]):
+   f.d(seat,u,1,2*side,0 if side>0 else 2)
+def oven(s,x,z,wide=1):
+ f=s.sub(x,z)
+ f.box(-wide-1,1,-1,wide+1,5,0,'brick_block')
+ f.box(-wide,2,0,wide,3,0,'polished_blackstone')
+ f.box(-wide,2,-1,wide,2,-1,SUN)
+ f.box(-wide,2,0,wide,2,0,'iron_bars')
+ f.box(-wide-1,1,1,wide+1,1,1,slab('stone_brick',True))
+ for t in (-1,1):f.stair(t*wide,3,0,'brick',1 if t>0 else 3,True)
+ f.box(-wide-1,4,1,wide+1,4,1,slab('dark_oak'))
+ chimney(f,0,-1,15)
+def feast():
+ i=3;s=hall(i);hall_signs(i,[811,812,816,830])
+ # Flour and pastry on separate counters; facing the queue and within reach.
+ a=house(i,'麦穗烘焙坊',-15,-16,0,9,7,7,'cottage','spruce','brick',LIME,'glass',ASH,MAPLE,2,811,(77,78),(268,270))
+ oven(a,0,-6)
+ for t in [-6,4]:
+  desk(a,t,-6,[406,408,442] if t<0 else [505,445,447],'spruce',style='crate')
+ a.back.row([113,120],-6,4,0,11)
+ desk(a.left,-4,0,[438,439,440,441,442,443,444,446,447],'oak')
+ a.left.row([498,501,496,504],-3,3,0,2)
+ desk(a.right,-4,0,[464,465,466,467,468,512,513,514,515],'oak')
+ a.right.row([497,500,495,502],-3,3,0,2)
+ desk(a,-5,-1,[448,449,450,451,452],'birch',style='stone')
+ desk(a,1,-1,[453,446,473,510,511],'birch',style='stone')
+ desk(a,-5,2,[964,965,966],'dark_oak',step=2,style='open')
+ desk(a,2,2,[493,494,523,529],'dark_oak',style='open')
+ a.d(809,-4,1,9);a.d(141,3,3,8)
+ a.d(121,-1,4,9)
+ a.beam(-1,4,8,1,8)
+ # Roastery, with brewed cups and process equipment on an unobstructed island.
+ b=house(i,'榛果咖啡馆',16,-15,1,8,8,8,'long','dark_oak','dark_prismarine',CREME,'light_gray_stained_glass',ASH,'spruce_planks',1,816,(73,74),(276,278))
+ desk(b,-5,-6,[508,516,517,523,528,529,530,531,532,533,506],'oak')
+ b.back.row([109,111,112,114,119],-4,4,0,2)
+ b.back.row([476,478,480],-3,3,0,3)
+ desk(b,-4,-3,[521,522,520,518,519,523,512,517,516],'dark_oak',style='open')
+ b.left.row([112,496,497,499,503],-4,3,0,2)
+ desk(b.left,-4,0,[471,472,473,474,475,477,479,481,482],'birch')
+ b.right.row([44,676,119],-4,3,0,4)
+ desk(b.right,-4,0,[469,470,483,484,485,486,507,509,505],'birch')
+ rug(b,0,2,5,3,'green','brown')
+ lunch(b,-3,2,[518,451,519]);lunch(b,3,2,[448,516,449],'oak',32)
+ b.d(127,2,3,9)
+ b.d(166,-6,1,6);b.d(304,6,6,5)
+ b.p(6,7,5,'dark_oak_log');b.beam(5,7,5,6,5)
+ b.sign(0,1,-2,'点一下磨豆\n喝完再点可续杯')
+ # Family supper in the southern brick kitchen.
+ c=house(i,'暖锅食堂',-16,16,3,8,7,7,'hip','oak','mud_brick',ASH,'glass',TRIM,'birch_planks',1,830,(51,52))
+ oven(c,0,-6)
+ for x in [-6,4]:desk(c,x,-6,[487,488,489]if x<0 else[490,491,492],'spruce',style='stone')
+ c.left.row([495,498,499,501,502],-4,3,0,2)
+ desk(c.left,-4,0,[524,525,526,527,528,529,530,531,533],'dark_oak')
+ c.right.row([503,504,118,119,120],-4,3,0,2)
+ desk(c.right,-4,0,[458,459,460,461,462,463,464,454,468],'dark_oak')
+ for k,z in enumerate([-2,3]):
+  for side in [-1,1]:
+   lunch(c,3*side,z,[[455,456,457],[458,462,461],[459,471,465],[463,472,466]][k*2+(side==1)],'oak')
+ c.d(149,2,3,8)
+ # Glass collection, grouped by use and colour. No shelf overlaps the jar necks.
+ d=house(i,'葡萄气泡屋',15,16,2,9,7,8,'shop','spruce','dark_prismarine',CREME,'magenta_stained_glass',ASH,WALNUT,2,812,(69,70),(280,278))
+ desk(d,-7,-6,[534,535,536,537,538,539,540,541,542,543,544,545,546,547,548],'dark_oak',style='crate')
+ d.back.row([109,110,111,676,678,681,118],-6,4,0,2)
+ desk(d.left,-4,0,[549,550,551,552,553,554,555,556,557],'spruce')
+ desk(d.right,-4,0,[558,559,560,561,562,542,554,556,545],'spruce')
+ d.left.row([106,109,131],-4,3,0,4)
+ d.right.row([110,142+1,108],-4,3,0,4)
+ rug(d,0,0,6,4,'purple','white')
+ desk(d,-4,-2,[545,551,552,534,0,560,561,562,559],'dark_oak',style='open')
+ lunch(d,-3,2,[557,451,561],'oak');lunch(d,3,2,[560,555,562],'oak')
+ d.d(145,3,3,8)
+ # Shaded centre table and little fruit trees on a limestone compass
+ for q in range(4):
+  f=s.sub(0,0,q)
+  f.box(-2,0,-3,2,0,-3,'mud_bricks')
+  f.p(0,0,-3,LAMP);f.d(32,0,1,-2,2)
+  f.col(-2,-2,1,4,'dark_oak_fence')
+  f.beam(-2,5,-2,2,-2,'oak')
+  f.d(235,0,5,-1)
+  f.p(-2,4,-1,HANG);f.p(-2,5,-1,f.timber('oak_log','z'))
+ s.flat(-2,-2,2,2,6,'orange_wool');s.flat(-1,-1,1,1,6,'white_wool')
+ s.p(0,5,0,LAMP);s.d(516,0,2,0);s.p(0,1,0,MAPLE)
+ for x,z in ((23,2),(-21,0)):
+  s.flat(x-1,z-1,x+1,z+1,0,'moss_block')
+  tree(s,x,z,1,'bloom',4,2)
+def forge():
+ i=4;s=hall(i);hall_signs(i,[810,813,831,832])
+ # Twin tool walls with examples on the corresponding work surface.
+ def bench(f,idx,label):
+  f.row([idx+n*2 for n in range(5)],-4,3,0,2)
+  desk(f,-4,0,[idx+1+n*2 for n in range(5)],'spruce',step=2,style='open')
+  f.sign(0,4,0,label+' · 五件组')
+ a=house(i,'木作间',-15,-15,0,9,8,7,'long','oak','spruce','mud_bricks','glass',PLINTH,MAPLE,2,831,(75,76))
+ bench(a.left,734,'原木');bench(a.right,744,'石材')
+ a.back.row([705,706,707,708,709,710],-5,3,0,2)
+ desk(a,-6,-7,[701,702,703,704,711,712,713,714,715,716,717,721,722],'oak')
+ a.row([721,712,723],-7,1,5)
+ for x in [-4,4]:
+  a.d(971,x,1,-2);a.d(711 if x>0 else 712,x,2,-2)
+  desk(a,x-1,2,[702,703,722]if x>0 else [704,701,723],'spruce',style='crate')
+ a.d(971,5,1,5);a.d(45,3,3,9)
+ b=house(i,'赤炉锻造厂',16,-15,1,9,8,8,'barn','dark_oak','deepslate_tile','stone_bricks','orange_stained_glass','deepslate_bricks',PLINTH,3,813,(63,64))
+ bench(b.left,754,'铁器');bench(b.right,764,'鎏金')
+ oven(b,0,-7,2)
+ for x in [-7,5]:
+  b.d(719 if x<0 else 720,x,1,-6);b.d(720 if x<0 else 719,x+1,1,-6)
+ b.row([717,718,573,720,721,723],-5,1,-3,2)
+ for x in (-4,4):
+  desk(b,x-1,1,[719,720,711],'dark_oak',style='stone');b.p(x,1,4,'anvil')
+  b.d(152,x+(-1 if x<0 else 1),1,5)
+ b.d(153,4,3,9)
+ b.p(0,7,-1,'iron_chain');b.hang(0,-1,6,4)
+ c=house(i,'行囊皮具铺',-16,16,3,8,7,7,'hip','spruce','brick',CREME,'glass','mud_bricks','oak_planks',2,829,(79,80))
+ c.back.row([725,727,729,731,733],-6,3,0,3)
+ c.row([724,726,728,730,732],-6,1,-5,3)
+ c.left.row([796,797,799,800],-3,3,0,2)
+ desk(c.left,-3,0,[798,574,575,576,577,578,579],style='crate')
+ c.right.row([801,802,803,804,805,806],-3,3,0)
+ desk(c.right,-3,0,[717,718,721,728,576,574,720],style='bar')
+ desk(c,-4,0,[574,960,578],'oak',style='open');desk(c,2,0,[712,728,576],'oak',style='open')
+ c.d(34,-5,3,6,2);c.d(35,5,3,6,2);c.d(36,6,3,6,2)
+ c.d(139,3,3,8)
+ d=house(i,'矿石陈列室',15,16,2,9,8,8,'gable','dark_oak','deepslate_tile','tuff_bricks','cyan_stained_glass','polished_deepslate','polished_andesite',1,810,(65,66))
+ bench(d.left,774,'钻石');bench(d.right,784,'下界合金')
+ d.back.row([801,802,803,804,805,806],-5,4,0,2)
+ d.row([968,969,970,0,996,997,998,0,972,999,1000,1004],-6,1,-5)
+ d.row(range(1060,1066),-5,1,-2,2)
+ for x in (-5,5):
+  d.d(152,x,1,4);d.p(x,0,4,LAMP)
+ d.spot(0,1,3,0,2,-4,'旧城石材架')
+ d.p(0,1,1,'chiseled_stone_bricks');d.d(201,0,2,1)
+ # Timbers and pulley at the crossing. The chain ends at the suspended cargo.
+ for u in [-2,2]:
+  s.col(u,0,1,9,'spruce_log');s.p(u,1,0,PLINTH)
+ s.beam(-4,10,0,4,0,'dark_oak')
+ for x in (-3,3):
+  s.col(x,0,5,9,'iron_chain');s.p(x,4,0,BAR)
+  s.p(x,3,0,HANG)
+ for z in [-1,1]:s.box(-1,0,z,1,0,z,'chiseled_stone_bricks')
+ s.d(971,0,1,0);s.d(701,0,2,0)
+ s.d(121,-1,6,1);s.beam(-2,6,0,2,0,'dark_oak')
+
+if __name__=='__main__':
+ structure();feast();forge();check()
+ print('missing',[j for j in sorted(catalog()) if 438<=j<=562 or 701<=j<=806])
+

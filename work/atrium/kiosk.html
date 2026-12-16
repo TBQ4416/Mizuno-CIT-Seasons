@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水野四季馆 · 花时漫游</title>
+<style>/*STYLE*/</style>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="roofs" viewBox="0 0 100 80">
+ <path d="M10 72V36h17v14l23-20 23 20V36h17v36" fill="#f9e5b4" stroke="#254438" stroke-width="4"/>
+ <path d="M4 36L18 9l15 27zm63 0L82 9l14 27zM22 53l28-27 28 27-6 2-22-21-22 21z" fill="#347c6b" stroke="#254438" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M17 44h4v14h-4zM79 44h4v14h-4zM40 73V60a10 10 0 0 1 20 0v13zM4 70h92v5H4z" fill="#254438"/>
+ <circle cx="50" cy="47" r="6.5" fill="#dea246" stroke="#254438" stroke-width="2.4"/>
+ <path d="M50 42v5l4 2" fill="none" stroke="#254438" stroke-width="2"/>
+ <path d="M50 0l3 8 7 3-7 3-3 7-3-7-7-3 7-3zM15 4h6v6h-6zM79 4h6v6h-6z" fill="#c48e3b"/>
+</symbol>
+<symbol id="i-tile" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM12 3 3 12l9 9 9-9zM9 12l3-3 3 3-3 3z"/></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><path d="M7.5 6.2a7.8 7.8 0 1 1-3.1 5.9m0-7.2L8 6 6.9 9.6"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="6.8"/><path d="M16 16l5 5"/></symbol>
+<symbol id="i-pan" viewBox="0 0 24 24"><path d="M3 6q9 4 18 0v12q-9-4-18 0zM8 12h8m-2-2 2 2-2 2"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 4v16M13 9h3"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M8 17.5V6l12-3v12M8 10l12-3"/><ellipse cx="5.5" cy="17.5" rx="2.5" ry="2.1"/><ellipse cx="17.5" cy="15" rx="2.5" ry="2.1"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.8 7.2-3 6.6-6.6 3 3-6.6z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4v16l13-8z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 5h4v14H6zm8 0h4v14h-4z"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 5v14l11-7zm12 0h3v14h-3z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6M19 6q5 6 0 12"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-3.8L6 21z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+</svg>
+<header>
+ <div class="mast wrap">
+  <a class="brand" href="#tour/0/0" title="回到花时中庭"><svg width="58" height="48" aria-hidden="true"><use href="#roofs"/></svg><span>水野四季馆<small>花 时 漫 游</small></span></a>
+  <nav aria-label="导览"><a data-tab="tour" href="#tour/0/0"><i data-i="pan"></i>全景漫游</a><a data-tab="catalog" href="#catalog"><i data-i="book"></i>装饰图鉴</a><a data-tab="pattern" href="#pattern"><i data-i="tile"></i>花窗试铺</a><a data-tab="visit" href="#visit"><i data-i="map"></i>参观手册</a></nav>
+  <div class="quick"><button id="pocket" title="打开试摆清单" aria-label="打开试摆清单"><i data-i="star"></i><span>试摆清单</span><b id="nStar">0</b></button>
+  <button id="shortcut" title="播放或暂停当前曲目" aria-label="播放或暂停当前曲目"><i data-i="play"></i></button></div>
+ </div>
+</header>
+<noscript>这份离线导览需要在浏览器中启用 JavaScript。地图可以直接在基岩版中打开。</noscript>
+<main class="wrap">
+ <section id="tour" aria-label="全景漫游">
+  <div class="columns">
+   <div class="viewer">
+    <div class="stage" id="stage">
+     <img id="flat" alt="" draggable="false">
+     <canvas id="sphere" tabindex="0" aria-label="拖动或使用方向键环顾，滚轮或加减键缩放，双击回正"></canvas>
+     <div class="shade"></div>
+     <div id="stamp"><i data-i="pan"></i><span>360° 全景</span></div>
+     <div class="tools">
+      <div id="zoom">
+      <button id="zIn" aria-label="放大" title="放大"><i data-i="plus"></i></button>
+      <button id="zOut" aria-label="缩小" title="缩小"><i data-i="minus"></i></button>
+      <button id="recenter" aria-label="回正" title="回正"><i data-i="orbit"></i></button>
+      </div>
+      <button id="full" aria-label="全屏" title="全屏"><i data-i="full"></i></button>
+     </div>
+     <div class="sceneName"><div id="photoHint"></div><h1 id="sceneTitle"></h1></div>
+     <div class="cycle"><button id="prevPhoto" aria-label="上一景"><i data-i="back"></i></button><span id="frameNum"></span><button id="nextPhoto" aria-label="下一景"><i data-i="next"></i></button></div>
+     <div id="dragTip">按住拖动环顾四周</div>
+    </div>
+    <div id="stills" aria-label="本馆取景"></div>
+    <article id="story"><div><h2 id="place"></h2><div id="where"></div></div><p id="prose"></p><button class="go" id="explore"></button></article>
+   </div>
+   <aside>
+    <section class="rail">
+     <div class="subhead"><h2>九馆地图</h2><div class="north"><svg width="19" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 21 22l-9-5-9 5z" fill="#356759"/><path d="M12 1v16l9 5z" fill="#b3bba8"/></svg>北</div></div>
+     <div id="map" aria-label="按馆内方位选择展区"></div>
+     <button id="garden"></button>
+    </section>
+    <section id="player">
+     <div class="subhead"><h2><i data-i="note"></i>馆内乐曲</h2><label class="follow"><input type="checkbox" checked id="follow"><span></span>随馆切换</label></div>
+     <div class="discrow">
+      <button id="disk" title="播放或暂停" aria-label="播放或暂停"><span></span></button>
+      <div class="track"><b id="songName"></b><div id="songHall"></div></div>
+      <button id="play" aria-label="播放"><i data-i="play"></i></button>
+      <button id="skip" title="下一首" aria-label="下一首"><i data-i="skip"></i></button>
+     </div>
+     <div class="progress"><time id="elapsed">0:00</time><input type="range" min="0" max="1" step="0.01" value="0" id="seek" aria-label="乐曲进度"><time id="length">0:00</time></div>
+     <div class="level"><button id="mute" aria-label="静音"><i data-i="vol"></i></button><input type="range" min="0" max="100" step="5" value="55" id="vol" aria-label="音量"><span id="volText">55%</span><button id="listSongs">全部 10 首<i data-i="next"></i></button></div>
+     <audio id="audio" loop preload="metadata"></audio>
+    </section>
+   </aside>
+  </div>
+  <section id="shelf"><div class="subhead"><h2 id="shelfTitle">从这里开始</h2><a href="#catalog">全部装饰<i data-i="arrow"></i></a></div><div id="picks"></div></section>
+ </section>
+ <section id="catalog" hidden>
+  <div class="kicker">01 — 1059 &nbsp; / &nbsp; 馆 藏</div><div class="subhead"><h1>装饰图鉴</h1><button id="onlyStar" class="outline"><i data-i="star"></i>试摆清单</button></div>
+  <div id="filters">
+   <label class="search"><i data-i="search"></i><input type="search" id="query" placeholder="搜名称、编号、房间或 ID，如 628" aria-label="搜索装饰"></label>
+   <select id="zone" aria-label="按展馆筛选"></select><select id="category" aria-label="按类别筛选"></select>
+   <label class="check"><input type="checkbox" id="active">有互动</label><button id="clear">重置</button>
+  </div>
+  <div class="subhead results"><div id="nResults" aria-live="polite"></div><button hidden id="export">复制清单</button></div>
+  <div id="items" class="items"></div><div class="pages" id="pages"></div>
+ </section>
+ <section id="pattern" hidden>
+  <div class="kicker">13 款花窗　/　连纹预览</div>
+  <div class="subhead"><h1>花窗试铺</h1><button class="go" id="roofLink">看玻璃露台<i data-i="arrow"></i></button></div>
+  <div id="atelier">
+   <div class="bench">
+    <div class="subhead">
+     <div id="angle" aria-label="观察面"><button data-face="0">俯看顶面</button><button data-face="1">仰看底面</button><button data-face="2">立窗正面</button></div>
+     <label class="check"><input type="checkbox" id="guides">网格</label>
+    </div>
+    <div id="countertop"><div id="tiles"><canvas id="sample" aria-hidden="true"></canvas><div id="squares" aria-label="试铺区域"></div></div></div>
+    <div class="subhead grain"><span id="axisNote"></span><span id="laid"></span></div>
+   </div>
+   <div class="toolshed">
+    <div class="subhead"><h2>选一款花窗</h2><label class="check"><input type="checkbox" id="paint">分色铺设</label></div>
+    <div id="palette"></div>
+    <div id="glassLabel"><button id="glassCard"></button><p id="explain"></p></div>
+    <div class="subhead"><h2>试试不同排法</h2><select id="boardSize" aria-label="网格大小"><option value="3">3 × 3</option><option value="5" selected>5 × 5</option><option value="7">7 × 7</option></select></div>
+    <div id="shapes"><button data-style="fill">铺满</button><button data-style="ring">挖空中心</button><button data-style="turn">转角</button><button data-style="strip">竖排</button><button data-style="clear">清空</button></div>
+    <p id="howTile">点一格可以取下或补回，再切到底面看同一片玻璃。开启分色后，换颜色只会影响接下来铺的格子。</p>
+   </div>
+  </div>
+  <p class="sourceNote">使用装饰包 1.2.7 的贴图和连纹规则，背景仅用于观察接缝。</p>
+ </section>
+ <section id="visit" hidden>
+  <div class="kicker">水 野 四 季 馆 &nbsp; / &nbsp; BEDROCK</div>
+  <div class="subhead"><h1>参观手册</h1><button class="go" id="toWindow">去看琉璃露台<i data-i="arrow"></i></button></div>
+  <div id="manual"></div>
+ </section>
+</main>
+<footer class="wrap"><span>水野四季馆 &nbsp; · &nbsp; 1.0.0</span><span>依据地图方块与材质离线渲染，实际光影以游戏为准。</span></footer>
+<dialog id="detail" aria-labelledby="dTitle"><button class="dismiss" aria-label="关闭"><i data-i="close"></i></button><div id="content"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+"use strict";
+const D=/*INDEX*/,M=/*MEDIA*/;
+/*PLAYER*/
+/*PANE*/
+/*APP*/
+</script>
+</html>
