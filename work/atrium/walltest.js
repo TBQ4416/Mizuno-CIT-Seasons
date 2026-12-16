@@ -5,6 +5,7 @@ import {BlockPermutation, Direction, GameMode, ItemStack, system, world} from "@
 
 const tool="mzc:wall_rotator", art="mzc:wall_art", paint="mzc:painting_0";
 const facing="minecraft:cardinal_direction", turn="mzc:turn", roll="mzc:roll";
+const nativeRoll="mzc:wall_roll", shelves=["","a","b"].map(s=>"mzc:painting_decor_32"+s);
 const spot={x:8,y:65,z:8}, center={x:8.5,y:65,z:8.5};
 const wait=n=>new Promise(done=>system.runTimeout(()=>done(undefined),n));
 const check=(ok,why)=>{if(!ok)throw Error(why);};
@@ -37,11 +38,12 @@ async function run(phase){
         const slot=1;
         bag.setItem(slot,new ItemStack(tool));
         p.selectedSlotIndex=slot;
-        let wall=walls[0];
+        let wall=walls[0],projection;
         p.teleport(standing(wall),{facingLocation:center});
         await wait(5);
         const support=({dx,dz})=>dim.getBlock({x:spot.x+dx,y:spot.y,z:spot.z+dz});
         async function fixture(id,next=walls[0],extra={}){
+            projection=undefined;
             support(wall).setType("minecraft:air");
             wall=next;
             support(wall).setType("minecraft:oak_planks");
@@ -49,7 +51,7 @@ async function run(phase){
             block().setPermutation(BlockPermutation.resolve(id,{[facing]:wall.name,...extra}));
             await wait(6);
         }
-        async function click(sneak=false,held=tool,at=spot){
+        async function click(sneak=false,held=tool,at=spot,settle=10){
             if(bag.getItem(slot)?.typeId!==held)bag.setItem(slot,new ItemStack(held));
             p.isSneaking=sneak;
             await wait(1);
@@ -57,22 +59,43 @@ async function run(phase){
             await wait(2);
             p.stopUsingItem();
             p.isSneaking=false;
-            await wait(10);
+            await wait(settle);
             clicks++;
         }
+        // An unmodified old block can still be native at zero. After its first
+        // wall turn the same projection must survive zero and both wrap points.
         async function expect(step,id=paint){
-            for(let tries=0;tries<30;tries++){
+            for(let tries=0;tries<40;tries++){
                 const b=block(),states=b.permutation.getAllStates(),found=actors();
-                if(b.typeId===id && states[facing]===wall.name &&
-                   states[turn]===(step?4:0) && found.length===(step?1:0) &&
-                   (!step||found[0].getProperty(roll)===step))return;
+                if(b.typeId===id && states[facing]===wall.name && states[turn]===4 &&
+                   found.length===1 && found[0].getProperty(roll)===step){
+                    projection??=found[0].id;
+                    check(found[0].id===projection,"replaced wall art at step "+step+" "+desc());
+                    return;
+                }
                 await wait(2);
             }
             throw Error([phase,wall.name,id,"expected step",step,"click",clicks,desc()].join(" "));
         }
+        async function expectNative(id,tilt,sub=0){
+            for(let tries=0;tries<40;tries++){
+                const b=block(),states=b.permutation.getAllStates();
+                if(b.typeId===id && states[facing]===wall.name && states[turn]===sub &&
+                   states[nativeRoll]===tilt && actors().length===0)return;
+                await wait(2);
+            }
+            throw Error([phase,wall.name,id,"native tilt",tilt,"yaw",sub,"click",clicks,desc()].join(" "));
+        }
         if(first){
-            await fixture(paint);
+            // Use a real placement first. Direct setPermutation below simulates
+            // pre-existing terrain, which should stay native until clicked.
+            support(wall).setType("minecraft:oak_planks");
+            await click(false,paint,support(wall).location);
             await expect(0);
+            await click();await expect(1);
+            await click(true);await expect(0);
+            await fixture(paint);
+            await expectNative(paint);
             await click();await expect(1);
             await click(true);await expect(0);
             await click(true);await expect(15);
@@ -83,6 +106,32 @@ async function run(phase){
                 await fixture(paint,side);
                 await click();await expect(1);
                 await click(true);await expect(0);
+            }
+            // Pasted anchors can lack the owning pack's world property.
+            block().setType("minecraft:air");
+            await wait(10);
+            check(!actors().length,"old fixture left a projection");
+            await fixture(paint,walls[0],{[turn]:4});
+            await expect(0);
+            await fixture(shelves[0],walls[0],{[turn]:4});
+            await expectNative(shelves[0],0);
+            for(const [i,id] of shelves.entries()){
+                await fixture(id,walls[i]);
+                await expectNative(id,0);
+                let tilt=0,sub=0;
+                for(const sign of [1,-1]){
+                    for(let step=1;step<=16;step++){
+                        await click(sign<0,tool,spot,7);
+                        tilt=(tilt+sign+16)%16;
+                        await expectNative(id,tilt,sub);
+                        if(step===5){
+                            await click(sign<0,"mzc:rotator",spot,7);
+                            sub+=sign;
+                            await expectNative(id,tilt,sub);
+                        }
+                    }
+                }
+                log(id+" native 16 steps both ways, independent yaw OK");
             }
             // An alternate merged wall model should keep its lamp switch.
             const lamp="mzc:torch_0_wall";
@@ -112,7 +161,7 @@ async function run(phase){
             await click(false,tool,top.location);await expect(1,tall);
             check(top.permutation.getState(turn)===4,"upper part not rolled");
             await click(true);await expect(0,tall);
-            check(top.permutation.getState(turn)===0,"upper part not restored");
+            check(top.permutation.getState(turn)===4,"upper part lost its projection at zero");
             block().setType("minecraft:air");await wait(4);
             await fixture("mzc:item_frame_0");
             await click(false,"minecraft:apple");
@@ -121,6 +170,8 @@ async function run(phase){
             await click();await expect(1,"mzc:item_frame_0");await wait(12);
             check(holders()[0].getProperty("mzc:wall_roll")===1,"held picture orientation");
             await click(true);await expect(0,"mzc:item_frame_0");
+            await wait(6);
+            check(holders()[0].getProperty("mzc:wall_roll")===0,"held picture did not return to zero");
             await fixture("mzc:clock_0");
             await click();await expect(1,"mzc:clock_0");
             await click(true,"minecraft:clock");await wait(7);
@@ -131,9 +182,9 @@ async function run(phase){
             // A floor decoration must neither rotate nor start its animation.
             const floor="mzc:book_and_quill_3";
             await fixture(floor);
-            await click();await expect(0,floor);
+            await click();await expectNative(floor);
             check(block().permutation.getAllStates()["mzc:motion"]===0,"typewriter activated");
-            await click(true);await expect(0,floor);
+            await click(true);await expectNative(floor);
             log("wall directions, lamp state and floor exclusion OK");
             await fixture(paint);
             for(let i=1;i<=3;i++){await click();await expect(i);}
@@ -141,6 +192,8 @@ async function run(phase){
         }else{
             await expect(3);
             await click(true);await expect(2);
+            await click(true);await expect(1);
+            await click(true);await expect(0);
             bag.setItem(slot,undefined);
             await wait(5);
             p.breakBlock(spot,Direction.South);

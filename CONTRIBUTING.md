@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.9 装饰包和 1.0.3 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.10 装饰包和 1.0.4 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -48,13 +48,17 @@ python tools/project.py world
 
 ## 壁挂模型与旋转
 
-修改壁挂方块、模型或材质绑定后，在 `work/atrium` 执行 `python wallart.py`，一并提交生成的方块状态、模型、控制器和 `wall_data.js`。普通方块沿用原来的 `mzc:turn` 数值 0 至 3。数值 4 用于启用壁挂旋转显示，原朝向和墙面角度按维度及位置保存在世界里。回正时恢复方块原本的显示方式。
+修改壁挂方块、模型或材质绑定后，在 `work/atrium` 执行 `python wallart.py`，一并提交生成的方块状态、模型、控制器和 `wall_data.js`。三款调料架共用 60 个倾斜几何体，保留四种水平子朝向和 `mzc:wall_roll` 的 16 档墙面角度。0° 复用原几何体，所有角度共用方块的材质与光照。1.2.9 的旧投影随区块加载迁移，保留方向并清除旧显示实体。
 
-执行 `python wallart.py --check` 可检查生成文件是否同步。`python wallcheck.py` 检查贴图面、四种朝向和 16 档角度。服务端环境就绪后，`python walltest.py` 会在隔离世界模拟点击、重启读档及拆除清理。手工复测时，面对四个方向的墙分别检查正转和潜行反转，尝试在挂画、钟、展示框和壁灯上交替用两把杖。
+其他壁挂用 `mzc:turn` 的 0 至 3 表示原方块的水平子朝向，4 表示启用投影。手动放置和小馆试转页从一开始就用投影，转回 0° 时沿用同一个实体。水平子朝向、墙面角度均为零时无需保存位置记录。为控制同时加载的实体数，其他预设展台及旧存档里的原方块在第一次旋转时才切换显示。
+
+改动前可查阅 [Bedrock Wiki 多向旋转](https://wiki.bedrock.dev/blocks/n-way-rotation)、[微软方块材质说明](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_material_instances?view=minecraft-bedrock-stable)和 [Mojang 的 Creator Tools](https://github.com/Mojang/minecraft-creator-tools)。扩展原生模型时请核算所有方块状态组合，避免超过 65,536 的发布预算。
+
+执行 `python wallart.py --check` 可检查生成文件是否同步。`python wallcheck.py` 检查贴图面、四种朝向和 16 档角度。服务端环境就绪后，`python walltest.py` 会在隔离世界模拟点击、重启读档及拆除清理。`python wallupgrade.py` 用仓库中的 1.2.9 装饰包创建旧存档，再复制到独立世界升级，核对三款架子和普通挂画。手工复测时，面对四个方向的墙分别检查正转和潜行反转，尝试在挂画、钟、展示框和壁灯上交替用两把杖。
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.3 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.4 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -82,6 +86,7 @@ python guidebuild.py
 node --experimental-vm-modules control.mjs
 python wallart.py --check
 python walltest.py
+python wallupgrade.py
 python deliver.py
 python cast.py twilight
 python edition.py
@@ -89,7 +94,7 @@ python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.9 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.10 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
@@ -105,7 +110,7 @@ try {
 
 ## 全景导览与影片
 
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.3 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.4 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
 python viewmesh.py twilight

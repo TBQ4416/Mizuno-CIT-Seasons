@@ -31,7 +31,7 @@ def test():
             s.command('tickingarea add 0 0 0 15 100 15 walltest true')
             time.sleep(2)
             s.command('scriptevent seasons:walltest ' + phase)
-            line = s.until('SEASONS SUCCESS ', 75)
+            line = s.until('SEASONS SUCCESS ', 145)
             result = json.loads(line.split('SEASONS SUCCESS ', 1)[1])
             assert result['phase'] == phase and result['clicks'] > 0, result
             reports.append(result)

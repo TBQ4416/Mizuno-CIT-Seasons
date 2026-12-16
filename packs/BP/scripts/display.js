@@ -1,5 +1,5 @@
 import {world,system,ItemStack,BlockPermutation,BlockTypes,ItemTypes} from "@minecraft/server";
-import {wallPose} from "./wall.js";
+import {prepareWall,wallPose} from "./wall.js";
 
 // The real stack lives in one non-siphonable slot. The hand is render-only:
 // no item name, lore, book content or player input ever goes into a command.
@@ -186,10 +186,11 @@ function insertSign(b,p,source,creative){
     const id=source.typeId;
     if(!itemName(id))return false;
     const before=b.permutation,face=directions.indexOf(before.getState(wall));
-    if(before.getState(stage)===4){
+    const mounted=wallPose(b);
+    if(mounted.roll!==0){
         tell(p,"§e请先用壁挂旋转杖将招牌框转回 0°，再装入告示牌。");return false;
     }
-    if(before.getState(stage)!==0){
+    if(mounted.turn!==0){
         tell(p,"§e原版墙牌需要四正方向，请先将外框转正。");return false;
     }
     const backing=b[directions[face]]();
@@ -220,6 +221,7 @@ function detachSign(b,p,rec,creative){
     const next=BlockPermutation.resolve(data.base,{[wall]:directions[data.face],[stage]:0});
     const item=new ItemStack(data.item);
     b.setPermutation(next);
+    prepareWall(b);
     unbind(e,data);
     if(!creative)returnStack(item,p,b.dimension,b.center());
     sound(b,.82);

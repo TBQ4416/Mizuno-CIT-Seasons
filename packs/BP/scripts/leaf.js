@@ -1,4 +1,5 @@
 import {world,system,BlockPermutation,ItemStack} from "@minecraft/server";
+import {prepareWall,wallPose} from "./wall.js";
 const forms=["mzc:spruce_leaves_0","mzc:spruce_leaves_1","mzc:spruce_leaves_1a","mzc:birch_leaves_2","mzc:birch_leaves_2a","mzc:oak_leaves_2","mzc:oak_leaves_2a"], trim="mzc:leaf_trim",kind="mzc:form",spin="mzc:step";
 const dirs=["north","east","south","west"],A="minecraft:cardinal_direction",T="mzc:turn";
 const leaves=new Set("oak spruce birch jungle acacia dark_oak mangrove cherry azalea flowering_azalea pale_oak".split(" ").map(n=>"minecraft:"+n+"_leaves"));
@@ -42,7 +43,11 @@ function fill(b,p,held,creative){
  if(!creative&&!stack.isStackableWith(new ItemStack(held,1))){
   p.onScreenDisplay?.setActionBar("§e请使用普通树叶，带有自定义数据的物品已保留。");return false;
  }
- const step=o.getState(T),code=(dirs.indexOf(o.getState(A))*4+(step===3?-1:step)+16)%16;
+ const {turn:step,roll}=wallPose(b);
+ if(roll!==0){
+  p.onScreenDisplay?.setActionBar("§e请先用壁挂旋转杖转回 0°，再装入树叶。");return false;
+ }
+ const code=(dirs.indexOf(o.getState(A))*4+(step===3?-1:step)+16)%16;
  const e=dim.spawnEntity(trim,b.bottomCenter(),{initialRotation:0});
  try{
   e.setProperty(kind,j);e.setProperty(spin,code);
@@ -67,7 +72,7 @@ function unfill(b,e,p,creative){
    if(remainder)b.dimension.spawnItem(remainder,b.center());
   }catch(err){b.setPermutation(orig);throw err;}
  }
- cut(e,b,false);return true;
+ cut(e,b,false);prepareWall(b);return true;
 }
 world.afterEvents.entityLoad.subscribe(({entity:e})=>{if(e.typeId===trim)track(e);});
 world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:q,player:p})=>{

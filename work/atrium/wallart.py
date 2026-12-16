@@ -1,5 +1,6 @@
 """Compile in-plane wall views. Reuse block geometry, face UVs and live material paths.
 A fifth mzc:turn value avoids multiplying every existing yaw, clock and curtain state by 16.
+Only the three spice shelves use native roll permutations to preserve their block lighting.
 Run after editing wall models. --check compares the would-be resources without writing.
 """
 from common import *
@@ -8,6 +9,9 @@ from viewmesh import readgeo, mol
 
 TURN='mzc:turn'
 ACTIVE="q.block_state('mzc:turn') == 4"
+ROLL='mzc:wall_roll'
+ROLLED=f"q.block_state('{ROLL}') == "
+SHELVES=('painting_decor_32','painting_decor_32a','painting_decor_32b')
 GEO='minecraft:geometry'
 SEL='minecraft:selection_box'
 MULTI='minecraft:multi_block_part'
@@ -93,13 +97,34 @@ def split(k,b,values):
     assert len({m[1] for m in layers})==1,k
     return flipped, list(layers)[0][1],renders
 
+def compile_shelf(k,b,selection):
+    """Share the same 60 meshes across the three finishes. Materials stay on the block."""
+    source=readgeo(b['components'][GEO])
+    root,=source['bones']
+    assert root['name']=='root' and root['pivot']==[0,0,0] and 'rotation' not in root,k
+    assert source['bones']==readgeo('geometry.mzc.'+SHELVES[0])['bones'],k
+    catalog[k]['native']=True
+    b['description']['states'][ROLL]=list(range(16))
+    for turn,yaw in enumerate((0,22.5,45,-22.5)):
+        for roll in range(1,16):
+            stem=f'wall_shelf_t{turn}_r{roll}'
+            name='geometry.mzc.'+stem
+            if k==SHELVES[0]:
+                # Roll in the shelf's own plane, then apply the original horizontal turn.
+                bones=[dict(name='mzc_rotate',pivot=[0,0,0],rotation=[0,yaw,0]),
+                       dict(root,parent='mzc_rotate',pivot=[0,8,0],rotation=[0,0,-22.5*roll])]
+                geo=dict(description=dict(source['description'],identifier=name),bones=bones)
+                output(RP/'models/blocks/mzc'/(stem+'.geo.json'),{'format_version':'1.21.0',GEO:[geo]})
+            condition=ROLLED+f"{roll} && q.block_state('{TURN}') == {turn}"
+            b['permutations'].append(dict(condition=condition,components={GEO:name,SEL:selection}))
+
 def compile_block(k):
     path=BP/'blocks'/(k+'.json')
     doc=read(path)
     b=doc['minecraft:block']
     props=b['description']['states']
     assert props[TURN] in ([0,1,2,3],[0,1,2,3,4])
-    b['permutations']=[p for p in b['permutations'] if not p['condition'].startswith(ACTIVE)]
+    b['permutations']=[p for p in b['permutations'] if not p['condition'].startswith((ACTIVE,ROLLED))]
     multi=b['description']['traits'].get('minecraft:multi_block',{})
     step=multi.get('parts',1)*(-1 if multi.get('direction')=='down' else 1)
     state=next((key for key in ('mzc:lit','mzc:swing','mzc:lift','mzc:drape') if key in props),'')
@@ -127,11 +152,19 @@ def compile_block(k):
            SEL:{'origin':[-d,8-d,lo],'size':[d*2,d*2,min(8,hi)-lo]},'mzc:wall_view':{}}
     if 'minecraft:tick' not in b['components']:
         comps['minecraft:tick']={'interval_range':[40,60],'looping':True}
+    if k in SHELVES:
+        assert not (flipped or state or multi),k
+        compile_shelf(k,b,comps[SEL])
+    # Keep turn 4 for previously rotated shelves until the script migrates them.
     test=ACTIVE+(" && q.block_state('mzc:piece') == 0" if 'mzc:piece' in props else '')
     b['permutations'].append(dict(condition=test,components=comps))
     output(path,doc)
 
 def generate():
+    models.clear()
+    slots.clear()
+    catalog.clear()
+    files.clear()
     for k,r in sorted(CAT.items()):
         if r['放置方式']!='壁挂':continue
         occupy=r['占位']

@@ -1,10 +1,14 @@
-"""Verify the shipped wall controllers against the original block faces. No BDS needed."""
+"""Verify wall controllers and native shelf rotations against the original block faces."""
 from collections import Counter, defaultdict
+from itertools import product
 import json, math, re
 from common import BP, RP, CAT, bp, read, js
-from viewmesh import mol, readgeo
+from viewdata import rotate
+from viewmesh import mol, readgeo, turn as turn_points
 
 TURN, DIR, PART = 'mzc:turn', 'minecraft:cardinal_direction', 'minecraft:multi_block_part'
+ROLL = 'mzc:wall_roll'
+SHELVES = {'painting_decor_32','painting_decor_32a','painting_decor_32b'}
 GEO = 'minecraft:geometry'
 atlas = read(RP/'textures/terrain_texture.json')['texture_data']
 actor = read(BP/'entities/wall_art.json')['minecraft:entity']['description']
@@ -82,6 +86,61 @@ def components(b, states):
     return out
 
 
+def check_shelf(k,b):
+    """Resolve every pose, including turn-only models, without using the generator."""
+    assert b['description']['states'][ROLL] == list(range(16)), k
+    still = dict(b,permutations=[p for p in b['permutations'] if ROLL not in p['condition']])
+    assert len(b['permutations']) - len(still['permutations']) == 60, k
+    source = readgeo(b['components'][GEO])
+    cubes = source['bones'][0]['cubes']
+    corners = []
+    for cube in cubes:
+        assert not cube.get('rotation') and not cube.get('inflate'), k
+        x,y,z = cube['origin']
+        w,h,d = cube['size']
+        corners.extend(product((-x-w,-x),(y,y+h),(z,z+d)))
+    count = 0
+    for direction,wall in enumerate(('north','east','south','west')):
+        for t,yaw in enumerate((0,22.5,45,-22.5)):
+            state = {DIR:wall,TURN:t}
+            base = components(still,state)
+            facing = base.get('minecraft:transformation',{}).get('rotation',[0,0,0])
+            assert facing[0]==facing[2]==0 and (facing[1]+90*direction)%360==0, (k,wall)
+            assert 'mzc:wall_view' not in base and base['minecraft:collision_box'] is False, k
+            assert base['minecraft:material_instances'] == b['components']['minecraft:material_instances'], k
+            for roll in range(16):
+                pose = k,wall,t,roll
+                current = components(b,{**state,ROLL:roll})
+                expected = base.copy()
+                if roll:
+                    expected[GEO] = f'geometry.mzc.wall_shelf_t{t}_r{roll}'
+                    expected['minecraft:selection_box'] = {'origin':[-8,0,-8],'size':[16,16,10]}
+                else:
+                    assert base[GEO] == 'geometry.mzc.'+k+(f'_r{t}' if t else ''), pose
+                assert current == expected, pose
+                geo = readgeo(current[GEO])
+                assert geo['description']['texture_width']==geo['description']['texture_height']==16, pose
+                *parents,root = geo['bones']
+                # Exact cube equality includes UVs, face orientation and every material slot.
+                assert root['name']=='root' and root['cubes']==cubes, pose
+                assert root['pivot']==[0,8 if roll else 0,0], pose
+                assert root.get('rotation',[0,0,0])==[0,0,-22.5*roll], pose
+                assert len(parents)==int(bool(t or roll)), pose
+                points = turn_points(corners,root)
+                if parents:
+                    parent, = parents
+                    assert root['parent']==parent['name'] and not parent.get('cubes'), pose
+                    assert parent['pivot']==[0,0,0] and parent['rotation']==[0,yaw,0], pose
+                    points = turn_points(points,parent)
+                # The offline renderer applies the block transformation last.
+                points = rotate(points,facing,(0,8,0))
+                for lo,hi,origin in zip(points.min(axis=0),points.max(axis=0),(-8,0,-8)):
+                    assert -30<=lo<hi<=30 and hi-lo<=30, pose
+                    assert min(hi,origin+16)-max(lo,origin)>=1, pose
+                count += 1
+    return count
+
+
 def verify():
     # Both tools must be independently obtainable, including in existing worlds.
     icons = read(RP/'textures/item_texture.json')['texture_data']
@@ -101,6 +160,7 @@ def verify():
             key = fields['minecraft:display_name']['value']+'='
             assert (RP/'texts'/(lang+'.lang')).read_text('utf8').count(key)==1
     passes = routes()
+    assert {k for k,v in views.items() if v.get('native')} == SHELVES
     assert set(views) == {k for k,r in CAT.items() if r['放置方式']=='壁挂' and
                           not ('向右' in r['占位'] or '两侧' in r['占位'])}
     anim = read(RP/'animations/wall_art.animation.json')['animations'][client['animations']['orient']]['bones']
@@ -108,7 +168,7 @@ def verify():
     yaw = anim['hang']['rotation'][1]
     assert yaw == "180.0 - q.body_y_rotation + 180.0 * q.property('mzc:reverse') + 22.5 * q.property('mzc:pose')"
     steps = re.fullmatch(r"\(q.property\('mzc:reverse'\) == 1 \? ([-.\d]+) : ([-.\d]+)\) \* q.property\('mzc:roll'\)",anim['paper']['rotation'][2])
-    total = checks = face_count = 0
+    total = checks = face_count = native_checks = 0
     for path in (BP/'blocks').glob('*.json'):
         k = path.stem
         b = bp(k)
@@ -120,6 +180,9 @@ def verify():
         total += math.prod(len(v) for v in props.values()) * count * math.prod(
             {'minecraft:cardinal_direction':4,'minecraft:block_face':6,'minecraft:cardinal_connections':16,
              PART:1}[s] for t in traits.values() for s in t['enabled_states'])
+        assert (ROLL in props) == (k in SHELVES), k
+        if k in SHELVES:
+            native_checks += check_shelf(k,b)
         if k not in views:
             assert 4 not in props.get(TURN,[]), k
             continue
@@ -162,10 +225,12 @@ def verify():
                     angle = math.atan2(right,math.cos(z))
                     assert abs(math.remainder(angle-step*math.pi/8,math.tau)) < 1e-7,(k,wall,step)
                     checks += 1
+    assert native_checks == len(SHELVES)*4*4*16, native_checks
     assert total < 65536, total
     stats = dict(walls=len(views),tall=sum('height' in v for v in views.values()),
                  reversed=sum('reverse' in v for v in views.values()),views=len(passes),
-                 controllers=len(controllers),models=len(models),faces=face_count,poses=checks,permutations=total)
+                 controllers=len(controllers),models=len(models),faces=face_count,poses=checks,
+                 nativePoses=native_checks,permutations=total)
     print(js(stats))
     return stats
 

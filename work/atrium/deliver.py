@@ -41,10 +41,14 @@ def wall_addon():
      b=doc['minecraft:block']
      assert b['description']['states']['mzc:turn'].pop()==4
      assert 'mzc:wall_view' in b['permutations'].pop()['components']
+     if name in ['blocks/painting_decor_32'+suffix+'.json' for suffix in ('','a','b')]:
+      assert b['description']['states'].pop('mzc:wall_roll')==list(range(16))
+      for _ in range(60):
+       assert 'mzc:wall_roll' in b['permutations'].pop()['condition']
      assert doc==json.loads(prev.read(name)),name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.9.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.10.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -55,7 +59,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,9]:return wall_addon()
+ if version==[1,2,10]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

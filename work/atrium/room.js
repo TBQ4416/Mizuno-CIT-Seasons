@@ -1,6 +1,6 @@
 import {world,system,ItemStack} from "@minecraft/server";
 import {ActionFormData,ModalFormData} from "@minecraft/server-ui";
-import {CAT,G,SPECIAL,TAKE,HINTS,WALL,VERSION} from "./catalog.js";
+import {CAT,G,SPECIAL,TAKE,HINTS,WALL,NATIVE_WALL,VERSION} from "./catalog.js";
 
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","je_cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
@@ -54,7 +54,7 @@ function fill(x0,y0,z0,x1,y1,z1,name){
   cmd("fill "+x+" "+y+" "+id,true);
 }
 function one(x,y,z,name){fill(x,y,z,x,y,z,name);}
-function display(key,x,y,z){
+function display(key,x,y,z,wallTest=false){
   const meta=CAT[key];
   if(!meta){issue("Unknown model "+key);return;}
   if(meta.shutters){
@@ -71,7 +71,10 @@ function display(key,x,y,z){
     }
     return;
   }
-  const state=meta.facing?' ["minecraft:cardinal_direction"="'+meta.face+'"]':"";
+  const states=meta.facing?['"minecraft:cardinal_direction"="'+meta.face+'"']:[];
+  // Use the same renderer before and after the first tilt, only in the wall trial.
+  if(wallTest&&!NATIVE_WALL.includes(key))states.push('"mzc:turn"=4');
+  const state=states.length?" ["+states.join(",")+"]":"";
   const ok=cmd("setblock "+pos(x,y,z)+" "+ID+key+state);
   if(!ok && dim().getBlock(point(x,y,z))?.typeId!==ID+key)issue("Missing "+key);
 }
@@ -270,7 +273,7 @@ function writeShelves(keys,id){
     const m=CAT[keys[i]];
     const a=cell(m,i);
     if(m.direction==="north"&&m.count>1)one(a[0],0,a[2],"spruce_planks");
-    display(keys[i],...a);
+    display(keys[i],...a,id==="wall");
     if(id==="links"||id==="life"||id==="clay")for(const b of neighbours(keys[i],...a))display(...b);
   }
 }
@@ -325,6 +328,11 @@ function view(player,cafeView,wallView=false){
   const focus=cafeView?point(.5,1.55,-1.6):point(.5,wallView?2:1.85,-9.5);
   player.teleport(here,{dimension:dim(),facingLocation:focus});
 }
+function wallHint(player){
+  player.sendMessage("§b壁挂旋转杖 §f每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。");
+  if(page?.id==="wall"&&page.index===0)
+    player.sendMessage("§6壁挂试转 §f· 第三排左起是深色、原木、浅色三款调料架。转动其中一款，看看光影变化。重选「壁挂试转」可重置展台。");
+}
 function showPage(player,ref,move=true){
   if(!location||busy)return;
   if(player&&(player.dimension.id!=="minecraft:overworld"||Math.abs(player.location.x-location.x)>32||Math.abs(player.location.z-location.z)>32)){
@@ -345,7 +353,7 @@ function showPage(player,ref,move=true){
   if(move)view(player,false,ref.id==="wall");
   if(player&&ref.id==="wall"&&index===0){
     loadTools(player);
-    player.sendMessage("§6壁挂试转 §f· 壁挂旋转杖每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。选目录里的「壁挂试转」可重置展台。");
+    wallHint(player);
   }
   if(player&&ref.id==="toys"){
     giveToyTools(player);
@@ -535,7 +543,7 @@ function welcome(player){
   if(!player.hasTag("mzc_gallery_user"))player.addTag("mzc_gallery_user");
   loadTools(player);
   player.sendMessage("§6暖木陈列馆 · "+VERSION+" §f指南针打开目录或返回茶室，潜行用指南针取样。羽毛下一页，纸上一页。");
-  player.sendMessage("§b壁挂旋转杖 §f每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。");
+  wallHint(player);
   player.sendMessage("§e换页会重置展台和框中物品。§f想保留作品，请在展台外搭建。");
 }
 function sampleID(id){

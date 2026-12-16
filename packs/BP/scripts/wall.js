@@ -5,6 +5,7 @@ import {views} from "./wall_data.js";
 // projection. The real blocks still own interaction, lighting, loot and ticking.
 const art="mzc:wall_art", turn="mzc:turn", facing="minecraft:cardinal_direction";
 const part="minecraft:multi_block_part", dirs=["north","east","south","west"];
+const rollState="mzc:wall_roll";
 const active=new Map(), pending=new Map();
 const tag=(d,p)=>"mzc:wall:"+d.id+":"+p.x+","+p.y+","+p.z;
 const local=b=>views[b.typeId.slice(4)];
@@ -30,13 +31,13 @@ function readPose(b,key){
     const s=world.getDynamicProperty(key);
     if(typeof s!=="string")return;
     const [id,t,r]=s.split("/");
-    if(id!==b.typeId||!(+t>=0&&+t<=3&&+r>0&&+r<16))return;
+    if(id!==b.typeId||!Number.isInteger(+t)||!Number.isInteger(+r)||!(+t>=0&&+t<=3&&+r>=0&&+r<16))return;
     return {turn:+t,roll:+r};
 }
 export function wallPose(b){
     const info=local(b),t=b.permutation.getState(turn);
     if(t===4&&info)return readPose(b,tag(b.dimension,anchor(b,info)))||{turn:0,roll:0};
-    return {turn:t||0,roll:0};
+    return {turn:t||0,roll:info?.native?b.permutation.getState(rollState)||0:0};
 }
 function find(dim,pos,key){
     const rec=active.get(key);
@@ -89,6 +90,14 @@ function change(group,direction,stage){
         throw err;
     }
 }
+// The three spice shelves have native combined poses. They never need a
+// display entity, even after a yaw change or when opening a 1.2.9 save.
+function setShelf(b,dir,t,r,key){
+    const before=b.permutation;
+    const next=before.withState(facing,dir).withState(turn,t).withState(rollState,r);
+    b.setPermutation(next);
+    if(before.getState(turn)===4)remove(b.dimension,b.location,key);
+}
 export function rotateWall(b,sign,horizontal=false){
     const info=local(b),p=b.permutation,dim=b.dimension;
     if(!info||p.getState("mzc:piece")>0){
@@ -108,15 +117,19 @@ export function rotateWall(b,sign,horizontal=false){
     }else r=(r+16+sign)%16;
     const previous=world.getDynamicProperty(key);
     try{
-        if(r){
+        if(info.native){
+            setShelf(b,dirs[dir],t,r,key);
+        }else{
+            // Keep the same material, origin and actor across both zero crossings.
+            // An unrotated view needs no per-position record in the world.
             show(b,info,pos,key,{turn:t,roll:r},dir);
-            world.setDynamicProperty(key,[b.typeId,t,r].join("/"));
+            const value=t||r?[b.typeId,t,r].join("/"):undefined;
+            if(value!==previous)world.setDynamicProperty(key,value);
+            change(group,dirs[dir],4);
         }
-        change(group,dirs[dir],r?4:t);
-        if(!r)remove(dim,pos,key);
     }catch(err){
         world.setDynamicProperty(key,previous);
-        if(old.roll)queue(dim,pos);else remove(dim,pos,key);
+        if(p.getState(turn)===4)queue(dim,pos);else remove(dim,pos,key);
         return {error:"未能转动，请靠近后重试。"};
     }
     return {angle:22.5*(horizontal?(dir*4+(t===3?-1:t)+16)%16:r),step:1};
@@ -129,13 +142,11 @@ function sync(dim,pos,key){
     if(!info||b.permutation.getState(turn)!==4||b.permutation.getState(part)>0){
         remove(dim,pos,key);return;
     }
-    const pose=readPose(b,key);
-    if(!pose){
-        // A pasted structure may lack the per-world angle. Fall back to
-        // visible native geometry instead of leaving an invisible block.
-        const group=cells(dim,pos,info,b);
-        if(group)change(group,b.permutation.getState(facing),0);
-        remove(dim,pos,key);return;
+    // An empty projection (fresh gallery page or a pasted structure) starts upright.
+    const pose=readPose(b,key)||{turn:0,roll:0};
+    if(info.native){
+        setShelf(b,b.permutation.getState(facing),pose.turn,pose.roll,key);
+        return;
     }
     show(b,info,pos,key,pose,dirs.indexOf(b.permutation.getState(facing)));
 }
@@ -160,14 +171,36 @@ function changed({block}){
 }
 system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
     blockComponentRegistry.registerCustomComponent("mzc:wall_view",{
-        onBlockStateChange:changed,onTick:changed,
+        onPlace:changed,onBlockStateChange:changed,onTick:changed,
         onBreak({block,brokenBlockPermutation:p}){
             const info=views[p.type.id.slice(4)],pos=block.location;
             if(info?.height)pos.y-=Math.sign(info.height)*p.getState(part);
+            // A shelf can be cleared and refilled with the same style within one tick.
+            // Discard the previous orientation before that slot is reused.
+            if(block.typeId!==p.type.id){
+                const key=tag(block.dimension,pos);
+                if(world.getDynamicProperty(key)!==undefined)world.setDynamicProperty(key,undefined);
+            }
             queue(block.dimension,pos);
         }
     });
 });
+// Initialize only actual player placements, not thousands of untouched
+// decorations in generated worlds. Let mount.js complete any second part first.
+export function prepareWall(b){
+    const id=b.typeId,dim=b.dimension,loc=b.location;
+    const info=id.startsWith("mzc:")&&local(b);
+    if(!info||info.native)return;
+    system.run(()=>{
+        try{
+            const placed=dim.getBlock(loc);
+            if(placed?.typeId!==id||placed.permutation.getState(turn)===4||
+                placed.permutation.getState("mzc:piece")>0||placed.isWaterlogged)return;
+            rotateWall(placed,0);
+        }catch{} // Unloaded/removed: the original visible block is left in place.
+    });
+}
+world.afterEvents.playerPlaceBlock.subscribe(({block})=>prepareWall(block));
 world.afterEvents.entityLoad.subscribe(({entity:e})=>{
     if(!e.isValid||e.typeId!==art)return;
     const p=e.location;

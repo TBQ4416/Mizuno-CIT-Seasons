@@ -16,7 +16,7 @@ RP = "resource_packs/mzc/"
 FIRST = [
     "item_frame_0", "torch_0_wall", "painting_2c", "clock_0b", "painting_0a",
     "white_banner_1", "oak_sign_1", "oak_sapling_1_wall", "item_frame_1a", "acacia_sign_coffee",
-    "oak_trapdoor_0", "apple_0_wall", "painting_0c", "torch_3a_wall", "orange_carpet_0a",
+    "painting_decor_32", "painting_decor_32a", "painting_decor_32b", "torch_3a_wall", "orange_carpet_0a",
 ]
 
 
@@ -41,6 +41,8 @@ def catalog(old, bp, version):
                 and (v["count"] == 1 or v["direction"] in ("up", "down"))}
     require(eligible == set(views) and len(set(FIRST)) == 15 and set(FIRST) <= eligible, "Wall list")
     data["WALL"] = FIRST + [k for k in cat if k in eligible and k not in FIRST]
+    data["NATIVE_WALL"] = [k for k in data["WALL"] if views[k].get("native")]
+    require(data["NATIVE_WALL"] == FIRST[10:13], "Expected the three native spice shelves in row three")
     data["VERSION"] = version
     print(f'{len(cat)} exhibits, {len(views)} wall decorations, {len(data["TAKE"])} merged placements')
     return b"".join(b"export const " + k.encode() + b"=" + encode(v) + b";\n" for k, v in data.items())
