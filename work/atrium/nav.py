@@ -51,7 +51,7 @@ def line(eye,t,own):
  return sum(t[1]for t in seen)
 def approaches(a,can):
  i,x,y,z,q,r,cells=a
- if x>200 or y>=9:return []
+ if x>200 or y>=9 or r=='暮潮听音室':return []
  k=dk(i);face=C.get(k,{}).get('mount','floor')
  l,m=normal(q)
  own={tuple(c[:3])for c in cells}

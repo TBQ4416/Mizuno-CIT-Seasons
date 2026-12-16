@@ -39,7 +39,7 @@ def packdata():
  return batches,script
 def cast(key):
  batches,script=packdata()
- w=startworld(key,(D/'construct.js').read_text('utf-8-sig'),{'scripts/data.js':script},True)
+ w=startworld(key,(D/'construct.js').read_text('utf-8-sig'),{'scripts/data.js':script,'blocks/keyboard.json':(D/'guide/blocks/keyboard.json').read_bytes()},True,music=True)
  # Build CTM in its final state; avoid propagating partial neighbourhoods before
  # the next batch exists. This swaps only the hard link in this fresh build world.
  if (WORK/'finish.json').is_file() and any('mzc:ctm_a' in t for n,t in pal):

@@ -6,11 +6,11 @@ from surfacecheck import materials
 from guidebuild import GUIDE,SCORE
 from musicbook import info
 import soundfile as sf
-FILE=OUT/'Mizuno_Seasons_1.0.1.mcworld'
+FILE=OUT/'Mizuno_Seasons_1.0.2.mcworld'
 TMP=WORK/'candidate.mcworld'
 def create():
  restore()
- w=clone('edition',last('timber'),False)
+ w=clone('edition',last('twilight'),False)
  shutil.copy2(WORK/'world_icon.jpeg',w/'world_icon.jpeg')
  # 000*.log contains actual LevelDB mutations. Only omit the debug files named LOG and LOCK.
  files=[(p,name) for p,name in archiveTree(w) if name not in ('db/LOCK','db/LOG','db/LOG.old')]
@@ -60,15 +60,19 @@ def certify(file):
   for root,pre in [(SCORE,'resource_packs/score/'),(GUIDE,'behavior_packs/guide/')]:
    for f,k in archiveTree(root):assert z.read(pre+k)==f.read_bytes(),k
   defs=doc('resource_packs/score/sounds/sound_definitions.json')['sound_definitions']
+  for j in range(6):
+   key=defs['seasons.piano.'+str(j)]['sounds'][0]['name']
+   signal,rate=sf.read(io.BytesIO(z.read('resource_packs/score/'+key+'.ogg')),dtype='float32')
+   assert 44100==rate and len(signal)>rate and np.isfinite(signal).all() and .1<np.max(abs(signal))<1
   summary['music']=[]
-  for slug,name,desc in info():
+  for slug,name,desc in [*info(),('coda','The End of the World','暮潮听音室')]:
    sound=defs['seasons.music.'+slug];s=sound['sounds'][0]
    assert s['stream'] and sound['category']=='music'
    raw=z.read('resource_packs/score/'+s['name']+'.ogg')
    a,r=sf.read(io.BytesIO(raw),dtype='float32')
    assert r==44100 and a.shape[1]==2 and np.isfinite(a).all() and np.max(abs(a))<.95 and np.sqrt(np.mean(a**2))>.085
    summary['music'].append(dict(name=name,seconds=round(len(a)/r,3),sha256=sha(raw)))
-  assert len(set(v['sha256'] for v in summary['music']))==10
+  assert len(set(v['sha256'] for v in summary['music']))==11
   summary['seconds']=round(sum(i['seconds'] for i in summary['music']),3)
  save(WORK/'certificate.json',summary)
  print('exact assets',summary['mizuno'],summary['rp'],summary['bp'],summary['seconds'],'seconds',summary['archive'],flush=True)
@@ -91,6 +95,11 @@ def pristine(w):
   for x in [-57,-53,-49,-45,-41]:
    for z in [11,15,19]:
     assert get(db,x,70,z)[0].startswith('mzc:glass_')
+  assert get(db,-87,64,53)[0]=='minecraft:jukebox'
+  for x in range(132,138):assert get(db,x,65,-137)[0]=='seasons:keyboard'
+  for x,y,z in [(136,64,-129),(-85,64,53)]:
+   assert get(db,x,y-1,z)[0]!='minecraft:air'
+   for j in (0,1):assert get(db,x,y+j,z)[0]=='minecraft:air'
  r=assess(w)
  for item in ['issues','states','no_chunk','signs','missing_ids']:assert not r[item],item
  materials()

@@ -9,12 +9,19 @@ export const put=(p,key,value)=>p.setDynamicProperty("seasons:"+key,value);
 export function tip(p,text){try{p.onScreenDisplay.setActionBar(text);}catch{}}
 export function tell(p,text){try{p.sendMessage("§6四季馆 §r· "+text);}catch{}}
 export const place=([x,y,z])=>({x,y,z});
-export function district(x,z){
+// A listening room outside the nine-stamp route and the public playlist.
+export const CODA=10;
+export const CODA_TRACK=["coda","The End of the World","交响器乐版"];
+/** @type {[string,number[],number[]]} */
+export const LISTEN=["暮潮听音室",[136.5,64,-128.5],[136.5,67,-142.5]];
+export const RECORD=["羊毛合奏厅",[-84.5,64,53.5],[-86.5,65.4,53.5]];
+export function district(x,z,y=64){
+ if(x>=117&&x<156&&z>=-155&&z< -116&&y>=61&&y<83)return CODA;
  if(x>=288&&x<480&&z>=-96&&z<106)return 9;
  if(Math.abs(x-.5)>105||Math.abs(z-.5)>105)return 0;
  return [[1,2,3],[8,0,4],[7,6,5]][z<-31.5?0:z>=32.5?2:1][x<-31.5?0:x>=32.5?2:1];
 }
-export function here(p){return district(p.location.x,p.location.z);}
+export function here(p){const {x,y,z}=p.location;return district(x,z,y);}
 export const volume=p=>Number(prop(p,"volume",55));
 export const fixed=p=>Number(prop(p,"fixed",-1));
 export const marks=p=>Number(prop(p,"stamp",0));
@@ -54,26 +61,37 @@ function runtime(p){
  if(!state.has(p.id))state.set(p.id,{hall:-1,tryHall:-1,ticks:0,song:"",from:-1,last:0});
  return state.get(p.id);
 }
+function selection(p,n){
+ return n===CODA?CODA_TRACK:TRACKS[fixed(p)<0?n:fixed(p)];
+}
 export function soundtrack(p,n=here(p),immediate=false){
- const data=runtime(p), vol=volume(p), index=fixed(p)<0?n:fixed(p);
- const key=(vol>0?index+":"+vol:"silent");
+ const data=runtime(p), vol=volume(p), track=selection(p,n)[0];
+ const silent=vol<=0||n===CODA&&prop(p,"codaStopped",false);
+ const key=silent?"silent":track+":"+vol;
  if(data.song===key&&!immediate)return;
  try{
-  if(vol<=0)p.stopMusic();
-  else p.playMusic("seasons.music."+TRACKS[index][0],{loop:true,volume:vol/100,fade:1.35});
+  if(silent||immediate&&n===CODA)p.stopMusic();
+  if(!silent)p.playMusic("seasons.music."+track,{loop:true,volume:vol/100,fade:1.35});
   data.song=key;
  }catch(error){
   if(data.warned)return;
   data.warned=true;console.warn("[Seasons] "+error);tell(p,"§7音乐未启动，可从导览里的音乐页重新播放。");
  }
 }
+export function reprise(p){
+ if(here(p)!==CODA)return;
+ put(p,"codaStopped",false);
+ soundtrack(p,CODA,true);
+ tip(p,volume(p)?"§e《"+CODA_TRACK[1]+"》  §f从头播放":"§7当前已静音，可用指南针打开音乐设置。");
+}
 export function title(p,n){
- const art=HALLS[n],song=TRACKS[fixed(p)<0?n:fixed(p)][1];
+ const art=n===CODA?[LISTEN[0],"§b",CODA_TRACK[2]]:HALLS[n],song=selection(p,n)[1];
  if(!prop(p,"headings",true))return;
  try{p.onScreenDisplay.setTitle(art[1]+art[0],{subtitle:volume(p)>0?"§f《"+song+"》":"§f"+art[2],fadeInDuration:8,stayDuration:28,fadeOutDuration:13});}catch{}
 }
 export function enter(p,n,announce=true){
  const a=runtime(p);
+ if(n!==CODA&&prop(p,"codaStopped",false))put(p,"codaStopped",false);
  a.hall=n;a.tryHall=n;a.ticks=0;
  if(n<9&&!(marks(p)&(1<<n))){
   put(p,"stamp",marks(p)|(1<<n));
@@ -91,13 +109,14 @@ export function wander(p){
  const n=here(p);
  if(a.hall<0){enter(p,n,false);return;}
  if(n===a.hall){a.tryHall=n;a.ticks=0;return;}
+ if(n===CODA||a.hall===CODA){enter(p,n);return;}
  if(n!==a.tryHall){a.tryHall=n;a.ticks=1;return;}
  if(++a.ticks>=4)enter(p,n);
 }
 export function leaving(id){state.delete(id);}
-export function memory(p){
+export function memory(p,key="origin"){
  try{
-  const v=JSON.parse(prop(p,"origin","null"));
+  const v=JSON.parse(prop(p,key,"null"));
   if(Array.isArray(v)&&v.length===5&&v.every(Number.isFinite)&&Math.abs(v[0])<170&&Math.abs(v[2])<170&&v[1]>=-63&&v[1]<320)return v;
  }catch{}
  return undefined;
@@ -122,7 +141,7 @@ async function prepare(d,x,y,z){
 function clearAt(d,x,y,z){
  return [0,1].every(t=>d.getBlock({x:Math.floor(x),y:Math.floor(y)+t,z:Math.floor(z)})?.isAir);
 }
-export async function go(p,dest,announce=true,rotation=null){
+export async function go(p,dest,announce=true,rotation=null,spaceKey="space"){
  if(!p.isValid||!depart(p))return false;
  const a=runtime(p);
  if(a.moving)return false;
@@ -133,7 +152,7 @@ export async function go(p,dest,announce=true,rotation=null){
   let [x,y,z]=arrive;
   await prepare(d,x,y,z);
   if(!p.isValid)return false;
-  const now=occupancy(d,x,y,z),then=rotation?prop(p,"space",""):"";
+  const now=occupancy(d,x,y,z),then=rotation?prop(p,spaceKey,""):"";
   if(!clearAt(d,x,y,z)&&!(rotation&&now===then)){
    let nearby=null;
    for(let r=1;r<=4&&!nearby;r++)for(const [i,j]of [[1,0],[0,-1],[-1,0],[0,1],[1,-1],[-1,1],[1,1],[-1,-1]]){
@@ -150,7 +169,7 @@ export async function go(p,dest,announce=true,rotation=null){
    const dx=look[0]-arrive[0], dz=look[2]-arrive[2], dy=look[1]-arrive[1]-1.62;
    opt.rotation={x:-Math.atan2(dy,Math.hypot(dx,dz))*180/Math.PI,y:Math.atan2(-dx,dz)*180/Math.PI};
   }
-  const n=district(arrive[0],arrive[2]),change=n!==a.hall;
+  const n=district(arrive[0],arrive[2],arrive[1]),change=n!==a.hall;
   p.teleport(place(arrive),opt);
   enter(p,n,announce&&change);
   tip(p,"§f"+name+"  §7·  "+(n===9?"潜行用指南针点方块可返回":"手持指南针点方块打开导览"));
@@ -164,22 +183,36 @@ function occupancy(d,x,y,z){
   return [d.getBlock(u)?.typeId,d.getBlock({...u,y:u.y+1})?.typeId].join("|");
  }catch{return "";}
 }
-export async function studio(p){
+// The studio and the listening room each get their own return point.
+async function excursion(p,dest,key,spaceKey){
  const {x,y,z}=p.location,rot=p.getRotation();
  const saveOrigin=p.dimension.id===TOWN&&Math.abs(x)<170&&Math.abs(z)<170&&y>=-63&&y<320;
  const space=saveOrigin?occupancy(p.dimension,x,y,z):"";
- if(!await go(p,HALLS[9][4]))return;
- if(saveOrigin){put(p,"origin",JSON.stringify([x,y,z,rot.x,rot.y]));put(p,"space",space);}
+ if(!await go(p,dest))return false;
+ if(saveOrigin){put(p,key,JSON.stringify([x,y,z,rot.x,rot.y]));put(p,spaceKey,space);}
+ return true;
+}
+export function listen(p){
+ return excursion(p,LISTEN,"codaOrigin","codaSpace");
+}
+export async function studio(p){
+ if(!await excursion(p,HALLS[9][4],"origin","space"))return;
  if(!prop(p,"built",false)){
   tell(p,"§a北侧是 128 × 128 的自由建造草坪。§r 身后的木亭有补给箱、试装墙、吊梁和返回牌。建造内容随世界保存。");
   put(p,"built",true);
  }
 }
-export function back(p){
- const v=memory(p);
- if(!v)return go(p,HALLS[0][4]);
+function restore(p,key,spaceKey,fallback){
+ const v=memory(p,key);
+ if(!v)return go(p,fallback);
  const [x,y,z,ax,ay]=v;
- return go(p,["返回参观处",[x,y,z],null],true,{x:ax,y:ay});
+ return go(p,["返回参观处",[x,y,z],null],true,{x:ax,y:ay},spaceKey);
+}
+export function back(p){
+ return restore(p,"origin","space",HALLS[0][4]);
+}
+export function exitCoda(p){
+ return restore(p,"codaOrigin","codaSpace",RECORD);
 }
 export function badge(p){
  if(count(p)!==9||prop(p,"badge",false))return;
@@ -192,6 +225,7 @@ export function badge(p){
 }
 const guards=new Map();
 export function protectedCell({x,y,z}){
+ if(district(x,z,y)===CODA)return true;
  if((y>=81&&y<=88)&&dialCell({x,y,z}))return true;
  if(x>=380&&x<=388&&z>=77&&z<=78&&y>=63&&y<=67)return true;
  if(x===384&&z===67&&y===63)return true;

@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[展馆 1.0.1](outputs/水野四季馆/Mizuno_Seasons_1.0.1.mcworld) · [装饰 1.2.8](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[展馆 1.0.2](outputs/水野四季馆/Mizuno_Seasons_1.0.2.mcworld) · [装饰 1.2.8](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -12,11 +12,30 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Mizuno_Seasons_1.0.1.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.1.mcworld) | 导入完整展馆 |
+| [Mizuno_Seasons_1.0.2.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.2.mcworld) | 导入完整展馆 |
 | [Mizuno_CIT_1.2.8.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.1 地图与配套导览、1.2.8 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.2 地图与配套导览、1.2.8 装饰包和原参观短片 |
+
+## 散场之后，还有一首
+
+1.0.2 的初雪玩具街藏着一间小小的听音室。不需要集齐印章。旧世界不会自动增加建筑，请导入新版地图，原存档可以保留。
+
+<details>
+<summary>查看入口、曲目和演奏方法</summary>
+
+在羊毛合奏厅里找蓝白三角旗下的唱片机（`-87 64 53`）。点击唱片机或提示牌，进入暮潮听音室。面对舞台，左边的牌子送你回到出发点，右边的牌子让乐曲从头开始。离开房间会恢复原来的选曲设置。
+
+![暮潮听音室的月色与钢琴](outputs/水野四季馆/Seasons_coda.jpg)
+
+房间里循环播放[《The End of the World》交响器乐版](work/atrium/score/sounds/music/seasons/coda.ogg)，约 3 分 19 秒。双簧管和单簧管先唱出主题，随后交给小提琴、长笛和大提琴。坐上琴凳，空手点黑白键可以弹奏六个八度。用指南针的音乐设置暂时停播配乐，琴键仍会发声。音量调到 0 则两者一起静音。
+
+在 1.0.2 离线导览中选择「初雪玩具街 → 羊毛合奏厅」，点击取景图左上角的「散场之后，还有一首」可边听边环顾房间。
+
+[原曲](https://www.bellandcomusic.com/the-end-of-the-world-chords.html)由 Arthur Kent 作曲，Sylvia Dee 作词。馆内的纯器乐版单独编配和合成，未使用演唱录音。使用了 Versilian Studios 的 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) 乐器采样。采样的 CC0 声明仅适用于这些采样，歌曲本身的权利归原权利人所有。
+
+</details>
 
 ## 彩陶花窗馆
 

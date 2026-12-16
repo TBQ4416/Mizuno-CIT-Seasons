@@ -51,6 +51,15 @@ main.wrap{padding-top:clamp(22px,2.15vw,37px);min-height:76vh}
 #stamp,.tools button,.cycle button,#dragTip{background:#14291ec9;border:1px solid #ffffff38;color:#fffdf3;backdrop-filter:blur(6px);border-radius:50%;display:flex;align-items:center;justify-content:center}
 #stamp{top:21px;left:24px;padding:6px 13px;border-radius:40px;gap:8px;font-size:13px;letter-spacing:.06em}
 #stamp .i{width:18px}
+#coda,#codaPlay{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 14px;min-height:35px;color:#ffe8b7;background:#202c25e8;border:1px solid #ebc88999;border-radius:40px;font-size:13px}
+#coda{left:24px;top:21px}
+#codaPlay{right:25px;bottom:27px;width:44px;height:44px}
+#coda:hover,#codaPlay:hover{background:#fff1d3;color:#204438}
+#coda .i{width:17px}
+@media(max-width:700px){
+ #coda{left:12px;top:12px;font-size:12px;padding:4px 9px;min-height:32px}
+ #codaPlay{right:13px;bottom:13px;width:36px;height:36px}
+}
 .tools{right:21px;top:20px;gap:7px}
 .tools button,.cycle button{width:36px;height:36px}
 .tools button:hover,.cycle button:hover{background:#f9f6ec;color:var(--deep)}

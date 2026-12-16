@@ -1,13 +1,16 @@
 from scene import *
 from baker import *
 from musicbook import BOOK,info
+from keyboard import build_keys, key_sounds
 GUIDE=D/'guide'; SCORE=D/'score'
 ICONS=['lantern','seeds_wheat','boat_spruce','bread','leather','book_writable','bed_pink','snowball','amethyst_shard','brick']
 def format_packs():
  save(GUIDE/'manifest.json',manifest('四季馆 · 漫游手册','guide','script',[{'uuid':uid('score'),'version':VERSION}]))
- save(SCORE/'manifest.json',manifest('四季馆 · 十首小品','score','resources'))
+ save(SCORE/'manifest.json',manifest('四季馆 · 四季与暮潮','score','resources'))
+ build_keys()
  sounds={}
- for slug,*_ in BOOK:
+ key_sounds(sounds)
+ for slug in [*(rec[0] for rec in BOOK),'coda']:
   f='sounds/music/seasons/'+slug
   assert (SCORE/(f+'.ogg')).stat().st_size>700000
   sounds['seasons.music.'+slug]={'category':'music','sounds':[{'name':f,'stream':True,'load_on_low_memory':True,'volume':1.0}]}

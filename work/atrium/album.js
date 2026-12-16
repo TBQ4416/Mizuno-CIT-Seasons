@@ -32,7 +32,10 @@ async function copy(text){
  let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
  if(ok)notice('已复制到剪贴板');else window.prompt('请手动复制',text);
 }
-// Music starts only in response to a play button.
+// Opening the encore is an explicit request to hear it. Remember the
+// visitor's previous track, position and pause state while it plays.
+let encore=null;
+const codaName='The End of the World';
 const audio=$('audio'),sec=n=>!Number.isFinite(n)?'0:00':Math.floor(n/60)+':'+pad(Math.floor(n%60));
 function range(el){el.style.setProperty('--pct',100*el.value/Math.max(1,+el.max)+'%')}
 function volume(){
@@ -51,8 +54,8 @@ function progress(){
 }
 function playState(){
  let stop=audio.paused;
- for(let btn of [$('play'),$('shortcut')]){
-  btn.innerHTML=icon(stop?'play':'pause');btn.title=(stop?'播放':'暂停')+'《'+D.TRACKS[Math.max(0,song)][1]+'》';btn.setAttribute('aria-label',btn.title);
+ for(let btn of [$('play'),$('shortcut'),$('codaPlay')]){
+  btn.innerHTML=icon(stop?'play':'pause');btn.title=(stop?'播放':'暂停')+'《'+$('songName').textContent+'》';btn.setAttribute('aria-label',btn.title);
  }
  $('disk').style.animationPlayState=stop?'paused':'running';
 }
@@ -64,19 +67,27 @@ function playSong(){
  let seq=++playOrder;
  audio.play().catch(e=>{if(seq===playOrder&&e.name!=='AbortError')notice('请在支持 Ogg 的浏览器中点播放。')});
 }
-function selectSong(n,keepPlaying=!audio.paused){
+function selectSong(n,keepPlaying=!audio.paused,position=0){
  if(song!==n){
   song=n;playOrder++;
-  audio.src='data:audio/ogg;base64,'+M.audio[n];audio.load();
-  const t=D.TRACKS[n];$('songName').textContent=t[1];$('songName').title=t[2];$('songHall').textContent=hall(n)+' · '+pad(n+1)+' / 10';
-  $('disk').firstElementChild.style.backgroundImage='url("'+still(D.views[n].anchor)+'")';
+  const special=n==='coda';
+  audio.src='data:audio/ogg;base64,'+(special?M.coda.audio:M.audio[n]);audio.load();
+  if(position)audio.currentTime=position;
+  $('songName').textContent=special?codaName:D.TRACKS[n][1];
+  $('songName').title=special?'纯器乐交响改编':D.TRACKS[n][2];
+  $('songHall').textContent=special?'暮潮听音室 · 交响版':hall(n)+' · '+pad(n+1)+' / 10';
+  const art=special?'data:image/webp;base64,'+M.coda.still:still(D.views[n].anchor);
+  $('disk').firstElementChild.style.backgroundImage='url("'+art+'")';
   playState();progress();
  }
  if(keepPlaying&&audio.paused)playSong();
 }
 function toggleSong(){if(audio.paused)playSong();else audio.pause()}
-$('shortcut').onclick=$('disk').onclick=$('play').onclick=toggleSong;
-$('skip').onclick=()=>{$('follow').checked=false;selectSong((song+1)%10,true)};
+$('shortcut').onclick=$('disk').onclick=$('play').onclick=$('codaPlay').onclick=toggleSong;
+$('skip').onclick=()=>{
+ if(encore){audio.currentTime=0;playSong();return}
+ $('follow').checked=false;selectSong((song+1)%10,true);
+};
 $('follow').onchange=()=>{if($('follow').checked)selectSong(zone)};
 $('listSongs').onclick=()=>{
  const h=D.TRACKS.map(([key,name,desc],n)=>'<button data-track="'+n+'" '+(n===song?'aria-current="true"':'')+'>'+imageTag(D.views[n].anchor)+'<span><b>'+esc(name)+'</b>　'+esc(hall(n))+'<small>'+esc(desc)+'</small></span>'+icon(n===song&&!audio.paused?'pause':'play')+'</button>').join('');
@@ -87,6 +98,36 @@ $('listSongs').onclick=()=>{
  };
 };
 volume();
+function encoreControls(on){
+ $('follow').parentElement.hidden=$('listSongs').hidden=document.querySelector('.cycle').hidden=on;
+ $('codaPlay').hidden=!on;
+ $('skip').title=on?'从头播放':'下一首';
+ $('skip').setAttribute('aria-label',$('skip').title);
+ $('skip').innerHTML=icon(on?'orbit':'skip');
+ $('coda').innerHTML=on?icon('back')+'返回合奏厅':icon('note')+'散场之后，还有一首'+icon('play');
+ $('coda').title=on?'回到羊毛合奏厅':'进入听音室并播放音乐';
+}
+function leaveEncore(){
+ if(!encore)return;
+ const saved=encore;encore=null;
+ encoreControls(false);
+ $('place').textContent=hall(zone);$('prose').textContent=D.story[zone];
+ selectSong(saved.song,saved.playing,saved.time);
+}
+$('coda').onclick=()=>{
+ if(encore){showPhoto(photo);return}
+ encore={song,time:audio.currentTime,playing:!audio.paused};
+ encoreControls(true);
+ selectSong('coda',true);
+ $('flat').src='data:image/webp;base64,'+M.coda.still;
+ $('flat').alt=$('sceneTitle').textContent=$('place').textContent='暮潮听音室';
+ $('photoHint').textContent=codaName;
+ $('where').textContent='360° 全景 · 交响器乐版';
+ $('prose').textContent='帷幕落下，琴声又响了起来。窗外的海上还留着一条月光。回到游戏，在羊毛合奏厅的蓝白旗下，轻点唱片机就能来这里坐一坐。';
+ $('dragTip').hidden=$('zoom').hidden=false;
+ $('stage').classList.remove('flat');
+ pano.set('data:image/webp;base64,'+M.coda.pano,[0,.05]);
+};
 // The map's orientation matches the floor plan: north is the fish market.
 const motes=[[628,444,182,1,639,1032],[267,255,320,308,332,356],[372,396,428,436,195,1001],[444,451,518,521,511,32],[34,36,45,579,711,733],[628,638,601,625,633,42],[1,3,15,31,128,138],[182,206,221,162,181,211],[1032,1036,1040,1043,1011,1027],[1,34,807,123,1032,1027]];
 const pano=tourRenderer($('sphere'),ok=>{$('sphere').style.opacity=ok?'1':'0'},notice);
@@ -117,8 +158,12 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')nextScene(e.key==='ArrowLeft'?-1:1);
 });
 function showPhoto(n){
+ leaveEncore();
  const v=D.views[zone];photo=n;
  const [key,label]=v.images[photo];
+ const piano=key==='piano'&&zone===7;
+ $('stamp').hidden=piano;$('coda').hidden=!piano;
+ if(piano)encoreControls(false);
  usePhoto($('flat'),key);$('flat').alt=label;
  $('sceneTitle').textContent=label;
  const spot=D.HALLS[zone][5].find(s=>s[0]===label)||(key==='central'||key==='atnight'?D.HALLS[6][5][0]:null);
@@ -156,12 +201,13 @@ function mountRoom(n){
 function goRoom(n,m=0,up=true){
  close();
  const h='#tour/'+n+'/'+m;
- if(location.hash===h){if(!m)pano.reset();if(up)toTop();return}
+ if(location.hash===h){if(encore)showPhoto(m);else if(!m)pano.reset();if(up)toTop();return}
  if(!up){history.replaceState(null,'',h);showPhoto(m);return}
  location.hash=h;
 }
 const toTop=()=>window.scrollTo(0,0);
 function route(){
+ leaveEncore();
  const [tab,i,k]=location.hash.slice(1).split('/');
  const t=['catalog','visit','tour','pattern'].includes(tab)?tab:'tour';
  const before=curTab;curTab=t;close();
@@ -297,7 +343,7 @@ $('toWindow').onclick=$('roofLink').onclick=()=>goRoom(8,1);
 function manual(){
  if($('manual').children.length)return;
  const cards=[
- ['central','打开地图','用基岩版 26.70 或更高版本打开 <em>Mizuno_Seasons_1.0.1.mcworld</em>，导入完成后进入「水野四季馆」。水野工艺 1.21.110 材质、装饰和十首乐曲都在存档里。单独的 <em>Mizuno_CIT_1.2.8.mcaddon</em> 留给其他世界使用。','从中庭出发',()=>goRoom(0)],
+ ['central','打开地图','用基岩版 26.70 或更高版本打开 <em>Mizuno_Seasons_1.0.2.mcworld</em>，导入完成后进入「水野四季馆」。水野工艺 1.21.110 材质、装饰、十首分区配乐和隐藏曲都在存档里。单独的 <em>Mizuno_CIT_1.2.8.mcaddon</em> 留给其他世界使用。','从中庭出发',()=>goRoom(0)],
  ['balcony','用指南针找路','手持指南针点方块，选择「九馆地图」即可传送到展区和小店。点一件装饰能查看同款。走遍九馆后可在地图页领一颗纪念星。也可用「搜索展品」输入编号、名称或 ID。指南针放在背包里，空手轻点就能试用大部分互动装饰。','试搜一件装饰',()=>openCatalog()],
  ['roof','同一扇窗，从两边看','在「彩陶花窗馆」的陶瓦廊点牌子登上琉璃露台，或在九馆地图里选「花窗仰望」。青色玻璃六面连纹。其余 12 色用 Mizuno 原图，顶底和侧面都是单格 3、两格 2 和 0、三格 2、1、0。成片天窗按南北分列，东西单排会自动转向。','查看 13 款花窗',()=>openCatalog(-1,false,31)],
  ['yard','自由建造，原路返回','<kbd>潜行</kbd> 并用指南针点任意方块，前往「筑梦庭院」。完整草坪有 128 × 128 格，南侧木亭备有试装墙和吊梁。再做一次相同操作即可返回上次离开的位置。庭院可自由搭建，展馆默认开启防误拆。','走进筑梦庭院',()=>goRoom(9)],

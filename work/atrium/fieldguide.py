@@ -37,6 +37,10 @@ def dataset(short=False):
  return details,assets
 def publish():
  details,assets=dataset()
+ # The encore is only reachable from the piano photograph. Keep it out of
+ # the regular ten-room panorama tour and the numbered soundtrack.
+ assets['coda']={'still':b64(folio/'coda.webp'),'pano':b64(folio/'all-coda.webp'),
+                 'audio':b64(SCORE/'sounds/music/seasons/coda.ogg')}
  sights=WORK/'sights'
  assets['sight']=[b64(sights/f'v{n+1}.webp')for n in range(len(details['CATALOG']))]
  assets['plan']=[b64(sights/f'plan{j}.webp')for j in range(9)]

@@ -1,6 +1,6 @@
 """Visitor hand-off and the reproducible record of the packaged edition."""
 from common import *
-WORLD=OUT/'Mizuno_Seasons_1.0.1.mcworld'
+WORLD=OUT/'Mizuno_Seasons_1.0.2.mcworld'
 EXTRA=OUT/'Mizuno_CIT_1.2.8.mcaddon'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
@@ -9,13 +9,14 @@ def writeText(name,t):
  p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
 def opening():
  text=f"""{heading}
-基岩版 26.70 起  /  展馆 1.0.1  /  装饰 1.2.8
+基岩版 26.70 起  /  展馆 1.0.2  /  装饰 1.2.8
 
 先打开哪一个文件
 
 只想参观，打开 {WORLD.name} 就够了。
 导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
-地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览和十首配乐。
+地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览、十首分区配乐和一首隐藏曲。
+若已玩过旧版，请把 1.0.2 导入为新世界。旧存档会保留原来的建筑和进度。
 1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
 
 想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
@@ -25,7 +26,7 @@ def opening():
 
 想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
 用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
-{MP4.name} 是 1.0.0 版参观短片。新版花窗可在 1.0.1 地图和配套离线导览中查看。
+{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.2 地图和配套离线导览中查看。
 
 从樱花树下出发
 
@@ -60,6 +61,19 @@ def opening():
    手持床点 #1 原木床架，装上后按原版规则使用。潜行用剪刀可拆下无人使用的床。
    空手试试凳子、窗帘和台灯。想换个角度，从「材料与互动用品」领旋转杖。横向多格款保留放置朝向。
 
+散场之后，还有一首
+
+想自己找彩蛋的话，到羊毛合奏厅听完小兔们的演出，留心蓝白三角旗下的提示。
+
+· 进门左手边，轻点唱片机（-87 64 53）或上方的牌子，进入暮潮听音室。
+· 进屋自动循环播放《The End of the World》。面对钢琴，左牌原路返回，右牌从头重播。
+  返回后恢复之前的选曲设置。用指南针打开音乐设置可调音量，或暂时停播这首曲子。
+· 想自己演奏，坐到琴凳上，空手点黑白键。六个八度共 72 键。停播伴奏仍能弹琴，调到 0 则一同静音。
+· 离线导览里，打开「初雪玩具街」的「羊毛合奏厅」取景图，点左上角「散场之后，还有一首」。
+  可以环顾四周、暂停或拖动进度。返回合奏厅后，原曲回到进入彩蛋前的位置。弹琴功能在地图里。
+· 原曲由 Arthur Kent 作曲、Sylvia Dee 作词。馆内为单独编配的纯器乐版，木管与弦乐接唱主旋律。
+  配器使用 Versilian Studios 的 VSCO 2 Community Edition 乐器采样和合成音色，未使用歌手录音。
+
 展品编号为导览与图鉴共用的编号。合并款会领取主物品，落地、挂墙或吊挂时按放置面变化。
 展馆的防误拆仅用于防止手误。建议在筑梦庭院自由试建，避免直接改动展品。
 """
@@ -77,7 +91,7 @@ def proof():
   if log=='release':assert t.lower().count('successfully found the block')==4
   else:assert 'SEASONS SUCCESS' in t,log
   if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
-  if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t
+  if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t and 'listening room, replay and return OK' in t
   assert '1.2.8' in t
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
@@ -85,6 +99,8 @@ def proof():
  checks=[WORLD,EXTRA,HTML,MP4]
  assert all(p.is_file()for p in checks)
  assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,8])==2
+ assert list(cert['packs'].values()).count([1,0,2])==2 and forms['passed']
+ assert len(cert['music'])==11 and cert['music'][-1]['sha256']==sha(D/'score/sounds/music/seasons/coda.ogg')
  assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
  assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
  assert old['already']==old['after']==old['match']==300
@@ -93,7 +109,7 @@ def proof():
  assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
  checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
  (OUT/'SHA256SUMS.txt').write_bytes((checksums+'\n').encode('ascii'))
- text=f"""{heading}  /  验收记录（展馆 1.0.1 · 装饰 1.2.8）
+ text=f"""{heading}  /  验收记录（展馆 1.0.2 · 装饰 1.2.8）
 基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-16
 
 成品复核
@@ -117,10 +133,13 @@ def proof():
 · 在发行地图副本中用模拟玩家测试指南针往返和朝向、试放打字机、九馆传送与印章、展品防误拆、塔钟校时、露台上下与餐点补齐。
 · 展品视线检测共 1,059 个目标。1,031 个命中指定坐标，21 个命中紧邻的同款方块。另有 7 个水草展品位于水池观察窗后，需隔玻璃观看。
 · 另外通过脚本检查 {forms['screens']} 次菜单展示、{forms['idQueries']:,} 次检索。没有逐一真人操作每一项互动。
-· 十首原配乐共 {cert['seconds']:.3f} 秒。已解码并检查双声道音频，离线导览内能切换曲目和调音量。
+· 模拟玩家从羊毛合奏厅进入暮潮听音室，点按琴键与重播牌，返回原位置，保留原有选曲模式与九馆印章。
+· 脚本检测六个八度共 72 个琴键的音高映射、停播和静音。十首分区配乐与一首彩蛋器乐改编共 {cert['seconds']:.3f} 秒。
+· 《The End of the World》长 {cert['music'][-1]['seconds']:.3f} 秒。逐曲解码检查双声道音频，核对打包文件。
 
 离线文件
 · 浏览器离线读取全部 {gallery['cards']:,} 张图鉴卡、{gallery['plans']} 张位置图、{gallery['angles']} 张全景和 {gallery['posters']} 张取景图。核对 {gallery['pins']:,} 个标点，无越界。
+· 另测独立的听音室全景和隐藏曲，核对播放、暂停、重播、音量、返回时的原曲进度和跨区切换。
 · 试铺预览读取 {boards['textures']} 张实际玻璃贴图，核对 {boards['seen']:,} 组面向和邻接组合，复查 {boards['actual']:,} 个绘制出的格子。
 · 1.0.0 版短片仅供参观路线参考。MP4 全片解码通过。1920 × 1080，24 帧每秒，{film['frames']:,} 帧，{film['seconds']:.2f} 秒。
 · 展品图、全景和影片为离线渲染。没有启动 Windows 游戏客户端核对最终着色、设备声音和实际帧率。

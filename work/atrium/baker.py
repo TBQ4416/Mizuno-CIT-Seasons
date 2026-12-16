@@ -3,13 +3,14 @@ from common import *
 import nbtlib as nb
 import threading,msvcrt,time,socket,contextlib
 TITLE='水野四季馆 · 花时漫游'
-VERSION=[1,0,1]
+VERSION=[1,0,2]
 def uid(k):
  return str(uuid.uuid5(uuid.NAMESPACE_URL,'mizuno-seasons/'+k))
 def manifest(title,k,kind='script',deps=None):
  mod={'type':kind,'uuid':uid(k+'/module'),'version':VERSION}
  m={'format_version':2,'header':{'name':title,'description':'花时漫游 · 四季馆','min_engine_version':[1,26,70],'version':VERSION,'uuid':uid(k)},'modules':[mod]}
  if kind=='script':
+  if k=='guide' or k.startswith('temporary/'):m['modules'].insert(0,{'type':'data','uuid':uid(k+'/blocks'),'version':VERSION})
   mod.update(language='javascript',entry='scripts/main.js')
   m['dependencies']=[{'module_name':'@minecraft/server','version':'2.10.0'},{'module_name':'@minecraft/server-ui','version':'2.0.0'}]
  if deps:m.setdefault('dependencies',[]).extend(deps)

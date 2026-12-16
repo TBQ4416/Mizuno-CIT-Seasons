@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.8 装饰包和 1.0.1 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.8 装饰包和 1.0.2 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -42,7 +42,7 @@ python tools/project.py world
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.1 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.2 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -68,7 +68,7 @@ python layout.py
 python nav.py
 python guidebuild.py
 node --experimental-vm-modules control.mjs
-python cast.py timber
+python cast.py twilight
 python edition.py
 python edition.py rays
 python edition.py all
@@ -90,10 +90,10 @@ try {
 
 ## 全景导览与影片
 
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.1 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.2 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
-python viewmesh.py timber
+python viewmesh.py twilight
 .\compile.cmd
 python folio.py all
 python locationcards.py all
@@ -102,7 +102,15 @@ python promenade.py all
 python filmcheck.py
 ```
 
-原始十首音乐已随源代码提交。作曲程序为 `musicbook.py`、`instrument.py`、`music.py`。重新合成会更新 OGG 文件。原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
+## 听音室与配乐
+
+`coda.py` 在展馆外生成听音室，在羊毛合奏厅添加入口。`keyboard.py` 为游戏与离线渲染提供相同的琴键尺寸。`guidebuild.py` 生成键盘方块和声音定义，缺少琴音时合成六个八度的基准音。变更琴键位置、键宽或黑键长度时，同步检查 `guide/scripts/main.js` 的落点换算和 `control.mjs` 的 72 音测试。移动房间还要更新 `guide/scripts/visit.js` 的区域与落点、`edition.py` 的坐标核验和 `lab.js` 的交互测试。
+
+地图已包含十首分区配乐、一首彩蛋曲和六个琴音。打包和游玩时无需下载采样。分区配乐由 `musicbook.py`、`instrument.py` 和 `music.py` 生成。
+
+仅在需要重新合成《The End of the World》交响器乐版时，于 `work/atrium` 下运行 `python nocturne.py`。首次运行会由 `ensemble.py` 从 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) 下载 83 个乐器采样，按 `ensemble.json` 核对 SHA-256 并缓存在 `build/coda_samples`。程序输出 `score/sounds/music/seasons/coda.ogg`。修改曲目后需同步重打地图和离线导览，再运行 `npm run test:browser` 检查隐藏入口和返回时的播放状态。
+
+原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
 
 ## 同步
 

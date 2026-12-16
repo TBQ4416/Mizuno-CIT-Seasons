@@ -8,8 +8,9 @@ from streets import avenues,workshop_finish
 from coating import refresh,assert_surface
 from lumber import match_grain
 from finish import finish
+from coda import build_coda
 def build():
- structure();orchard();front();studio();bloom();port();feast();forge();study();lodging();snow();art();centre();signage();avenues();workshop_finish();finish()
+ structure();orchard();front();studio();bloom();port();feast();forge();study();lodging();snow();art();centre();signage();avenues();workshop_finish();finish();build_coda()
  # Clear wildflowers where later paths and pools replaced their turf.
  wild={'short_grass','poppy','dandelion','oxeye_daisy','azure_bluet','pink_tulip','white_tulip','blue_orchid','cornflower','lily_of_the_valley','orange_tulip'}
  for x,z,j in np.argwhere(np.isin(V,[n for n,(k,v) in enumerate(pal) if k[10:] in wild])):

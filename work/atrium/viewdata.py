@@ -66,6 +66,7 @@ def signface(k,t,glow):
 wood=['oak','dark_oak','spruce','acacia','birch','jungle','cherry']
 def plank(k):return 'planks_'+k.replace('dark_oak','big_oak') if k!='cherry' else'cherry_planks'
 def mapping(k):
+ if k=='jukebox':return {'*':'jukebox_side','up':'jukebox_top','down':'jukebox_side'}
  k=k.removeprefix('waxed_').removesuffix('_stairs').removesuffix('_slab').removesuffix('_fence')
  if k=='grass_block':return dict(up='grass_top',down='dirt',**{'*':'grass_side_carried'})
  if k.endswith('_planks'):k=k[:-7]

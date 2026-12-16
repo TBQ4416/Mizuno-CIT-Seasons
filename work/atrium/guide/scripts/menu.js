@@ -1,7 +1,7 @@
 import {system, world} from "@minecraft/server";
 import {ActionFormData, ModalFormData} from "@minecraft/server-ui";
 import {CATALOG, CATEGORIES, NOTES, ROOMS, HALLS, TRACKS} from "./data.js";
-import {COMPASS, prop, put, tip, tell, here, volume, fixed, soundtrack, give, marks, count, recent, remember, badge, go, back, studio, memory} from "./visit.js";
+import {COMPASS, prop, put, tip, tell, here, volume, fixed, soundtrack, give, marks, count, recent, remember, badge, go, back, studio, memory, CODA, CODA_TRACK, LISTEN, reprise, exitCoda} from "./visit.js";
 
 const icons="textures/items/";
 const open=new Set();
@@ -59,21 +59,30 @@ async function locate(i,p){
  if(await go(p,[r[1],[r[10],64,r[11]],r.slice(12,15)]))tip(p,"§e"+r[1]+"   §f"+ROOMS[r[6]]+(r[16]?"   §a"+r[16]:""));
 }
 export async function main(p,focus=0){
- const n=here(p), inBuild=n===9;
+ const n=here(p), inBuild=n===9, listening=n===CODA;
  const rows=[];
+ if(listening)rows.push(
+  ["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n音量与停播","record_cat",music],
+  ["从头重播\n"+CODA_TRACK[1],"record_cat",reprise],
+  ["返回羊毛合奏厅","door_spruce",exitCoda]
+ );
  if(focus&&CATALOG[focus-1])rows.push(["查看 · "+CATALOG[focus-1][1]+"\n实物位置、领取与用法","item_frame",p=>details(p,focus)]);
  if(inBuild)rows.push([memory(p)?"返回刚才的参观位置":"返回花时中庭","door_spruce",back]);
  else rows.push(["筑梦庭院 · 自由建造\n128 × 128 格，记住当前位置","brick",studio]);
  rows.push(
   ["九馆地图 · "+count(p)+" / 9\n传送到展区与小店","map_filled",mapMenu],
   ["搜索展品 · "+CATALOG.length+" 款\n找实物、领同款","spyglass",search],
-  ["人气互动与最近看过","book_written",favorites],
-  ["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music],
+  ["人气互动与最近看过","book_written",favorites]
+ );
+ if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
+ rows.push(
   ["材料与互动用品","bundle",kit],
   ["参观设置 · 时间与提示","clock_item",settings],
   ["初次参观指南","paper",guide]
  );
- return choose(p,"水野四季馆",HALLS[n][1]+HALLS[n][0]+"§r  ·  "+(inBuild?"潜行用指南针点方块，回到参观处。":"潜行用指南针点方块，直达自由建造区。"),rows);
+ const body=listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》"+CODA_TRACK[2]+"\n空手点黑白键可以弹琴。离开听音室后恢复原有选曲。":
+  HALLS[n][1]+HALLS[n][0]+"§r  ·  "+(inBuild?"潜行用指南针点方块，回到参观处。":"潜行用指南针点方块，直达自由建造区。");
+ return choose(p,"水野四季馆",body,rows);
 }
 async function mapMenu(p){
  /** @type {Array<[string,string,Function]>} */
@@ -135,13 +144,25 @@ function favorites(p){
 }
 export async function music(p){
  const vol=volume(p),f=fixed(p);
+ if(here(p)===CODA){
+  const res=await new ModalFormData().title(LISTEN[0]+" · 音乐")
+   .slider("参观音量  ·  0 为静音",0,100,{defaultValue:vol,valueStep:5})
+   .toggle("暂时停播  ·  取消后从头播放",{defaultValue:prop(p,"codaStopped",false)})
+   .submitButton("保存设置").show(p);
+  if(!p.isValid||res.canceled||here(p)!==CODA)return;
+  const [v,stop]=res.formValues;
+  put(p,"volume",Number(v));put(p,"codaStopped",Boolean(stop));
+  soundtrack(p);
+  tell(p,!v?"展馆配乐已静音。":stop?"已停播，点右侧的重播牌可从头播放。":"§e《"+CODA_TRACK[1]+"》 "+v+"%");
+  return;
+ }
  const panel=new ModalFormData().title("四季馆 · 音乐")
  .slider("音量  ·  0 为静音",0,100,{defaultValue:vol,valueStep:5})
  .dropdown("播放方式",["随展区自动切换",...TRACKS.map((t,k)=>HALLS[k][0]+" · "+t[1])],{defaultValueIndex:f+1})
  .toggle("显示展区标题与曲名",{defaultValue:prop(p,"headings",true)})
  .submitButton("保存并播放");
  const res=await panel.show(p);
- if(!p.isValid||res.canceled)return;
+ if(!p.isValid||res.canceled||here(p)===CODA)return;
  const [v,fixedSlot,headings]=res.formValues.map(Number);
  put(p,"volume",Math.max(0,Math.min(100,Math.round(v))));
  put(p,"fixed",fixedSlot-1);put(p,"headings",!!headings);

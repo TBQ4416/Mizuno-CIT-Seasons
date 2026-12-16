@@ -1,7 +1,7 @@
 {
   "name": "mizuno-cit-seasons",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "cd work/atrium && node capcheck.cjs",

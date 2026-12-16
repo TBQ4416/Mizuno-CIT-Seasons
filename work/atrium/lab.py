@@ -1,7 +1,7 @@
 from baker import *
 def clone(key,src=None,experiment=False):
  w=newdir(key)
- src=src or last('timber')
+ src=src or last('twilight')
  shutil.copytree(src/'db',w/'db')
  level(w/'level.dat',src/'level.dat');save(w/'levelname.txt',TITLE)
  staging=w/'behavior_packs/guide'

@@ -1,6 +1,6 @@
 import {world,system} from "@minecraft/server";
 import {CATALOG,EXTRA,PANELS,HALLS} from "./data.js";
-import {COMPASS,TOWN,prop,put,tell,tip,here,wander,leaving,supplyGuide,go,studio,back,protectedCell,service} from "./visit.js";
+import {COMPASS,TOWN,volume,prop,put,tell,tip,here,wander,leaving,supplyGuide,go,studio,back,protectedCell,service,listen,exitCoda,reprise} from "./visit.js";
 import {invoke,main,music,kit,search,idFor,closePlayer} from "./menu.js";
 
 const panels=new Map(PANELS.map(([x,y,z,id])=>[[x,y,z].join("/"),id]));
@@ -28,6 +28,19 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
  const p=e.player,b=e.block;
  if(b.dimension.id!==TOWN)return;
  const compass=e.itemStack?.typeId===COMPASS;
+ if(!compass&&b.typeId==="seasons:keyboard"){
+  e.cancel=true;
+  if(e.isFirstEvent===false)return;
+  const octave=b.location.x-132;
+  if(octave<0||octave>5)return;
+  const at=e.faceLocation, x=Math.min(6.999,Math.max(0,at.x*7)), edge=Math.round(x);
+  const black=at.z<=.67&&Math.abs(x-edge)<.31&&[1,2,4,5,6].includes(edge);
+  const step=[0,2,4,5,7,9,11][black?edge:Math.floor(x)]-(black?1:0);
+  system.run(()=>{
+   if(p.isValid&&volume(p)>0)p.playSound("seasons.piano."+octave,{volume:volume(p)/100,pitch:2**((step-5)/12)});
+  });
+  return;
+ }
  const action=panels.get(key(b.location));
  if(!compass&&!action){
   // Give the decoration's own action bar (e.g. a paused time) priority.
@@ -44,6 +57,9 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
   if(quick){if(here(p)===9)back(p);else studio(p);return;}
   if(action==="back"){back(p);return;}
   if(action==="studio"){studio(p);return;}
+  if(action==="coda"){listen(p);return;}
+  if(action==="exitCoda"){exitCoda(p);return;}
+  if(action==="reprise"){reprise(p);return;}
   if(action==="roof"||action==="below"){
    const title=action==="roof"?"琉璃露台":"花窗仰望";
    const dest=HALLS[8][5].find(entry=>entry[0]===title);

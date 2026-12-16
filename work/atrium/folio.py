@@ -30,6 +30,13 @@ def check():
  for j,(tag,title,lev,_)in enumerate(ZONES):
   im=panorama(tag,lev,576,1,0);out.paste(im,(576*(j%2),290*(j//2)))
  out.save(VIZ/'ptest.png')
+def recital():
+ # The hidden tour has its own entry point, outside the ten-stop index.
+ frame('coda',(136.5,4.05,-129.7),(136.25,4.38,-142),77)
+ still('coda',.35,1600,3).save(BOOKDIR/'coda.webp',quality=91,method=4)
+ panorama('coda',.35,3840,2,2).save(BOOKDIR/'all-coda.webp',quality=90,method=4)
+ frame('coda_keys',(139.6,4.58,-132.1),(135.8,3.62,-139.2),79)
+ still('coda_keys',.34,1680,3).save(OUT/'Seasons_coda.jpg',quality=95,subsampling=0)
 def collection(mode):
  start=time.time()
  meta=[]
@@ -49,5 +56,8 @@ def collection(mode):
 if __name__=='__main__':
  init();catalog()
  if len(sys.argv)<2:check()
- else:collection(sys.argv[1])
+ elif sys.argv[1]=='coda':recital()
+ else:
+  collection(sys.argv[1])
+  if sys.argv[1]=='all':recital()
 

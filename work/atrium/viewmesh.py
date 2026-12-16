@@ -88,6 +88,10 @@ def prepare():
   nom,st=pal[n];first=len(tri)
   try:
    if nom.startswith('minecraft:'):kind,light=basic(nom[10:],st,extra)
+   elif nom=='seasons:keyboard':
+    from keyboard import keys, PARTS
+    for mat,*box in keys():cube(PARTS[mat],*box)
+    kind,light=2,0
    else:kind,light=custom(nom[4:],dict(extra))
   except Exception as exc:
    del tri[first:]
