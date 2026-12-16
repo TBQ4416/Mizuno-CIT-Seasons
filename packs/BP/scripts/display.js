@@ -1,5 +1,5 @@
 import {world,system,ItemStack,BlockPermutation,BlockTypes,ItemTypes} from "@minecraft/server";
-import {prepareWall,wallPose} from "./wall.js";
+import {wallPose} from "./wall.js";
 
 // The real stack lives in one non-siphonable slot. The hand is render-only:
 // no item name, lore, book content or player input ever goes into a command.
@@ -221,7 +221,6 @@ function detachSign(b,p,rec,creative){
     const next=BlockPermutation.resolve(data.base,{[wall]:directions[data.face],[stage]:0});
     const item=new ItemStack(data.item);
     b.setPermutation(next);
-    prepareWall(b);
     unbind(e,data);
     if(!creative)returnStack(item,p,b.dimension,b.center());
     sound(b,.82);

@@ -2,6 +2,7 @@
 // and before-event dispatch, never through the implementation's rotate helper.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
 import {BlockPermutation, Direction, GameMode, ItemStack, system, world} from "@minecraft/server";
+import {views} from "./wall_data.js";
 
 const tool="mzc:wall_rotator", art="mzc:wall_art", paint="mzc:painting_0";
 const facing="minecraft:cardinal_direction", turn="mzc:turn", roll="mzc:roll";
@@ -62,9 +63,15 @@ async function run(phase){
             await wait(settle);
             clicks++;
         }
-        // An unmodified old block can still be native at zero. After its first
-        // wall turn the same projection must survive zero and both wrap points.
-        async function expect(step,id=paint){
+        // A projection is valid only while the decoration is tilted. At zero
+        // the original horizontal sub-angle must be back on the real block.
+        async function expect(step,id=paint,sub=0){
+            if(step===0){
+                await expectNative(id,views[id.slice(4)]?.native?0:undefined,sub);
+                check(!dim.getEntities({type:art}).length,"stray upright projection "+desc());
+                projection=undefined;
+                return;
+            }
             for(let tries=0;tries<40;tries++){
                 const b=block(),states=b.permutation.getAllStates(),found=actors();
                 if(b.typeId===id && states[facing]===wall.name && states[turn]===4 &&
@@ -144,6 +151,48 @@ async function run(phase){
             await click(false,"minecraft:stick");
             await click(true);await expect(0,lamp);
             check(block().permutation.getAllStates()["mzc:lit"]===false,"reverse lit the lamp");
+            // The upright candle uses the block flipbook. While tilted only its
+            // lit entity view should select the animated flame pass.
+            const candle="mzc:torch_5_wall",style=views.torch_5_wall;
+            check(style.state==="mzc:lit"&&style.frames.length===2&&style.frames[0]!==style.frames[1],
+                "missing candelabra views");
+            async function expectCandle(step,lit){
+                await expect(step,candle);
+                check(block().permutation.getState("mzc:lit")===lit,"candelabra switch "+desc());
+                if(step===0)return;
+                const e=actors()[0],pos=e.location,view=e.getProperty("mzc:view");
+                check(view===style.frames[Number(lit)],
+                    "candelabra lit="+lit+" view="+view+" "+desc());
+                check(pos.x===center.x&&pos.y===center.y&&pos.z===center.z&&
+                    e.getProperty("mzc:pose")===0&&dim.getEntities({type:art}).length===1,
+                    "displaced or duplicate candelabra "+desc());
+            }
+            block().setType("minecraft:air");await wait(10);
+            check(!actors().length,"old lamp projection survived removal");
+            projection=undefined;
+            await click(false,"mzc:torch_5",support(wall).location);await expectCandle(0,true);
+            await click();await expectCandle(1,true);
+            await click(false,"minecraft:stick");await expectCandle(1,false);
+            await click(false,"minecraft:stick");await expectCandle(1,true);
+            await click(true);await expectCandle(0,true);
+            await click(false,"minecraft:stick");await expectCandle(0,false);
+            await click(false,"minecraft:stick");await expectCandle(0,true);
+            log(candle+" lit and unlit views, fixed anchor and return to zero OK");
+            for(const name of ["spruce_leaves_2a","poppy_0_wall","red_tulip_0_wall"]){
+                const id="mzc:"+name;
+                block().setType("minecraft:air");await wait(6);
+                await click(false,id.replace(/_wall$/,""),support(wall).location);
+                await expect(0,id);
+                const upright=block().permutation.getAllStates();
+                const matches=()=>block().typeId===id&&Object.entries(upright).every(
+                    ([key,value])=>block().permutation.getState(key)===value);
+                // Either native rotations or temporary projections can represent tilt.
+                await click();
+                check(block().typeId===id&&!matches(),id+" did not tilt "+desc());
+                await click(true);await expect(0,id);
+                check(matches(),id+" did not restore upright states "+desc());
+                log(id+" native placement and return to zero OK");
+            }
             await fixture("mzc:acacia_sign_bar");
             await click(true);await expect(15,"mzc:acacia_sign_bar");
             check(actors()[0].getProperty("mzc:reverse")===1,"reversed wall model");
@@ -151,6 +200,8 @@ async function run(phase){
             await fixture(paint,walls[0],{[turn]:3});
             await click();await expect(1);
             check(actors()[0].getProperty("mzc:pose")===15,"original yaw lost");
+            await click(true);await expect(0,paint,3);
+            await click();await expect(1);
             await click(false,"mzc:rotator");
             check(actors()[0].getProperty("mzc:pose")===0,"yaw did not advance");
             await click(true);await expect(0);
@@ -161,7 +212,7 @@ async function run(phase){
             await click(false,tool,top.location);await expect(1,tall);
             check(top.permutation.getState(turn)===4,"upper part not rolled");
             await click(true);await expect(0,tall);
-            check(top.permutation.getState(turn)===4,"upper part lost its projection at zero");
+            check(top.typeId===tall&&top.permutation.getState(turn)===0,"upper part not native at zero");
             block().setType("minecraft:air");await wait(4);
             await fixture("mzc:item_frame_0");
             await click(false,"minecraft:apple");
@@ -194,6 +245,8 @@ async function run(phase){
             await click(true);await expect(2);
             await click(true);await expect(1);
             await click(true);await expect(0);
+            // Breaking a tilted decoration must retire the projection as well.
+            await click();await expect(1);
             bag.setItem(slot,undefined);
             await wait(5);
             p.breakBlock(spot,Direction.South);

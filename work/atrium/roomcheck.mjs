@@ -37,9 +37,7 @@ const dim = {id:'minecraft:overworld',
   runCommand(cmd){
     const [verb,x,y,z,id,state=''] = cmd.split(' ');
     if(verb==='setblock'&&id.startsWith('mzc:')){
-      const projected=state.includes('"mzc:turn"=4');
-      placed.push({x:+x,y:+y,z:+z,key:id.slice(4),state,projected});
-      if(projected)actors.push(actor(+x,+y,+z));
+      placed.push({x:+x,y:+y,z:+z,key:id.slice(4),state});
     }
     return {successCount:1};
   }};
@@ -73,12 +71,11 @@ await app.evaluate();
 const {CAT,TAKE,G,VERSION} = catalog.namespace;
 const WALL = Array.from(catalog.namespace.WALL);
 const shelves = ['painting_decor_32','painting_decor_32a','painting_decor_32b'];
-assert.deepEqual(Array.from(catalog.namespace.NATIVE_WALL),shelves);
-assert.deepEqual(WALL.slice(0,5),['item_frame_0','torch_0_wall','painting_2c','clock_0b','painting_0a']);
+assert.deepEqual(WALL.slice(0,5),['torch_5_wall','spruce_leaves_2a','painting_2c','poppy_0_wall','red_tulip_0_wall']);
 assert.deepEqual(WALL.slice(10,13),shelves);
 assert.equal(new Set(WALL).size,438);
 const page = ()=>JSON.parse(props.get('mzc:catalog'));
-function checkOtherPage(){
+function checkUpright(){
   assert.ok(cafe.isValid);
   assert.equal(projections().length,0);
   assert.ok(placed.every(v=>!v.state.includes('"mzc:turn"')));
@@ -87,7 +84,7 @@ const choose = async (i,id) => {
   selection=i; placed.length=0;
   await app.namespace.directory(player);
   if(id)assert.equal(page().id,id,buttons[i]);
-  if(page().id!=='wall')checkOtherPage();
+  checkUpright();
 };
 function click(typeId,key='painting_2'){
   const e={player,itemStack:{typeId},block:{typeId:'mzc:'+key},cancel:false,isFirstEvent:true};
@@ -100,46 +97,45 @@ assert.equal(slots[player.selectedSlotIndex].typeId,'mzc:wall_rotator');
 assert.equal(slots[8],undefined);
 assert.equal(page().id,'wall');
 assert.ok(messages.some(t=>t.includes(VERSION)));
+assert.ok(messages.some(t=>['第一排','烛台','红饰松枝','虞美人','红色郁金香'].every(word=>t.includes(word))));
 assert.ok(messages.some(t=>t.includes('第三排')&&t.includes('调料架')));
 assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
-assert.ok(placed.filter(v=>v.z>=-3).every(v=>!v.state.includes('"mzc:turn"')));
+checkUpright();
 assert.deepEqual(placed.slice(-15).map(v=>v.key),WALL.slice(0,15));
-assert.equal(projections().length,12);
-const initial=projections();
+actors.push(actor(0,1,-10)); // Simulate a tilted painting before resetting the display.
 assert.equal(click('mzc:wall_rotator'),false);
 assert.equal(click('mzc:rotator'),false);
 await choose(0,'wall');
 assert.match(buttons[0],/壁挂试转/);
 assert.equal(buttons.length,G.length+18);
 assert.equal(slots.filter(v=>v?.typeId==='mzc:wall_rotator').length,1);
-assert.ok(initial.every(a=>!a.isValid));
 const pages=Math.ceil(WALL.length/15);
-let projectedCount=0;
+let upright=0;
 for(let p=0;p<pages;p++){
   assert.equal(page().index,p);
   assert.deepEqual(placed.map(row=>row.key),WALL.slice(p*15,p*15+15));
-  const previous=projections();
-  assert.equal(previous.length,placed.filter(v=>v.projected).length);
-  projectedCount+=previous.length;
+  checkUpright();
   for(const [i,{x,y,z,key,state}] of placed.entries()){
     const m=CAT[key];
-    const turn=shelves.includes(key)?'':',"mzc:turn"=4';
-    assert.equal(state,'["minecraft:cardinal_direction"="'+m.face+'"'+turn+']',key);
+    assert.equal(state,'["minecraft:cardinal_direction"="'+m.face+'"]',key);
     assert.equal(m.mount,'wall');
     assert.equal(x,-8+4*(i%5));
     assert.equal(z,-10-7*Math.floor(i/5)+(m.depth?1:0));
     assert.ok(y>=1&&y<=3&&m.count<=3&&(m.count===1||y===(m.direction==='up'?1:3)),key);
+    upright++;
   }
+  // A change of page must clean up an earlier tilt without touching the café.
+  const {x,y,z}=placed.at(-1);
+  actors.push(actor(x,y,z));
   placed.length=0;
   assert.ok(click('minecraft:feather'));
-  assert.ok(previous.every(a=>!a.isValid),'stale projections on page '+(p+1));
-  assert.ok(cafe.isValid);
+  checkUpright();
 }
-assert.equal(projectedCount,435);
+assert.equal(upright,WALL.length);
 assert.equal(page().id,'life');
-checkOtherPage();
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(page(),{id:'wall',index:pages-1});
+checkUpright();
 await choose(7,'life');
 await choose(8,'wall');
 await choose(9);
@@ -168,4 +164,4 @@ for(const key of Object.keys(CAT)){
 }
 assert.deepEqual(warnings,[]);
 assert.equal(app.namespace.failures,0);
-console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,walls:WALL.length,projectedCount,pages});
+console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,walls:WALL.length,upright,pages});

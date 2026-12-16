@@ -119,12 +119,14 @@ export function rotateWall(b,sign,horizontal=false){
     try{
         if(info.native){
             setShelf(b,dirs[dir],t,r,key);
+        }else if(!r){
+            // Upright decorations use the original terrain materials, lighting,
+            // flipbooks and hit boxes, including all horizontal sub-angles.
+            change(group,dirs[dir],t);
+            remove(dim,pos,key);
         }else{
-            // Keep the same material, origin and actor across both zero crossings.
-            // An unrotated view needs no per-position record in the world.
             show(b,info,pos,key,{turn:t,roll:r},dir);
-            const value=t||r?[b.typeId,t,r].join("/"):undefined;
-            if(value!==previous)world.setDynamicProperty(key,value);
+            world.setDynamicProperty(key,[b.typeId,t,r].join("/"));
             change(group,dirs[dir],4);
         }
     }catch(err){
@@ -142,10 +144,18 @@ function sync(dim,pos,key){
     if(!info||b.permutation.getState(turn)!==4||b.permutation.getState(part)>0){
         remove(dim,pos,key);return;
     }
-    // An empty projection (fresh gallery page or a pasted structure) starts upright.
+    // A 1.2.10 projection can represent an upright object without a stored pose.
     const pose=readPose(b,key)||{turn:0,roll:0};
     if(info.native){
         setShelf(b,b.permutation.getState(facing),pose.turn,pose.roll,key);
+        return;
+    }
+    if(!pose.roll){
+        // Restore both halves together after the chunk has finished loading.
+        const group=cells(dim,pos,info,b);
+        if(!group)return;
+        change(group,b.permutation.getState(facing),pose.turn);
+        remove(dim,pos,key);
         return;
     }
     show(b,info,pos,key,pose,dirs.indexOf(b.permutation.getState(facing)));
@@ -185,22 +195,6 @@ system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
         }
     });
 });
-// Initialize only actual player placements, not thousands of untouched
-// decorations in generated worlds. Let mount.js complete any second part first.
-export function prepareWall(b){
-    const id=b.typeId,dim=b.dimension,loc=b.location;
-    const info=id.startsWith("mzc:")&&local(b);
-    if(!info||info.native)return;
-    system.run(()=>{
-        try{
-            const placed=dim.getBlock(loc);
-            if(placed?.typeId!==id||placed.permutation.getState(turn)===4||
-                placed.permutation.getState("mzc:piece")>0||placed.isWaterlogged)return;
-            rotateWall(placed,0);
-        }catch{} // Unloaded/removed: the original visible block is left in place.
-    });
-}
-world.afterEvents.playerPlaceBlock.subscribe(({block})=>prepareWall(block));
 world.afterEvents.entityLoad.subscribe(({entity:e})=>{
     if(!e.isValid||e.typeId!==art)return;
     const p=e.location;

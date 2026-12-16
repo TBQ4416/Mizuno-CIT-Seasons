@@ -6,7 +6,7 @@ from surfacecheck import materials
 from guidebuild import GUIDE,SCORE
 from musicbook import info
 import soundfile as sf
-FILE=OUT/'Mizuno_Seasons_1.0.4.mcworld'
+FILE=OUT/'Mizuno_Seasons_1.0.5.mcworld'
 TMP=WORK/'candidate.mcworld'
 def create():
  restore()
@@ -53,7 +53,7 @@ def certify(file):
    summary['mizuno']=verify('resource_packs/mizuno/',orig)
    summary['original_sha256']=sha(SOURCE)
    assert summary['mizuno']==3697 and summary['original_sha256']=='51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2'
-  with zipfile.ZipFile(OUT/'Mizuno_CIT_1.2.10.mcaddon')as a:
+  with zipfile.ZipFile(OUT/'Mizuno_CIT_1.2.11.mcaddon')as a:
    for k,layer in [('bp','behavior'),('rp','resource')]:
     with zipfile.ZipFile(io.BytesIO(a.read('mizuno_cit_'+k+'.mcpack')))as other:
      summary[k]=verify(layer+'_packs/mzc/',other)

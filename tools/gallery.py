@@ -14,7 +14,7 @@ BP = "behavior_packs/mzc/"
 RP = "resource_packs/mzc/"
 # Three rows of five. A two-block painting is directly under the crosshair.
 FIRST = [
-    "item_frame_0", "torch_0_wall", "painting_2c", "clock_0b", "painting_0a",
+    "torch_5_wall", "spruce_leaves_2a", "painting_2c", "poppy_0_wall", "red_tulip_0_wall",
     "white_banner_1", "oak_sign_1", "oak_sapling_1_wall", "item_frame_1a", "acacia_sign_coffee",
     "painting_decor_32", "painting_decor_32a", "painting_decor_32b", "torch_3a_wall", "orange_carpet_0a",
 ]
@@ -41,8 +41,10 @@ def catalog(old, bp, version):
                 and (v["count"] == 1 or v["direction"] in ("up", "down"))}
     require(eligible == set(views) and len(set(FIRST)) == 15 and set(FIRST) <= eligible, "Wall list")
     data["WALL"] = FIRST + [k for k in cat if k in eligible and k not in FIRST]
-    data["NATIVE_WALL"] = [k for k in data["WALL"] if views[k].get("native")]
-    require(data["NATIVE_WALL"] == FIRST[10:13], "Expected the three native spice shelves in row three")
+    # The room sets only the facing. A fresh display must render the original block.
+    for k in data["WALL"]:
+        desc = json.loads(bp[f"blocks/{k}.json"])["minecraft:block"]["description"]
+        require(desc["states"]["mzc:turn"][0] == 0, f"Expected upright wall display for {k}")
     data["VERSION"] = version
     print(f'{len(cat)} exhibits, {len(views)} wall decorations, {len(data["TAKE"])} merged placements')
     return b"".join(b"export const " + k.encode() + b"=" + encode(v) + b";\n" for k, v in data.items())

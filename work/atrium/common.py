@@ -28,6 +28,14 @@ def save(p,data):
  else:p.write_text(data if isinstance(data,str) else js(data),'utf-8')
 def sha(x):return hashlib.sha256(x if isinstance(x,bytes) else x.read_bytes()).hexdigest()
 BASE_SHA256='5d7765a341f67619e959dfa5ed871a6af821fe71df1c66d25edbc4306fc73e10'
+def previous_addon(version):
+ """Read a missing historical build from the local checkout without restoring it to outputs."""
+ assert version in ('1.2.8','1.2.9','1.2.10')
+ path=OUT/f'Mizuno_CIT_{version}.mcaddon'
+ if path.is_file():return path
+ blob='HEAD:'+path.relative_to(ROOT).as_posix()
+ return io.BytesIO(subprocess.check_output(['git','show',blob],cwd=ROOT))
+
 def ensure_baseline():
  """Unpack the pinned 1.2.5 fixture only for migration tests and legacy builds."""
  import tempfile

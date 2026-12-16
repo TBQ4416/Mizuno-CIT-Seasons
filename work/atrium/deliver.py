@@ -28,7 +28,7 @@ def wall_addon():
  packs=project.load_packs()
  # A rolled decoration keeps its original unrolled permutations and all old yaw values.
  changed=[]
- with zipfile.ZipFile(OUT/'Mizuno_CIT_1.2.8.mcaddon') as old:
+ with zipfile.ZipFile(previous_addon('1.2.8')) as old:
   for key,prefix in project.ADDON.items():
    with zipfile.ZipFile(io.BytesIO(old.read(key))) as prev:
     for name in prev.namelist():
@@ -48,7 +48,7 @@ def wall_addon():
      assert doc==json.loads(prev.read(name)),name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.10.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.11.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -59,7 +59,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,10]:return wall_addon()
+ if version==[1,2,11]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

@@ -1,6 +1,6 @@
 import {world,system,ItemStack} from "@minecraft/server";
 import {ActionFormData,ModalFormData} from "@minecraft/server-ui";
-import {CAT,G,SPECIAL,TAKE,HINTS,WALL,NATIVE_WALL,VERSION} from "./catalog.js";
+import {CAT,G,SPECIAL,TAKE,HINTS,WALL,VERSION} from "./catalog.js";
 
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","je_cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
@@ -54,7 +54,7 @@ function fill(x0,y0,z0,x1,y1,z1,name){
   cmd("fill "+x+" "+y+" "+id,true);
 }
 function one(x,y,z,name){fill(x,y,z,x,y,z,name);}
-function display(key,x,y,z,wallTest=false){
+function display(key,x,y,z){
   const meta=CAT[key];
   if(!meta){issue("Unknown model "+key);return;}
   if(meta.shutters){
@@ -71,10 +71,7 @@ function display(key,x,y,z,wallTest=false){
     }
     return;
   }
-  const states=meta.facing?['"minecraft:cardinal_direction"="'+meta.face+'"']:[];
-  // Use the same renderer before and after the first tilt, only in the wall trial.
-  if(wallTest&&!NATIVE_WALL.includes(key))states.push('"mzc:turn"=4');
-  const state=states.length?" ["+states.join(",")+"]":"";
+  const state=meta.facing?' ["minecraft:cardinal_direction"="'+meta.face+'"]':"";
   const ok=cmd("setblock "+pos(x,y,z)+" "+ID+key+state);
   if(!ok && dim().getBlock(point(x,y,z))?.typeId!==ID+key)issue("Missing "+key);
 }
@@ -273,7 +270,7 @@ function writeShelves(keys,id){
     const m=CAT[keys[i]];
     const a=cell(m,i);
     if(m.direction==="north"&&m.count>1)one(a[0],0,a[2],"spruce_planks");
-    display(keys[i],...a,id==="wall");
+    display(keys[i],...a);
     if(id==="links"||id==="life"||id==="clay")for(const b of neighbours(keys[i],...a))display(...b);
   }
 }
@@ -331,7 +328,7 @@ function view(player,cafeView,wallView=false){
 function wallHint(player){
   player.sendMessage("§b壁挂旋转杖 §f每次顺时针转 22.5°，潜行反转。普通杖调水平朝向。");
   if(page?.id==="wall"&&page.index===0)
-    player.sendMessage("§6壁挂试转 §f· 第三排左起是深色、原木、浅色三款调料架。转动其中一款，看看光影变化。重选「壁挂试转」可重置展台。");
+    player.sendMessage("§6壁挂试转 §f· 第一排画作左边是烛台和红饰松枝，右边是虞美人和红色郁金香。第三排左侧有三款调料架，可转动对照。重选「壁挂试转」可重置展台。");
 }
 function showPage(player,ref,move=true){
   if(!location||busy)return;

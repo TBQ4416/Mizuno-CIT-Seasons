@@ -11,7 +11,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 ATRIUM = ROOT / "work/atrium"
 RELEASE = ROOT / "outputs/水野四季馆"
-TEMPLATE = RELEASE / "Mizuno_Seasons_1.0.4.mcworld"
+TEMPLATE = RELEASE / "Mizuno_Seasons_1.0.5.mcworld"
 ORIGINAL = ATRIUM / "inputs/original.mcpack"
 DIST = ROOT / "dist"
 PACKS = {
@@ -67,10 +67,10 @@ def load_packs():
             name = f.relative_to(tree).as_posix()
             safe(name)
             require(not f.is_symlink() and f.resolve().is_relative_to(tree.resolve()), f)
-            require(f.suffix.lower() in {".json", ".js", ".lang", ".png", ".ogg",
+            require(f.suffix.lower() in {".material", ".json", ".js", ".lang", ".png", ".ogg",
                                          ".tga", ".mcfunction", ".mcstructure"}, f)
             payload = f.read_bytes()
-            if name.endswith(".json"):
+            if name.endswith((".json", ".material")):
                 json.loads(payload.decode("utf-8-sig"))
             files[name] = payload
         require(len(files) == len(set(k.casefold() for k in files)), "Case collision")

@@ -6,6 +6,7 @@ const wait=n=>new Promise(resolve=>system.runTimeout(resolve,n));
 const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
 const shelves=["painting_decor_32","painting_decor_32a","painting_decor_32b"];
+const front=["torch_5_wall","spruce_leaves_2a","painting_2c","poppy_0_wall","red_tulip_0_wall"];
 
 async function run(){
     const dim=world.getDimension("overworld");
@@ -40,61 +41,54 @@ async function run(){
             player.isSneaking=false;
             await wait(10);
         }
+        assert(front.every((k,i)=>WALL[i]===k),"first page light, painting and plants");
         assert(shelves.every((k,i)=>WALL[10+i]===k),"first page shelf order");
         const pages=Math.ceil(WALL.length/15);
-        const retired=new Set();
         const atAnchor=(e,b)=>{
             const p=e.location;
             return p.x===b.x+.5&&p.y===b.y&&p.z===b.z+.5;
         };
-        async function inspectPage(n){
+        function inspectPage(n){
             const keys=WALL.slice(n*15,(n+1)*15);
-            const expected=keys.filter(k=>!shelves.includes(k)).length;
             const label="page "+(n+1);
-            let current=helpers();
-            for(let t=0;t<20&&current.length!==expected;t++){
-                await wait(2);
-                current=helpers();
-            }
-            assert(current.length===expected,label+" expected "+expected+" projections, got "+current.length);
-            assert(current.every(e=>!retired.has(e.id)),label+" reused previous art");
+            assert(helpers().length===0,label+" upright wall projection");
             for(const [i,k] of keys.entries()){
                 const m=CAT[k],x=(i%5-2)*4,z=-11-Math.floor(i/5)*7+(m.depth?2:1);
                 const y=m.count===1?2:m.direction==="down"?3:1;
-                const native=shelves.includes(k),anchor=at(x,y,z);
-                const found=current.filter(e=>atAnchor(e,anchor));
-                assert(found.length===(native?0:1),label+" wrong projection count at "+k);
-                if(native)assert(anchor.permutation.getState("mzc:wall_roll")===0,label+" tilted shelf "+k);
-                else assert(found[0].getProperty("mzc:roll")===0,label+" nonzero projection "+k);
+                const anchor=at(x,y,z);
+                if(shelves.includes(k))assert(anchor.permutation.getState("mzc:wall_roll")===0,label+" tilted shelf "+k);
+                if(k==="torch_5_wall")assert(anchor.permutation.getState("mzc:lit")===true,label+" unlit candelabrum");
                 for(let j=0;j<m.count;j++){
                     const b=at(x,y+j*(m.direction==="down"?-1:1),z);
                     assert(b.typeId==="mzc:"+k,label+" expected "+k+" got "+b.typeId);
-                    assert(b.permutation.getState("mzc:turn")===(native?0:4),label+" wrong turn for "+k+" part "+j);
+                    assert(b.permutation.getState("mzc:turn")===0,label+" wrong turn for "+k+" part "+j);
                 }
             }
-            return current;
+            return keys.length;
         }
         let count=0;
         for(let n=0;n<pages;n++){
-            const current=await inspectPage(n);
+            count+=inspectPage(n);
+            if(n===0||n===pages-1)log("checked page "+(n+1)+" art="+helpers().length);
             if(n===0){
-                const original=current.find(e=>atAnchor(e,target())).id;
+                // Test both removal paths: return to zero, then tilt again and change page.
                 for(const step of [1,0,1]){
                     await click(wand,target(),step===0);
-                    const found=helpers().filter(e=>atAnchor(e,target()));
-                    assert(found.length===1&&found[0].id===original&&found[0].getProperty("mzc:roll")===step&&
-                        target().permutation.getState("mzc:turn")===4,"painting projection at step "+step);
+                    if(!step){
+                        inspectPage(n);
+                        continue;
+                    }
+                    const found=helpers();
+                    assert(found.length===1&&atAnchor(found[0],target())&&found[0].getProperty("mzc:roll")===step&&
+                        target().permutation.getState("mzc:turn")===4,"tilted painting projection");
                 }
             }
-            for(const e of current)retired.add(e.id);
-            count+=WALL.slice(n*15,(n+1)*15).length;
-            if(n===0||n===pages-1)log("checked page "+(n+1)+" art="+current.length);
             await click(next,at(0,0,-9));
-            assert(helpers().every(e=>!retired.has(e.id)),"leftover wall art from page "+(n+1));
+            assert(helpers().length===0,"leftover wall art from page "+(n+1));
         }
         assert(at(-8,2,-10).typeId==="mzc:item_frame_0","interaction page");
         await click(prev,at(0,0,-9));
-        await inspectPage(pages-1);
+        inspectPage(pages-1);
         return {pages,walls:count,slot:wand+1,art:helpers().length};
     }finally{
         if(player.isValid)player.disconnect();

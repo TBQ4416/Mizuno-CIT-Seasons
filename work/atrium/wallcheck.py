@@ -1,6 +1,8 @@
 """Verify wall controllers and native shelf rotations against the original block faces."""
 from collections import Counter, defaultdict
 from itertools import product
+from copy import deepcopy
+from PIL import Image
 import json, math, re
 from common import BP, RP, CAT, bp, read, js
 from viewdata import rotate
@@ -19,9 +21,38 @@ models = {g['description']['identifier']:g for g in geos}
 views = json.loads((BP/'scripts/wall_data.js').read_text('utf8').split('views=')[1].strip().rstrip(';'))
 
 
-def routes():
+def check_frames(tex, names, expr, array, spec):
+    """Reconstruct every sampled UV rectangle from the shipped controller."""
+    with Image.open(RP/(tex+'.png')) as image:
+        w,h=image.size
+    ticks=spec['ticks_per_frame']
+    assert w==16 and h%w==0 and len(names)==h//w and 1<len(names)<=96, tex
+    assert not spec.get('blend_frames') and 'frames' not in spec, tex
+    assert expr==f'{array}[math.mod(math.floor(q.life_time * 20.0 / {ticks}), {len(names)})]', expr
+    first=models[names[0]]
+    for i,name in enumerate(names):
+        model=models[name]
+        assert model['description']==dict(first['description'],identifier=name,texture_width=w,texture_height=h)
+        bones=deepcopy(model['bones'])
+        for bone in bones:
+            for cube in bone.get('cubes',[]):
+                for uv in cube['uv'].values():
+                    uv['uv'][1]-=w*i
+                    for start,extent in zip(uv['uv'],uv['uv_size']):
+                        assert 0<=start<=w and 0<=start+extent<=w,(name,uv)
+        assert bones==first['bones'], (tex,i)
+    # The ordinary face comparison below checks the first frame's UVs and
+    # vertices against the actual block. All others must match after unwrapping.
+
+
+def routes(animations=None):
     """Expand each controller's condition and both array selectors into actual passes."""
     passes = defaultdict(list)
+    if animations is None:animations=[]
+    sheets={x['flipbook_texture']:x for x in read(RP/'textures/flipbook_textures.json')}
+    used=set()
+    cutout=read(RP/'materials/entity.material')['materials']
+    assert cutout['mzc_wall_cutout:entity_alphatest']=={'-states':['DisableCulling']}
     assert actor['identifier'] == client['identifier'] == 'mzc:wall_art'
     n = sum(len(v['frames']) for v in views.values())
     assert sorted(i for v in views.values() for i in v['frames']) == list(range(n))
@@ -41,14 +72,25 @@ def routes():
             assert len(entries) == hi-lo and expr == f'{name}[{query} - {lo}]', key
             assert all(x.startswith(prefix+'.') for x in entries)
             return [client[names][x.split('.')[1]] for x in entries]
-        geom = resolve('geometries', c['geometry'], 'Geometry', 'geometry')
         tex = resolve('textures', c['textures'][0], 'Texture', 'textures')
+        if any(t in sheets for t in tex):
+            assert len(tex)==1
+            (name,entries),=c['arrays']['geometries'].items()
+            assert all(e.startswith('Geometry.') for e in entries)
+            frames=[client['geometry'][e.split('.')[1]] for e in entries]
+            check_frames(tex[0],frames,c['geometry'],name,sheets[tex[0]])
+            used.update(frames)
+            animations.append((lo,tex[0],len(frames)))
+            geom=frames[:1]
+        else:
+            geom = resolve('geometries', c['geometry'], 'Geometry', 'geometry')
+            used.update(geom)
         shader = client['materials'][c['materials'][0]['*'].removeprefix('Material.')]
         for i, (g,t) in enumerate(zip(geom,tex),lo):
             assert g in models and (RP/(t+'.png')).is_file(), (key,i,g,t)
             passes[i].append((g,t,shader))
     assert set(passes) == set(range(n))
-    assert {g for layers in passes.values() for g,_,_ in layers} == models.keys()
+    assert used == models.keys()
     return passes
 
 
@@ -75,7 +117,8 @@ def faces(g, layer=None, mats=None, offset=0):
                     m = mats[face.pop('material_instance','*')]
                     if isinstance(m,str):m = mats[m]
                     tex, = atlas[m['texture']]['textures']
-                    material = (tex,'entity_alphablend' if m['render_method']=='blend' else 'entity_alphatest')
+                    material = (tex,{'blend':'entity_alphablend',
+                                    'alpha_test_single_sided':'mzc_wall_cutout'}[m['render_method']])
                 yield (name,js(shape),side,js(face),material)
 
 
@@ -159,7 +202,15 @@ def verify():
         for lang in ('en_US','zh_CN'):
             key = fields['minecraft:display_name']['value']+'='
             assert (RP/'texts'/(lang+'.lang')).read_text('utf8').count(key)==1
-    passes = routes()
+    animations=[]
+    passes = routes(animations)
+    expected=Counter()
+    for k in ('painting_decor_41','torch_5_wall','torch_5a_wall','torch_8_wall','torch_9_wall'):
+        i=views[k]['frames'][1]
+        if k=='painting_decor_41':expected[i,'textures/blocks/mzc/cit_painting_decor_41',6]+=1
+        if k=='torch_8_wall':expected[i,'textures/blocks/mzc/life_fire',32]+=1
+        else:expected[i,'textures/blocks/mzc/cit_torch_flame',14]+=1
+    assert Counter(animations)==expected,animations
     assert {k for k,v in views.items() if v.get('native')} == SHELVES
     assert set(views) == {k for k,r in CAT.items() if r['放置方式']=='壁挂' and
                           not ('向右' in r['占位'] or '两侧' in r['占位'])}
@@ -230,7 +281,8 @@ def verify():
     stats = dict(walls=len(views),tall=sum('height' in v for v in views.values()),
                  reversed=sum('reverse' in v for v in views.values()),views=len(passes),
                  controllers=len(controllers),models=len(models),faces=face_count,poses=checks,
-                 nativePoses=native_checks,permutations=total)
+                 nativePoses=native_checks,permutations=total,
+                 animatedLayers=len(animations),frameChecks=sum(f for _,_,f in animations))
     print(js(stats))
     return stats
 

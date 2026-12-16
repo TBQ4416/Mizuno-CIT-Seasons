@@ -1,5 +1,5 @@
 import {world,system,BlockPermutation,ItemStack} from "@minecraft/server";
-import {prepareWall,wallPose} from "./wall.js";
+import {wallPose} from "./wall.js";
 const forms=["mzc:spruce_leaves_0","mzc:spruce_leaves_1","mzc:spruce_leaves_1a","mzc:birch_leaves_2","mzc:birch_leaves_2a","mzc:oak_leaves_2","mzc:oak_leaves_2a"], trim="mzc:leaf_trim",kind="mzc:form",spin="mzc:step";
 const dirs=["north","east","south","west"],A="minecraft:cardinal_direction",T="mzc:turn";
 const leaves=new Set("oak spruce birch jungle acacia dark_oak mangrove cherry azalea flowering_azalea pale_oak".split(" ").map(n=>"minecraft:"+n+"_leaves"));
@@ -72,7 +72,7 @@ function unfill(b,e,p,creative){
    if(remainder)b.dimension.spawnItem(remainder,b.center());
   }catch(err){b.setPermutation(orig);throw err;}
  }
- cut(e,b,false);prepareWall(b);return true;
+ cut(e,b,false);return true;
 }
 world.afterEvents.entityLoad.subscribe(({entity:e})=>{if(e.typeId===trim)track(e);});
 world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:q,player:p})=>{

@@ -3,13 +3,15 @@ import io
 import json
 import struct
 import time
-from baker import D, WORK, Session, js, nbt, read, save, startworld
+from baker import BP, D, WORK, Session, js, nbt, read, save, startworld
 
 
 def fixture():
     # Only the disposable test driver gets GameTest. Don't edit the hard-linked
     # release packs or use a live player save to test persistence.
-    world = startworld('walltest', (D / 'walltest.js').read_text('utf-8-sig'), packs=True)
+    world = startworld('walltest', (D / 'walltest.js').read_text('utf-8-sig'),
+                       files={'scripts/wall_data.js': (BP / 'scripts/wall_data.js').read_bytes()},
+                       packs=True)
     dat = world / 'level.dat'
     level = nbt(dat)
     level['experiments'] = nbt(D.parent / 'bed121/lab.dat')['experiments']

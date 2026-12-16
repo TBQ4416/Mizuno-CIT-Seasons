@@ -17,6 +17,7 @@ SEL='minecraft:selection_box'
 MULTI='minecraft:multi_block_part'
 WALL='mzc:wall_art'
 TEX=read(RP/'textures/terrain_texture.json')['texture_data']
+STRIPS={row['flipbook_texture']:row for row in read(RP/'textures/flipbook_textures.json')}
 models={}
 slots=[]
 catalog={}
@@ -66,6 +67,7 @@ def split(k,b,values):
                     if isinstance(mat,str):mat=mats[mat]
                     path,=TEX[mat['texture']]['textures']
                     assert (RP/(path+'.png')).exists(),path
+                    assert mat['render_method'] in ('alpha_test_single_sided','blend'),(k,mat)
                     groups.setdefault((path,mat['render_method']=='blend'),{})[side]=face
                     source+=1
                 for material,uv in groups.items():
@@ -160,6 +162,31 @@ def compile_block(k):
     b['permutations'].append(dict(condition=test,components=comps))
     output(path,doc)
 
+def frame_models(source,path):
+    """A terrain flipbook isn't applied to an entity. Select a 16px UV window
+    in the original PNG, with unchanged bones, material, face rotation and scale.
+    Bake only the animated layer so the mount never moves with the flame.
+    """
+    spec=STRIPS[path]
+    with Image.open(RP/(path+'.png')) as im:
+        width,height=im.size
+    assert width==16 and height>width and height%width==0,path
+    assert not spec.get('blend_frames') and 'frames' not in spec,path
+    ticks=spec['ticks_per_frame']
+    count=height//width
+    assert 1<=count<=96 and type(ticks)==int and ticks>0,path
+    frames=[]
+    for i in range(count):
+        g=deepcopy(source)
+        name=g['description']['identifier']+f'_h{height}_f{i}'
+        g['description'].update(identifier=name,texture_height=height)
+        for bone in g['bones']:
+            for cube in bone.get('cubes',[]):
+                for face in cube['uv'].values():
+                    face['uv'][1]+=i*width
+        frames.append(g)
+    return frames,f'math.mod(math.floor(q.life_time * 20.0 / {ticks}), {count})'
+
 def generate():
     models.clear()
     slots.clear()
@@ -172,7 +199,8 @@ def generate():
     anchor={'description':dict(identifier='geometry.mzc.wall.anchor',texture_width=16,texture_height=16),
         'bones':[dict(name='hidden',pivot=[0,0,0],cubes=[dict(origin=[0,0,0],size=[1,1,1],uv=[0,0])])]}
     output(RP/'models/blocks/mzc/wall_anchor.geo.json',{'format_version':'1.21.0','minecraft:geometry':[anchor]})
-    output(RP/'models/entity/wall_art.geo.json',{'format_version':'1.21.0','minecraft:geometry':list(models.values())})
+    shapes={g['description']['identifier']:g for g in models.values()}
+    used={}
     actor=read(BP/'entities/glass_shell.json')
     desc=actor['minecraft:entity']['description']
     desc['identifier']=WALL
@@ -190,7 +218,11 @@ def generate():
     output(RP/'animations/wall_art.animation.json',{'format_version':'1.8.0','animations':{'animation.mzc.wall':animation}})
     renderers={}
     mapping={'geometries':{},'textures':{}}
-    client=dict(identifier=WALL,materials={'default':'entity_alphatest','blend':'entity_alphablend'},
+    # Each cutout plane already has explicit front and back UVs. Drawing
+    # both sides of each face causes conflicting, mirrored pixels on leaves.
+    output(RP/'materials/entity.material',{'materials':{'version':'1.0.0',
+        'mzc_wall_cutout:entity_alphatest':{'-states':['DisableCulling']}}})
+    client=dict(identifier=WALL,materials={'default':'mzc_wall_cutout','blend':'entity_alphablend'},
       animations={'orient':'animation.mzc.wall'},scripts={'animate':['orient']},render_controllers=[])
     # Group by number of layers and shader. Bound each array, including geometry arrays.
     ordered=sorted(enumerate(slots),key=lambda v:(v[1][3],len(v[1][4]),v[0]))
@@ -203,7 +235,13 @@ def generate():
     while start<len(ordered):
         _,(_,_,_,blend,front)=ordered[start]
         end=start+1
-        while end<min(start+96,len(ordered)) and ordered[end][1][3]==blend and len(ordered[end][1][4])==len(front):end+=1
+        # Isolate animated views without renumbering persisted mzc:view IDs.
+        # Each layer has its own clock, including the two different strips on the twin candles.
+        if not any(path in STRIPS for _,path in front):
+            while end<min(start+96,len(ordered)):
+                other=ordered[end][1]
+                if other[3]!=blend or len(other[4])!=len(front) or any(path in STRIPS for _,path in other[4]):break
+                end+=1
         for n in range(len(front)):
             controller='controller.render.mzc.wall_'+str(start)+'_'+str(n)
             x="q.property('mzc:view')"
@@ -213,23 +251,34 @@ def generate():
             for col,(key,typ) in enumerate((('geometries','Geometry'),('textures','Texture'))):
                 arr='Array.'+typ[0].lower()+str(start)+'_'+str(n)
                 names=[]
-                for _,(_,_,_,_,layers) in ordered[start:end]:
-                    name=layers[n][col]
+                refs=[slot[4][n][col] for _,slot in ordered[start:end]]
+                index=f'{x} - {start}'
+                if col==0:
+                    geo,path=front[n]
+                    if path in STRIPS:
+                        assert end==start+1
+                        frames,index=frame_models(shapes[geo],path)
+                        refs=[g['description']['identifier'] for g in frames]
+                        used.update(zip(refs,frames))
+                    else:
+                        used.update((name,shapes[name]) for name in refs)
+                for name in refs:
                     alias=mapping[key].setdefault(name,typ[0].lower()+str(len(mapping[key])))
                     names.append(typ+'.'+alias)
                 arrays[key]={arr:names}
-                select=f'{arr}[{x} - {start}]'
+                select=f'{arr}[{index}]'
                 if col==0:rec['geometry']=select
                 else:rec['textures']=[select]
             renderers[controller]=rec
         start=end
     for key,typ in [('geometries','geometry'),('textures','textures')]:
         client[typ]={v:k for k,v in mapping[key].items()}
+    output(RP/'models/entity/wall_art.geo.json',{'format_version':'1.21.0','minecraft:geometry':list(used.values())})
     output(RP/'entity/wall_art.entity.json',{'format_version':'1.26.70','minecraft:client_entity':{'description':client}})
     output(RP/'render_controllers/wall_art.json',{'format_version':'1.10.0','render_controllers':renderers})
     for path,data in files.items():
         if path.exists() and path.read_text('utf8')==data:continue
         if '--check' in sys.argv:raise AssertionError('Stale wall resource: '+str(path))
         save(path,data)
-    print(len(catalog),'wall decorations,',len(ordered),'views,',len(models),'meshes,',len(renderers),'render passes across all groups')
+    print(len(catalog),'wall decorations,',len(ordered),'views,',len(used),'meshes,',len(renderers),'render passes across all groups')
 if __name__=='__main__':generate()
