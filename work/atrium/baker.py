@@ -3,7 +3,7 @@ from common import *
 import nbtlib as nb
 import threading,msvcrt,time,socket,contextlib
 TITLE='水野四季馆 · 花时漫游'
-VERSION=[1,0,0]
+VERSION=[1,0,1]
 def uid(k):
  return str(uuid.uuid5(uuid.NAMESPACE_URL,'mizuno-seasons/'+k))
 def manifest(title,k,kind='script',deps=None):

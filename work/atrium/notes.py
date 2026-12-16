@@ -1,7 +1,7 @@
 """Visitor hand-off and the reproducible record of the packaged edition."""
 from common import *
-WORLD=OUT/'Mizuno_Seasons_1.0.0.mcworld'
-EXTRA=OUT/'Mizuno_CIT_1.2.7.mcaddon'
+WORLD=OUT/'Mizuno_Seasons_1.0.1.mcworld'
+EXTRA=OUT/'Mizuno_CIT_1.2.8.mcaddon'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
 heading='水野四季馆  ·  花时漫游'
@@ -9,7 +9,7 @@ def writeText(name,t):
  p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
 def opening():
  text=f"""{heading}
-基岩版 26.70 起  /  展馆 1.0.0  /  装饰 1.2.7
+基岩版 26.70 起  /  展馆 1.0.1  /  装饰 1.2.8
 
 先打开哪一个文件
 
@@ -19,13 +19,13 @@ def opening():
 1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
 
 想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
-更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.7 即可。
+更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.8 即可。
 从 1.2.5 升级后，走近以前铺好的花窗，等附近区块加载，装饰包会补齐横铺的接缝。
-只在本展馆参观无需另装。若之前已导入内置 1.2.6 的先行版，新馆里原有天窗已连好，无需重建。
+从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.8。
 
 想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
 用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
-想看短片，打开 {MP4.name}。画面按存档方块和材质离线渲染，实际光影以游戏为准。
+{MP4.name} 是 1.0.0 版参观短片。新版花窗可在 1.0.1 地图和配套离线导览中查看。
 
 从樱花树下出发
 
@@ -46,8 +46,9 @@ def opening():
 
 1　彩陶花窗馆 → 琉璃露台 / 花窗仰望
    陶瓦廊有上下传送牌。上层目标落点为 -48.5  71  8.5，楼下为 -48.5  64  11.5。
-   13 款同色玻璃横铺都在顶面和底面连纹。青色六面连纹，另 12 款竖放保留窗棂。
-   例如四块同色竖窗从上到下依次显示 2、1、1、0 号图。不同颜色之间会留下边框。
+   顶面和底面直接用 Mizuno 的原图。青色六面都能向四周连接，其余 12 色沿一条线连纹。
+   单块显示 3 号图，两块用 2、0，三块用 2、1、0，再加一格就多一段 1 号图。
+   成片时南北成列，列与列之间保留窗棂。东西向单排会自动转向。不同颜色之间各自收边。
    在「材料与互动用品」中领取「花窗天顶」或「连纹窗与栅栏」，到庭院试铺 3 × 3，再挖掉中心格。
 2　麦香食街 → 麦穗烘焙坊与榛果咖啡馆
    试试 #444 吐司机、#521 手摇磨豆机和 #451 蛋糕。可分次吃的餐点吃完约 45 秒后补齐。
@@ -77,24 +78,27 @@ def proof():
   else:assert 'SEASONS SUCCESS' in t,log
   if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
   if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t
-  assert '1.2.7' in t
+  assert '1.2.8' in t
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
  assert sha(MP4)==film['sha256']
  checks=[WORLD,EXTRA,HTML,MP4]
  assert all(p.is_file()for p in checks)
- assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,7])==2
+ assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,8])==2
  assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
  assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
  assert old['already']==old['after']==old['match']==300
+ assert cap['originals']==cap['decoded']==boards['textures']==95 and cap['horizontal']==832
+ assert boards['rotated']==[36,36] and boards['pixels']==boards['actual']*256
  assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
  checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
- text=f"""{heading}  /  验收记录
+ (OUT/'SHA256SUMS.txt').write_bytes((checksums+'\n').encode('ascii'))
+ text=f"""{heading}  /  验收记录（展馆 1.0.1 · 装饰 1.2.8）
 基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-16
 
 成品复核
 · 地图压缩包内 {cert['archive']['files']:,} 项。验证 LevelDB 可读，世界内 2 个行为包和 3 个资源包的标识与版本对应。
-· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.7 和地图内嵌版逐个文件一致。
+· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.8 和地图内嵌版逐个文件一致。
 · {audit['placed']:,} 个地图构件方块与保存的数据对照。展品陈列记录 {audit['placements']:,} 处。
 · 图鉴 1,059 款，其中 980 个主款、79 个合并摆法。地图中 6 个兼容变体不另占图鉴编号。
 · 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
@@ -102,6 +106,7 @@ def proof():
 · 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
 
 连接玻璃
+· Java 原包 13 组规则和 {cap['originals']} 张玻璃 PNG 已核对，贴图逐字节一致。南北和东西两种铺法各测 1 至 32 格，合计 {cap['horizontal']} 组，每组检查顶面和底面。
 · 静态枚举 13 色共 {cap['patterns']:,} 种邻接情形，检查 {cap['checks']:,} 个可见面、{cap['columns']:,} 组竖纹和 {cap['seams']:,} 组接边像素。
 · 服务端另测 {glass['count']:,} 种平面排列，含跨区块、挖空、更换颜色和多层叠放，共 {glass['hits']:,} 次状态核对。
 · 重新读档核对 {match['cells']:,} 个玻璃与陶瓦坐标，状态不符 {match['bad']} 处。
@@ -117,7 +122,7 @@ def proof():
 离线文件
 · 浏览器离线读取全部 {gallery['cards']:,} 张图鉴卡、{gallery['plans']} 张位置图、{gallery['angles']} 张全景和 {gallery['posters']} 张取景图。核对 {gallery['pins']:,} 个标点，无越界。
 · 试铺预览读取 {boards['textures']} 张实际玻璃贴图，核对 {boards['seen']:,} 组面向和邻接组合，复查 {boards['actual']:,} 个绘制出的格子。
-· MP4 全片解码通过。1920 × 1080，24 帧每秒，{film['frames']:,} 帧，{film['seconds']:.2f} 秒。
+· 1.0.0 版短片仅供参观路线参考。MP4 全片解码通过。1920 × 1080，24 帧每秒，{film['frames']:,} 帧，{film['seconds']:.2f} 秒。
 · 展品图、全景和影片为离线渲染。没有启动 Windows 游戏客户端核对最终着色、设备声音和实际帧率。
 
 文件 SHA-256

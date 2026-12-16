@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内已发行的 1.2.7 装饰包和 1.0.0 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.8 装饰包和 1.0.1 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,11 +38,11 @@ python tools/edit_models.py --apply
 python tools/project.py world
 ```
 
-第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.7 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面的独立玻璃贴图在 `packs/RP/textures/blocks/mzc/ctm/cap`。
+第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.8 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面直接引用 `packs/RP/textures/blocks/mzc/ctm` 中的原图。修改连接规则时只需在 `work/atrium/roofpane.py` 调整原图编号和模型朝向，并同步试铺预览与测试。
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并将发行页的离线导览 HTML 放到 `outputs/水野四季馆`。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.1 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -51,7 +51,7 @@ npm run test:guide
 npm run test:browser
 ```
 
-玻璃检查遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
+`npm test` 会先用 `check_art.py` 将所有玻璃 PNG 与 Java 原包逐字节比对，再遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
 
 ## 重建展馆
 
@@ -74,12 +74,12 @@ python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。历史版 `deliver.py` 限定了从 1.2.5 到 1.2.7 的变更范围，仅适用于复核本次发行。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 限定了从 1.2.5 到 1.2.8 的变更范围，仅适用于复核本次玻璃更新。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
 ```powershell
-$env:MZC_PACK_ROOT = 'build/rebuild127'
+$env:MZC_PACK_ROOT = 'build/rebuild128'
 try {
     python roofpane.py
     node capcheck.cjs
@@ -90,7 +90,7 @@ try {
 
 ## 全景导览与影片
 
-发行页保留完整 HTML 和 MP4，可直接下载。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.1 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
 python viewmesh.py timber

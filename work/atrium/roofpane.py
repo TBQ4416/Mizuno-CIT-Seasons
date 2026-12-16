@@ -1,10 +1,10 @@
-"""Caps for the twelve Java 'faces=sides' glass patterns, delivered in 1.2.7.
+"""Caps for the twelve Java 'faces=sides' glass patterns, delivered in 1.2.8.
 The old 2-bit vertical state survives.  The two additional 3-bit properties store
 only the 47 meaningful planar cases, rather than repeating the full 3D table.
 """
 from common import *
 from copy import deepcopy
-VERSION=[1,2,7]
+VERSION=[1,2,8]
 TABLE=read(D.parent/'life/ctm/table.json')
 COLS=[k[6:]for k,r in CAT.items()if r['分类']=='连接花窗'and k!='glass_cyan']
 assert len(COLS)==12
@@ -96,6 +96,22 @@ function getIndex(full, same) {
  script=script.rstrip()[:-len('    });\n});')]+'    };\n    blockComponentRegistry.registerCustomComponent("mzc:ctm",hooks);\n});\n'
  script+='\n'+(D/'legacy.js').read_text('utf-8-sig')+'\n'
  replace(BP/'scripts/ctm.js',script)
+def original_ends():
+ # Retain every 1.2.7 state. An existing roof can be retextured on load
+ # without a scan or world edit. In a grid the original upright strips run
+ # from north to south. An east-west row rotates the entire pane as a unit.
+ assert TABLE['labels']==['up','down','north','south','west','east']
+ out={}
+ for mask in range(0,64,4):
+  base,diagonals=TABLE['plans'][mask]
+  ns,ew=(mask>>2)&3,(mask>>4)&3
+  ends=ns or ew
+  entry=([3,0,2,1][ends],[3,2,0,1][ends],not ns and bool(ew))
+  for j in range(1<<len(diagonals)):
+   assert out.setdefault(tiles[base+j],entry)==entry
+ assert len(out)==47
+ return out
+ends=original_ends()
 def updated(col):
  path=f'blocks/glass_{col}.json';src=read(ORIG_BP/path);block=src['minecraft:block']
  orig=deepcopy(block['components'][A])
@@ -105,8 +121,8 @@ def updated(col):
  block['components'][NB]={'neighbor_directions':TABLE['labels']}
  def mats(join,tile):
   side=f'mzc_ctm_{col}_{[3,0,2,1][join]}'
-  cover=lambda t:f'mzc_cap_{col}_{t}' if t else f'mzc_ctm_{col}_3'
-  top,bottom=cover(tile),cover(mirror[tile])
+  top,bottom,_=ends[tile]
+  top,bottom=f'mzc_ctm_{col}_{top}',f'mzc_ctm_{col}_{bottom}'
   return {k:{**v,'texture':top if k=='pane_up'else bottom if k=='pane_down'else side}for k,v in orig.items()}
  block['permutations']=[]
  assert orig==mats(0,0)
@@ -114,12 +130,14 @@ def updated(col):
   for join in range(3 if t else 4):
    if not t and not join:continue
    expr=' && '.join(f"q.block_state('{prop}') == {n}"for prop,n in code((t<<2)+join).items() if join!=3 or prop==props[0])
-   block['permutations'].append({'condition':expr,'components':{A:mats(join,t)}})
+   components={A:mats(join,t)}
+   if ends[t][2]:components['minecraft:transformation']={'rotation':[0,90,0]}
+   block['permutations'].append({'condition':expr,'components':components})
  assert len(block['permutations'])==141
  assert block['components'][ITEM]==read(ORIG_BP/path)['minecraft:block']['components'][ITEM]
  replace(BP/path,src)
 def build():
- # Never regenerate the 1.2.7 fixture over source files or a previous run.
+ # Never regenerate the 1.2.8 fixture over source files or a previous run.
  if WINDOW.is_relative_to(DEV_PACKS) or WINDOW.is_relative_to(REF.resolve()):
   raise ValueError(f'Protected pack directory: {WINDOW}')
  if WINDOW.exists() and any(WINDOW.iterdir()):
@@ -132,31 +150,18 @@ def build():
    if x.get('uuid'):x['version']=VERSION
   replace(p/'manifest.json',m)
   for x in (b/'texts').glob('*.lang'):
-   replace(p/'texts'/x.name,x.read_bytes().replace(b'1.2.5',b'1.2.7'))
+   replace(p/'texts'/x.name,x.read_bytes().replace(b'1.2.5',b'1.2.8'))
  runtime()
- root=RP/'textures/blocks/mzc/ctm/cap'
- input=WORK/'caps.json';save(input,dict(signatures=corners(),root=str(root)))
- # The renderer always writes to a fresh material folder. Publishing uses
- # atomic replacement so no archived world can be changed through a hardlink.
- scratch=WORK/('panes-'+uuid.uuid4().hex[:8])
- save(input,dict(signatures=corners(),root=str(scratch)))
- subprocess.run(['node',str(D/'leaded.mjs'),str(input)],check=True)
- terrain='textures/terrain_texture.json'
- meta=read(ORIG_RP/terrain)
- for c in COLS:
-  updated(c)
-  for t in range(1,47):
-   f=f'{c}_{t}'
-   replace(root/(f+'.png'),(scratch/(f+'.png')).read_bytes())
-   meta['texture_data'][f'mzc_cap_{f}']={'textures':['textures/blocks/mzc/ctm/cap/'+f]}
- replace(RP/terrain,meta)
- print('updated',len(COLS),'colours,',len(tiles),'horizontal patterns,',len(COLS)*46,'new CTM materials')
+ # All 95 glass tiles already belong to the upstream pack. Neither the
+ # images nor terrain_texture.json are generated, transformed or extended.
+ for c in COLS:updated(c)
+ print('updated',len(COLS),'colours using original CTM 0, 1, 2 and 3')
  assert read(ORIG_BP/'manifest.json')['header']['version']==[1,2,5]
  assert 'mzc:cap_a' not in (ORIG_BP/'scripts/ctm.js').read_text('utf8')
 if __name__=='__main__':
  if not os.environ.get('MZC_PACK_ROOT'):
-  WINDOW=(WORK/'rebuild127').resolve()
+  WINDOW=(WORK/'rebuild128').resolve()
   BP,RP=WINDOW/'BP',WINDOW/'RP'
  build()
- print('Rebuilt 1.2.7 in',WINDOW)
+ print('Rebuilt 1.2.8 in',WINDOW)
 

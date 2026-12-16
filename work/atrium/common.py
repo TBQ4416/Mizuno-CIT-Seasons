@@ -64,7 +64,7 @@ def rows(p):return list(csv.DictReader(p.read_text('utf-8-sig').splitlines()))
 CAT={r['方块 ID'].split(':')[1]:r for r in rows(RELEASE/'Mizuno_Catalog.csv')}
 for k,r in CAT.items():
  if r['分类']=='连接花窗' and k!='glass_cyan':
-  r['用法']='同色上下叠放延长侧面花纹，单块使用 3 号图，两块用 2、0，三块用 2、1、0。横铺时顶面和底面都会按四边与内角连成一片。'
+  r['用法']='同色上下叠放延长侧面花纹，单块使用 3 号图，两块用 2、0，三块用 2、1、0。平铺时顶底也沿同色长条使用原图，双向相邻优先南北，东西单排自动转向。'
 groups=collections.defaultdict(list)
 for k,r in CAT.items():groups[r['分类']].append(k)
 @lru_cache(None)

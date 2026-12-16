@@ -20,10 +20,12 @@ function makeBoard(){
  }
  function material(i){
   const x=i%size,y=Math.floor(i/size),paint=board[i];
-  if(paint===-1)return -1;
+  if(paint===-1)return {tile:-1,turn:0};
   let mask=0;
   sides.forEach(([dx,dy],m)=>{if(at(x+dx,y+dy)===paint)mask|=1<<m});
-  return panes[paint].boards[face][mask];
+  const pane=panes[paint];
+  const turn=face!==2&&pane.across[mask&15]?(face===0?-1:1):0;
+  return {tile:pane.boards[face][mask],turn};
  }
  function recolor(i){
   if(i===-1)return;
@@ -33,7 +35,7 @@ function makeBoard(){
   b.setAttribute('aria-label',text);b.title=text;enterTab(b,c!==-1);
  }
  async function draw(){
-  const seq=++drawSerial,keys=board.map((c,n)=>material(physical(n)));
+  const seq=++drawSerial,cells=board.map((_,n)=>material(physical(n)));
   const item=panes[ink];
   $('laid').textContent=board.filter(n=>n>=0).length+' / '+board.length+' 格';
   $('axisNote').textContent=['朝北俯看 · 上方为北','朝南仰看 · 上方为南','立起后正看 · 上方为天'][face];
@@ -42,12 +44,22 @@ function makeBoard(){
   $('glassCard').innerHTML=esc(row(item.id)[1])+'　#'+item.id+icon('arrow');
   $('explain').textContent=item.id===1032?'青色可在六面连纹。同色相邻时去掉内框，挖空处保留转角。':
   face===2?'同色竖叠延长花纹。单格为 3 号图，四格从上到下依次为 2、1、1、0。左右并排时保留窗棂。':
-  '顶面和底面按同色四边与斜角连纹。切到立窗正面，能看到原有的竖向花纹。';
+  '顶面和底面沿用原版花纹。相邻同色优先沿南北连成一列，仅东西相连时横向延伸。并排的花窗之间保留窗棂。';
   for(let j=0;j<board.length;j++)recolor(j);
-  const images=await Promise.all(keys.map(k=>k<0?null:brush(k)));
+  const images=await Promise.all(cells.map(({tile})=>tile<0?null:brush(tile)));
   if(seq!==drawSerial)return;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  for(let j=0;j<keys.length;j++)if(images[j])ctx.drawImage(images[j],16*(j%size),16*Math.floor(j/size));
+  ctx.imageSmoothingEnabled=false;
+  for(let j=0;j<cells.length;j++){
+   if(!images[j])continue;
+   const x=16*(j%size),y=16*Math.floor(j/size),t=cells[j].turn;
+   if(!t){ctx.drawImage(images[j],x,y);continue}
+   // Integral quarter-turn about the cell centre. Looking up reverses the turn.
+   ctx.save();
+   ctx.setTransform(0,t,-t,0,x+8,y+8);
+   ctx.drawImage(images[j],-8,-8);
+   ctx.restore();
+  }
   canvas.dataset.ready=String(seq);
  }
  function preset(kind){
@@ -85,6 +97,6 @@ function makeBoard(){
  $('guides').onchange=()=>grid.classList.toggle('showlines',$('guides').checked);
  $('paint').onchange=()=>{if(!$('paint').checked)select(panes[ink].id)};
  resize(+$('boardSize').value);
- return {select:i=>{select(i,true);if(board.every(c=>c===-1))preset('fill')},read:()=>({board:[...board],face,ink,size,material:board.map((_,j)=>material(physical(j)))})};
+ return {select:i=>{select(i,true);if(board.every(c=>c===-1))preset('fill')},read:()=>({board:[...board],face,ink,size,material:board.map((_,j)=>material(physical(j)).tile)})};
 }
 

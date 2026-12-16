@@ -11,7 +11,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 ATRIUM = ROOT / "work/atrium"
 RELEASE = ROOT / "outputs/水野四季馆"
-TEMPLATE = RELEASE / "Mizuno_Seasons_1.0.0.mcworld"
+TEMPLATE = RELEASE / "Mizuno_Seasons_1.0.1.mcworld"
 ORIGINAL = ATRIUM / "inputs/original.mcpack"
 DIST = ROOT / "dist"
 PACKS = {

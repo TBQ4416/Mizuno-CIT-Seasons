@@ -103,7 +103,7 @@ await ui("搜索展品",["628",0,false],"领取并前往");dest(HALLS[9][4][1]);
 assert.equal(owned.at(-1).typeId,"mzc:book_and_quill_3");
 await ui("返回刚才");dest([before.x,before.y,before.z]);
 let card=await ui("搜索展品",["glass_pink",0,false]);
-assert.ok(card.b.includes("底面"));
+for (const phrase of ["三块用 2、1、0", "顶底", "优先南北", "东西单排自动转向"]) assert.ok(card.b.includes(phrase),phrase);
 let res=await ui("搜索展品",["",0,false],"下一页","下一页","上一页");assert.ok(res.b.includes('2 / 106'));
 res=await ui("初次参观","搜索展品",["Missing_prop__",0,false]);assert.ok(res.b.includes("没有找到"));
 await ui("人气互动","最近看过","#628","前往展品");dest([CATALOG[627][10],64,CATALOG[627][11]]);

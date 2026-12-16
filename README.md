@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[下载 1.0.0 地图与装饰包](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/v1.0.0) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[展馆 1.0.1](outputs/水野四季馆/Mizuno_Seasons_1.0.1.mcworld) · [装饰 1.2.8](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -12,15 +12,19 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Mizuno_Seasons_1.0.0.mcworld](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_1.0.0.mcworld) | 导入完整展馆 |
-| [Mizuno_CIT_1.2.7.mcaddon](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_CIT_1.2.7.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
-| [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 下载后用浏览器离线浏览全景、查找装饰、试铺玻璃和试听音乐 |
-| [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 约 59 秒的 1080p 离线渲染短片 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对四个发行文件 |
+| [Mizuno_Seasons_1.0.1.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.1.mcworld) | 导入完整展馆 |
+| [Mizuno_CIT_1.2.8.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.8.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
+| [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
+| [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对 1.0.1 地图与配套导览、1.2.8 装饰包和原参观短片 |
 
 ## 彩陶花窗馆
 
-琉璃露台的十五扇天窗可从上下两面观察。13 款玻璃在顶面和底面均按同色相邻格连接。青色还支持侧面二维连接，其他款式的侧面沿用竖向窗棂。
+琉璃露台的十五扇天窗可从上下两面观察。装饰包 1.2.8 直接使用 Mizuno 原包的 95 张玻璃连接贴图。升级 1.2.7 的存档时，旧天窗可沿用已经保存的连接状态。
+
+- 青色沿用 47 张原图，六个面都能向四周连接。
+- 另外 12 色的顶面和底面用同款竖窗的四张原图。单格用 `3`，两格用 `2、0`，三格用 `2、1、0`，再加一格就在中间多用一张 `1`。
+- 东西向单排会转向。成片时优先沿南北方向连接，保留每列间的窗棂。异色玻璃分别收边。
 
 | 从露台向下看 | 从室内向上看 |
 | --- | --- |

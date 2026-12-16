@@ -47,7 +47,7 @@ def custom(k,st):
  geometry=comps['minecraft:geometry'];mats=comps['minecraft:material_instances']
  if type(geometry)is str:geometry={'identifier':geometry}
  if geometry['identifier']=='geometry.mzc.connected_glass':
-  cube({side:mats.get('pane_'+side,mats['*'])['texture']for side in faces})
+  cube({side:mats.get('pane_'+side,mats['*'])['texture']for side in faces},rot=rot[1])
   return 4,0
  visible={f:mol(c,st)for f,c in geometry.get('bone_visibility',{}).items()}
  geo=readgeo(geometry['identifier'])

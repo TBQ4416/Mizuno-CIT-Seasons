@@ -38,12 +38,12 @@ def addon():
     new=sorted(after.keys()-original.keys())
     for k in change:
      assert k in ['manifest.json','scripts/ctm.js','texts/zh_CN.lang','texts/en_US.lang','textures/terrain_texture.json'] or re.match('blocks/glass_(?!cyan|bottle)',k),k
-    if root==RP:assert len(new)==552 and all(k.startswith('textures/blocks/mzc/ctm/cap/')and k.endswith('.png')for k in new)
+    if root==RP:assert set(change)=={'manifest.json','texts/en_US.lang','texts/zh_CN.lang'} and not new
     else:assert len(change)==16 and not new,change
     for key in after:
      if key.endswith('.json'):json.loads(archive.read(key).decode('utf-8-sig'))
     data[root.name]={'files':len(after),'change':change,'new':len(new)}
- f=OUT/'Mizuno_CIT_1.2.7.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.8.mcaddon'
  temp=WORK/'addon.tmp'
  zipfiles(members,temp)
  assert checkzip(temp)==2

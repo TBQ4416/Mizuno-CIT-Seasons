@@ -1,7 +1,10 @@
 // Independent decoding of the Bedrock pack, not the source CTM table.
 const fs=require("node:fs"), path=require("node:path"),eq=require("node:assert/strict");
+const {execFileSync}=require("node:child_process");
 const {PNG}= require('pngjs');
 const root=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,process.env.MZC_PACK_ROOT||'../../packs');
+const python=process.env.PYTHON||(process.platform==='win32'?'python':'python3');
+const art=JSON.parse(execFileSync(python,['-B',path.join(__dirname,'check_art.py'),root],{encoding:'utf8'}));
 const read=p=>fs.readFileSync(path.join(root,p));
 const json=p=>JSON.parse(read(p));
 const src=read('BP/scripts/ctm.js').toString('utf8').replace('import { system, world, BlockVolume } from "@minecraft/server";','');
@@ -34,29 +37,39 @@ const mapped=Array.from({length:47},(_,i)=>sig('mzc_ctm_cyan_'+i));
 eq.equal(new Set(mapped).size,47);
 eq.equal(mapped[0],0);
 const mat="minecraft:material_instances";
-let checks=0,patterns=0,turns=0,columns=0,colors=0,comparisons=0;
+const rotation="minecraft:transformation";
+const direction=(prior,next)=>prior?(next?1:0):(next?2:3);
+const strip=n=>n===1?[3]:[2,...Array(n-2).fill(1),0];
+let checks=0,patterns=0,turns=0,columns=0,colors=0,comparisons=0,horizontal=0;
+const foundColors=[];
 for(const id of ids){
  if(!id.startsWith("mzc:glass_"))continue;
  const n=id.slice(4),color=n.slice(6),full=color==="cyan";colors++;
+ foundColors.push(color);
+ const tile=i=>"mzc_ctm_"+color+"_"+i;
  const o=json("BP/blocks/"+n+".json")["minecraft:block"];
+ eq.deepEqual(new Set(o.components['minecraft:neighbor_change'].neighbor_directions),new Set(labels));
  const item=o.components["minecraft:item_visual"].material_instances;
- eq.ok(Object.values(item).every(i=>i.texture.endsWith(full?'_0':'_3')));
+ eq.ok(Object.values(item).every(i=>i.texture===tile(full?0:3)));
  const mats=[o.components[mat]];
+ const rotations=[o.components[rotation]?.rotation??[0,0,0]];
  for(const p of o.permutations){
   const states=Object.fromEntries([...p.condition.matchAll(/'mzc:(\w+)'\) == (\d+)/g)].map(s=>[s[1],+s[2]]));
   const idx=full?states.ctm_a+(states.ctm_b<<3)+(states.ctm_c<<6):states.glass_join+(states.cap_a<<2)+(states.cap_b<<5);
   eq.equal(mats[idx],undefined);mats[idx]=p.components[mat];
+  rotations[idx]=p.components[rotation]?.rotation??rotations[0];
  }
- if(full)mats[482]=mats[0];
+ if(full){mats[482]=mats[0];rotations[482]=rotations[0];}
  const shapes=mats.map((row,index)=>labels.map((side,f)=>{
   const id=row["pane_"+side].texture;
   eq.equal(row['pane_'+side].render_method,row['*'].render_method);
-  if(full||f<2){
-   if(!full&&id==='mzc_ctm_'+color+'_3')return 0;
+  if(full){
    const v=sig(id);
    eq.equal(v,mapped[+id.split('_').pop()],id);
+   eq.equal(id,tile(mapped.indexOf(v)));
    return v;
   }
+  image(id);
   return id;
  }));
  const neigh=[];
@@ -70,12 +83,27 @@ for(const id of ids){
   const same=k=>!!(p&lookup.get(k));
   const idx=getIndex(full,([x,y,z])=>same(code(x,y,z)));
   eq.ok(shapes[idx]); seenIndex.add(idx);patterns++;
+  // Exposed caps keep the original 47-way state for saved worlds. A north/south
+  // join takes precedence at corners and T junctions. The hidden middle of a
+  // vertical stack has only the side state, independent of planar neighbours.
+  const hidden=same(3)&&same(-3);
+  const eastWest=!full&&!hidden&&!same(-1)&&!same(1)&&(same(-9)||same(9));
+  eq.deepEqual(rotations[idx],eastWest?[0,90,0]:[0,0,0]);
+  if(!full){
+   eq.equal(idx&3,+same(3)+2*same(-3));
+   const [t,d,l,h]=[-1,1,-9,9].map(same);
+   const mask=[t,d,l,h,t&&l&&same(-10),t&&h&&same(8),d&&l&&same(-8),d&&h&&same(10)]
+      .reduce((v,ok,k)=>v+(ok?1<<k:0),0);
+   eq.equal(mapped[idx>>2],hidden?0:mask);
+  }
   for(let face=0;face<6;face++) {
    if(same(normal[face]))continue;
    const r=du[face],b=dv[face];
-   if(!full&&face>=2){
-    const side=[3,0,2,1][+same(3)+2*same(-3)];
-    eq.equal(shapes[idx][face],"mzc_ctm_"+color+"_"+side);
+   if(!full){
+    // On the underside, the near and far ends trade places in UV space.
+    const v=face>=2?-3:(eastWest?9:1)*(face===0?1:-1);
+    const expected=tile(direction(same(-v),same(v)));
+    eq.equal(shapes[idx][face],expected,[color,face,idx,p].join('/'));
    } else {
     const [t,d,l,h]=[-b,b,-r,r].map(same);
     const bits=[t,d,l,h,t&&l&&same(-b-r),t&&h&&same(-b+r),d&&l&&same(b-r),d&&h&&same(b+r)].reduce((v,ok,k)=>v+(ok?1<<k:0),0);
@@ -86,7 +114,7 @@ for(const id of ids){
   }
  }
  eq.equal(seenIndex.size,full?483:142);
- seen.forEach((s,i)=>eq.equal(s.size,full||i<2?47:4));
+ seen.forEach(s=>eq.equal(s.size,full?47:4));
  if(!full) {
   for(let height=1;height<=32;height++){
    const col=[];
@@ -95,24 +123,42 @@ for(const id of ids){
     eq.ok(mats[idx].pane_up.texture.endsWith('_3')&&mats[idx].pane_down.texture.endsWith('_3'));
     col.unshift(+mats[idx].pane_north.texture.split('_').pop());
    }
-   eq.deepEqual(col,height===1?[3]:[2,...Array(height-2).fill(1),0]);columns++;
+   eq.deepEqual(col,strip(height));columns++;
   }
-  // For any two tiles which can actually meet, compare every texel on a
-  // straight, unobstructed seam including the two end pixels.
-  const keys=[...Array(47).keys()].slice(1);
-  for(let a of keys)for(let b of keys)for(let axis of [0,1]){
-   const x=mapped[a],y=mapped[b],pair=axis?3:12,resp=axis?12:3;
-   if((x&(axis?2:8))===0||(y&(axis?1:4))===0||(x&resp)!==(y&resp))continue;
-   if(axis?((x>>6)!==((y>>4)&3)):(((x>>5)&5)!==((y>>4)&5)))continue;
-   const hi=image("mzc_cap_"+color+"_"+a),lo=image("mzc_cap_"+color+"_"+b);
-   for(let p=0;p<16;p++){
-    const u=axis?240+p:p*16+15,v=axis?p:p*16;
-    eq.equal(hi.data.readUInt32BE(4*u),lo.data.readUInt32BE(4*v),[color,a,b,axis,p].join('/'));comparisons++;
+ }
+ // Trace both faces of a horizontal strip along each world axis. The original
+ // art varies in colour and opacity at the joins. Compare the frame/aperture
+ // mask at all 16 texels rather than requiring repeated RGB rows.
+ for(const axis of [0,2])for(let length=1;length<=32;length++){
+  const indices=Array.from({length},(_,i)=>getIndex(full,d=>
+    !d[1]&&!d[2-axis]&&i+d[axis]>=0&&i+d[axis]<length));
+  for(const side of ['pane_up','pane_down']){
+   const run=indices.map(i=>mats[i][side].texture);
+   const across=full&&axis===0;
+   const forward=side==='pane_up'||across;
+   if(!full){
+    const expected=strip(length).map(tile);
+    eq.deepEqual(run,forward?expected:expected.reverse());
+   }
+   const edge=(key,last)=>{
+    const im=image(key),k=last===forward?15:0;
+    return Array.from({length:16},(_,j)=>im.data[(across?k+j*16:j+k*16)*4+3]===255);
+   };
+   eq.ok(edge(run[0],false).every(Boolean)&&edge(run[length-1],true).every(Boolean));
+   for(let i=1;i<length;i++){
+    const left=edge(run[i-1],true),right=edge(run[i],false);
+    eq.ok(left.includes(false));
+    eq.deepEqual(left,right,[color,axis,side,length,i].join('/'));comparisons+=16;
    }
   }
+  horizontal++;
  }
 }
 eq.equal(colors,13);
-let result={colors,patterns,checks,turns,columns,seams:comparisons,decoded:imgs.size};
-fs.writeFileSync('build/capcheck.json',JSON.stringify(result));
+eq.deepEqual(foundColors.sort(),art.colors);
+eq.equal(imgs.size,art.originals);
+let result={colors,patterns,checks,turns,columns,horizontal,seams:comparisons,decoded:imgs.size,originals:art.originals};
+const build=path.join(__dirname,'build');
+fs.mkdirSync(build,{recursive:true});
+fs.writeFileSync(path.join(build,'capcheck.json'),JSON.stringify(result));
 console.log(result);
