@@ -2,7 +2,7 @@
 
 ## 分支和权限
 
-仓库为私有。仓库所有者在 GitHub 的 Settings → Collaborators 邀请协作者后，对方才能访问。请使用自己的 GitHub 账号登录 Git，勿共享口令、令牌或含凭据的远端地址。
+仓库已公开。可以直接下载或克隆。有写权限的协作者可以向 `develop` 推送。其他参与者请先 Fork，在自己的仓库提交修改，然后向本仓库的 `develop` 发起 Pull Request。请使用自己的 GitHub 账号登录 Git，勿共享口令、令牌或含凭据的远端地址。
 
 ```powershell
 git clone --branch develop https://github.com/TBQ4416/Mizuno-CIT-Seasons.git
