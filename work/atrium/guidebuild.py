@@ -20,6 +20,9 @@ def data():
  nav=read(WORK/'nav.json')
  assert [n['i']for n in nav]==list(range(1,len(all_ids)+1))
  a=read(WORK/'HINTS.json')
+ from vaseart import VASES
+ for k in VASES:
+  a[k]=('两盆可分插 · ' if k=='flower_pot_1' else '')+'插花 · 持花插入或换花 · 空手取回'
  pack=[]; use=['']; extra={};rooms=[]
  for i,k in enumerate(CAT,1):
   n=nav[i-1];d=CAT[k]

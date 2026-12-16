@@ -1,4 +1,5 @@
 import {system, world, BlockPermutation} from "@minecraft/server";
+import {syncFlowers} from "./vase.js";
 import {rotateWall} from "./wall.js";
 
 const tool = "mzc:rotator", facing = "minecraft:cardinal_direction", turn = "mzc:turn";
@@ -93,6 +94,7 @@ export function turnBlock(block,sign=1) {
         for(const [label,old] of before)try{touched.get(label).b.setPermutation(old);}catch{}
         return {error:"未能转动，请确认周围有空位"};
     }
+    if(p.getState("mzc:flowers"))syncFlowers(block);
     return {angle,step};
 }
 

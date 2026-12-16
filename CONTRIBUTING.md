@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/project.py world
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.11 装饰包和 1.0.5 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.12 装饰包和 1.0.6 地图，包括内置的原材质。开发改动尚未发行时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `world` 还会在 `dist` 生成 `Mizuno_Seasons_Dev.mcworld`，沿用已验收的 LevelDB 并替换装饰、导览和音乐。适合试脚本、贴图、模型。建筑布局变化需按下文重新生成地形。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -32,7 +32,7 @@ python tools/project.py world
 
 在根目录运行 `python tools/gallery.py` 即可在 `dist` 建立独立的测试地图。加 `--check` 核对当前交付文件，加 `--output` 写入成品目录。此路径使用 1.2.5 暖木陈列馆的平坦世界模板和分类顺序、当前装饰包与 `work/atrium/room.js`。保留空的 `db/`，首次进入时用脚本生成房间。
 
-使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、工具、试转与全部壁挂展位。交付文件不含测试脚本和实验开关。
+使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位。交付文件不含测试脚本和实验开关。
 
 ## Blockbench 编辑
 
@@ -45,6 +45,12 @@ python tools/project.py world
 ```
 
 第一条命令仅预览。第二条将现有索引登记过的模型及 PNG 改动应用到当前包，保留 1.2.8 玻璃逻辑。发生同文件冲突时，先和同伴核对改动。提交时把改过的模型、`packs` 派生文件和生成的 `tools/model-state.json` 放在同一提交。新增方块还需要维护 ID、注册、翻译和图鉴。顶面和底面直接引用 `packs/RP/textures/blocks/mzc/ctm` 中的原图。修改连接规则时只需在 `work/atrium/roofpane.py` 调整原图编号和模型朝向，并同步试铺预览与测试。
+
+## 插花模型与交互
+
+在 `work/atrium` 运行 `python vaseart.py` 同步花器、物品索引和渲染资源，`python vaseart.py --check` 校验生成结果。保留已发布的花种索引和口位顺序。基础模型来自现有的四个水平角度版本，空器沿用原几何。插花状态下才移除瓶塞、隐藏对应的芽或铺上泥土。双盆用状态值的低两位分别记录两处盆口，花种由持久实体按槽位保存。每个花朵实体只保存一件物品，禁止漏斗提取。同步更新小馆的 `VASE_ORDER`、展台位置、图鉴和测试。
+
+实现参考微软的[方块交互事件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/playerinteractwithblockbeforeevent?view=minecraft-bedrock-stable)、[自定义方块组件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable)、[实体库存](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_inventory?view=minecraft-bedrock-stable)和[渲染控制器](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/render_controller.v1.8.0?view=minecraft-bedrock-stable)。在下文的隔离测试环境用 `python vasetest.py` 验证实际物品交换、旋转、存档重载和掉落。
 
 ## 壁挂模型与旋转
 
@@ -62,7 +68,7 @@ python tools/project.py world
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.5 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.6 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
 
 ```powershell
 npm ci --ignore-scripts
@@ -89,6 +95,9 @@ python nav.py
 python guidebuild.py
 node --experimental-vm-modules control.mjs
 python wallart.py --check
+python vaseart.py --check
+python vasecheck.py
+python vasetest.py
 python walltest.py
 python wallupgrade.py
 python deliver.py
@@ -98,7 +107,7 @@ python edition.py rays
 python edition.py all
 ```
 
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.11 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
+`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。1.2.12 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
@@ -114,7 +123,7 @@ try {
 
 ## 全景导览与影片
 
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.5 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
+发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.6 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
 
 ```powershell
 python viewmesh.py twilight

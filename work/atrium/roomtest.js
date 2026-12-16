@@ -1,7 +1,7 @@
 // Test driver only. Interact with the shipped guide via the player's hotbar.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
 import {Direction, GameMode, system, world} from "@minecraft/server";
-import {CAT, WALL} from "./catalog.js";
+import {CAT, VASES, WALL} from "./catalog.js";
 const wait=n=>new Promise(resolve=>system.runTimeout(resolve,n));
 const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
@@ -19,7 +19,9 @@ async function run(){
         const bag=player.getComponent("minecraft:inventory").container;
         const slot=id=>Array.from({length:bag.size},(_,i)=>i).find(i=>bag.getItem(i)?.typeId===id);
         const wand=slot("mzc:wall_rotator"),next=slot("minecraft:feather"),prev=slot("minecraft:paper");
-        assert(wand===player.selectedSlotIndex&&slot("mzc:rotator")<9&&slot("minecraft:compass")<9&&
+        const flower=slot("minecraft:poppy");
+        assert(flower===player.selectedSlotIndex&&flower<9&&slot("minecraft:red_tulip")<9&&slot("minecraft:cornflower")<9&&
+            wand<9&&slot("mzc:rotator")<9&&slot("minecraft:compass")<9&&
             next<9&&prev<9&& !bag.getItem(8),"starter inventory");
         const base=world.getDefaultSpawnLocation();
         const at=(x,y,z)=>dim.getBlock({x:base.x+x,y:base.y+y,z:base.z-6+z});
@@ -29,8 +31,15 @@ async function run(){
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
         const hit=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
-        log("start "+JSON.stringify([base,hit?.block.typeId,target().typeId,player.getRotation()]));
-        assert(hit?.block.typeId==="mzc:painting_2c","spawn aim");
+        const pot=at(0,1,-9);
+        log("start "+JSON.stringify([base,hit?.block.typeId,pot.typeId,player.getRotation()]));
+        assert(hit?.block.typeId==="mzc:terracotta_0","spawn aim");
+        assert(VASES.length===12,"vase list");
+        const rowX=[-8,-4,0,4,8, -8,-4,4,8, -4,0,4];
+        for(const [i,k] of VASES.entries()){
+            const b=at(rowX[i],1,i<5?-9:i<9?-16:-23);
+            assert(b.typeId==="mzc:"+k,"vase "+k);
+        }
         async function click(i,b=target(),crouch=false){
             player.selectedSlotIndex=i;
             player.isSneaking=crouch;
@@ -41,6 +50,14 @@ async function run(){
             player.isSneaking=false;
             await wait(10);
         }
+        await click(flower,pot);
+        const blooms=()=>dim.getEntities({type:"mzc:vase_flower"});
+        const flowers=blooms().length;
+        assert(flowers===1,"poppy in centre pot");
+        await click(next,at(0,0,-9));
+        assert(!blooms().length,"flowers cleared with display");
+        const wallHit=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
+        assert(wallHit?.block.typeId==="mzc:painting_2c","wall aim");
         assert(front.every((k,i)=>WALL[i]===k),"first page light, painting and plants");
         assert(shelves.every((k,i)=>WALL[10+i]===k),"first page shelf order");
         const pages=Math.ceil(WALL.length/15);
@@ -89,7 +106,7 @@ async function run(){
         assert(at(-8,2,-10).typeId==="mzc:item_frame_0","interaction page");
         await click(prev,at(0,0,-9));
         inspectPage(pages-1);
-        return {pages,walls:count,slot:wand+1,art:helpers().length};
+        return {vases:VASES.length,flowers,pages,walls:count,slot:wand+1,art:helpers().length};
     }finally{
         if(player.isValid)player.disconnect();
     }

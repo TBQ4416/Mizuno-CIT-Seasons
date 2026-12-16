@@ -13,7 +13,8 @@ from gallery import BASE, ZipFile, catalog
 from project import ROOT
 bp = ROOT / "packs/BP"
 files = {"blocks/" + f.name: f.read_bytes() for f in (bp/"blocks").glob("*.json")}
-files["scripts/wall_data.js"] = (bp/"scripts/wall_data.js").read_bytes()
+for key in ("wall_data.js", "vase_data.js"):
+    files["scripts/"+key] = (bp/"scripts"/key).read_bytes()
 version = json.loads((bp/"manifest.json").read_bytes())["header"]["version"]
 with ZipFile(BASE) as old, contextlib.redirect_stdout(sys.stderr):
     source = catalog(old, files, ".".join(map(str, version)))
@@ -26,11 +27,12 @@ const store = {getDynamicProperty:k=>props.get(k), setDynamicProperty:(k,v)=>pro
 const bag = {size:slots.length, getItem:i=>slots[i], setItem:(i,v)=>{slots[i]=v;},
   addItem(v){const i=slots.indexOf(undefined); if(i<0)return v; slots[i]=v;}};
 slots.fill(undefined);
-const actor = (x,y,z)=>({typeId:'mzc:wall_art',location:{x:x+.5,y,z:z+.5},isValid:true,
+const actor = (x,y,z,typeId='mzc:wall_art')=>({typeId,location:{x:x+.5,y,z:z+.5},isValid:true,
   remove(){ this.isValid=false; }});
 const cafe = actor(0,2,-3);
-const actors = [cafe,actor(0,2,-10)];
-const projections = ()=>actors.filter(a=>a!==cafe&&a.isValid);
+const visitorVase = actor(0,1,-7,'mzc:vase_flower');
+const actors = [cafe,visitorVase,actor(0,2,-10)];
+const projections = ()=>actors.filter(a=>a!==cafe&&a!==visitorVase&&a.isValid);
 const dim = {id:'minecraft:overworld',
   getEntities:({type})=>actors.filter(a=>a.typeId===type&&a.isValid),
   getBlock:p=>({typeId:p.y===-1&&p.z===6?'minecraft:dark_oak_planks':'minecraft:air',isAir:true,getComponent(){}}),
@@ -69,6 +71,10 @@ await app.link(name=>name==='./catalog.js'?catalog:new vm.SyntheticModule(Object
 },{context}));
 await app.evaluate();
 const {CAT,TAKE,G,VERSION} = catalog.namespace;
+const VASES = Array.from(catalog.namespace.VASES);
+assert.equal(new Set(VASES).size,12);
+assert.deepEqual(VASES.slice(0,5),['flower_pot_1','terracotta_1','terracotta_0','terracotta_1a','bowl_6']);
+for(const k of VASES)assert.match(catalog.namespace.HINTS[k],/持花.*换花.*空手取回/);
 const WALL = Array.from(catalog.namespace.WALL);
 const shelves = ['painting_decor_32','painting_decor_32a','painting_decor_32b'];
 assert.deepEqual(WALL.slice(0,5),['torch_5_wall','spruce_leaves_2a','painting_2c','poppy_0_wall','red_tulip_0_wall']);
@@ -77,6 +83,7 @@ assert.equal(new Set(WALL).size,438);
 const page = ()=>JSON.parse(props.get('mzc:catalog'));
 function checkUpright(){
   assert.ok(cafe.isValid);
+  assert.ok(visitorVase.isValid);
   assert.equal(projections().length,0);
   assert.ok(placed.every(v=>!v.state.includes('"mzc:turn"')));
 }
@@ -93,21 +100,39 @@ function click(typeId,key='painting_2'){
 }
 
 events.spawn({player,initialSpawn:true});
-assert.equal(slots[player.selectedSlotIndex].typeId,'mzc:wall_rotator');
+assert.equal(slots[player.selectedSlotIndex].typeId,'minecraft:poppy');
+assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
+assert.deepEqual(slots.slice(9,13).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock']);
 assert.equal(slots[8],undefined);
-assert.equal(page().id,'wall');
+assert.equal(page().id,'vases');
 assert.ok(messages.some(t=>t.includes(VERSION)));
+assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>t.includes(word))));
+assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
+assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
+actors.push(actor(0,1,-9,'mzc:vase_flower'));
+await choose(0,'vases');
+assert.match(buttons[0],/插花/);
+assert.equal(buttons.length,G.length+19);
+assert.deepEqual(placed.map(v=>v.key),VASES);
+assert.deepEqual(placed.map(v=>v.x),[-8,-4,0,4,8,-8,-4,4,8,-4,0,4]);
+assert.equal(slots.filter(v=>v?.typeId==='minecraft:poppy').length,1);
+assert.equal(slots[8],undefined);
+assert.equal(click('minecraft:poppy','terracotta_0'),false);
+for(const {x,y,z} of placed)actors.push(actor(x,y,z,'mzc:vase_flower'));
+assert.ok(click('minecraft:feather'));
+assert.equal(page().id,'wall');
 assert.ok(messages.some(t=>['第一排','烛台','红饰松枝','虞美人','红色郁金香'].every(word=>t.includes(word))));
 assert.ok(messages.some(t=>t.includes('第三排')&&t.includes('调料架')));
-assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
 checkUpright();
 assert.deepEqual(placed.slice(-15).map(v=>v.key),WALL.slice(0,15));
+assert.ok(click('minecraft:paper'));
+assert.equal(page().id,'vases');
+await choose(1,'wall');
+assert.match(buttons[1],/壁挂试转/);
 actors.push(actor(0,1,-10)); // Simulate a tilted painting before resetting the display.
 assert.equal(click('mzc:wall_rotator'),false);
 assert.equal(click('mzc:rotator'),false);
-await choose(0,'wall');
-assert.match(buttons[0],/壁挂试转/);
-assert.equal(buttons.length,G.length+18);
+await choose(1,'wall');
 assert.equal(slots.filter(v=>v?.typeId==='mzc:wall_rotator').length,1);
 const pages=Math.ceil(WALL.length/15);
 let upright=0;
@@ -136,22 +161,23 @@ assert.equal(page().id,'life');
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(page(),{id:'wall',index:pages-1});
 checkUpright();
-await choose(7,'life');
-await choose(8,'wall');
-await choose(9);
+await choose(8,'life');
+await choose(9,'wall');
+await choose(10);
 assert.ok(player.location.z>0);
-await choose(4);
+await choose(5);
 assert.equal(time,14500);
-await choose(6,'query');
+await choose(7,'query');
 assert.equal(placed[0].key,'book_and_quill_3');
-for(const [i,id] of Object.entries({1:'toys',2:'life',3:'beds',5:'links',10:'featured',11:'full',
-  12:'review',13:'shutters',14:'render',15:'front',17:'depth'}))await choose(+i,id);
+for(const [i,id] of Object.entries({2:'toys',3:'life',4:'beds',6:'links',11:'featured',12:'full',
+  13:'review',14:'shutters',15:'render',16:'front',18:'depth'}))await choose(+i,id);
 const before=slots.filter(Boolean).length;
-await choose(16);
+await choose(17);
 assert.equal(slots.filter(Boolean).length,before+6);
+assert.equal(slots[8],undefined);
 for(const [i,g] of G.entries()){
-  await choose(18+i,g.id);
-  assert.ok(buttons[18+i].includes(g.title));
+  await choose(19+i,g.id);
+  assert.ok(buttons[19+i].includes(g.title));
   assert.equal(placed[0].key,g.keys[0]);
 }
 player.isSneaking=true;
@@ -164,4 +190,4 @@ for(const key of Object.keys(CAT)){
 }
 assert.deepEqual(warnings,[]);
 assert.equal(app.namespace.failures,0);
-console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,walls:WALL.length,upright,pages});
+console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,vases:VASES.length,walls:WALL.length,upright,pages});

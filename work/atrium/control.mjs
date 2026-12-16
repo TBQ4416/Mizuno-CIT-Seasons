@@ -113,6 +113,9 @@ for(const [tool,id] of [["装饰旋转杖","mzc:rotator"],["壁挂旋转杖","mz
  owned.length=0;await ui("材料与互动",tool);
  assert.deepEqual(owned.map(x=>x.typeId),[id]);
 }
+assert.equal(findRows("插花",0,true).length,12);
+owned.length=0;await ui("材料与互动","花器与鲜花");
+assert.deepEqual(owned.map(x=>x.typeId),["mzc:terracotta_0","mzc:terracotta_1","mzc:terracotta_4b","mzc:flower_pot_1","minecraft:poppy","minecraft:red_tulip","minecraft:cornflower","minecraft:sunflower"]);
 let num=(await ui("材料与互动")).choice.length;
 for(let i=0;i<num-1;i++){owned.length=0;await ui("材料与互动",i);assert.ok(owned.length)}
 // Exercise the real panel callbacks, including the nested room -> studio -> room trip.

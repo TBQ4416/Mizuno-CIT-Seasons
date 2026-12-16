@@ -21,6 +21,10 @@ def checkzip(p):
   return len(z.namelist())
 def wall_addon():
  from wallcheck import verify
+ import vaseart
+ vaseart.generate(check=True)
+ from vasecheck import verify as check_vases
+ check_vases()
  import sys
  sys.path.insert(0,str(ROOT/'tools'))
  import project
@@ -38,6 +42,9 @@ def wall_addon():
       assert payload==prev.read(name),name
      if not name.startswith('blocks/') or payload==prev.read(name):continue
      doc=json.loads(payload)
+     if Path(name).stem in vaseart.VASES:
+      assert vaseart.strip(doc)==json.loads(prev.read(name)),name
+      continue
      b=doc['minecraft:block']
      assert b['description']['states']['mzc:turn'].pop()==4
      assert 'mzc:wall_view' in b['permutations'].pop()['components']
@@ -48,7 +55,7 @@ def wall_addon():
      assert doc==json.loads(prev.read(name)),name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.11.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.12.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -59,7 +66,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,11]:return wall_addon()
+ if version==[1,2,12]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

@@ -34,9 +34,10 @@ def turn(v,cube):
  return rotate(v,(-a,-b,c),(-x,y,z))
 def custom(k,st):
  base=bp(k);comps=base['components'].copy()
- # Maps built before the spice shelves received a native tilt state start upright.
- if 'mzc:wall_roll' in base['description'].get('states',{}) and 'mzc:wall_roll' not in st:
-  st={**st,'mzc:wall_roll':0}
+ # Before these states existed shelves were upright and flower vessels empty.
+ for state in ('mzc:wall_roll','mzc:flowers'):
+  if state in base['description'].get('states',{}) and state not in st:
+   st={**st,state:0}
  # Use the combined model for a still. In game the glass is a separate synchronised skin.
  if 'mzc:glazed'in st:st={**st,'mzc:glazed':0}
  if 'mzc:ctm_a'in st:

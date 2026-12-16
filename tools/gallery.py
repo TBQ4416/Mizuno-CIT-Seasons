@@ -12,7 +12,12 @@ BASE = ROOT / "outputs/1.2.5/Mizuno_Gallery_1.2.5.mcworld"
 GUIDE = "behavior_packs/guide/"
 BP = "behavior_packs/mzc/"
 RP = "resource_packs/mzc/"
-# Three rows of five. A two-block painting is directly under the crosshair.
+# Place the most useful demonstrations at the centre of the front counter.
+VASE_ORDER = [
+    "flower_pot_1", "terracotta_1", "terracotta_0", "terracotta_1a", "bowl_6",
+    "water_bucket_1", "bucket_1", "bowl_7", "water_bucket_1a",
+    "terracotta_4", "terracotta_4a", "terracotta_4b",
+]
 FIRST = [
     "torch_5_wall", "spruce_leaves_2a", "painting_2c", "poppy_0_wall", "red_tulip_0_wall",
     "white_banner_1", "oak_sign_1", "oak_sapling_1_wall", "item_frame_1a", "acacia_sign_coffee",
@@ -36,6 +41,15 @@ def catalog(old, bp, version):
     require(all(f"blocks/{k}.json" in bp for k in cat), "Missing gallery block")
     for k, base in data["TAKE"].items():
         require(k in cat and base in cat, k)
+    vase_data = bp["scripts/vase_data.js"].decode("utf8")
+    vessels = json.loads(vase_data.split("export const VASES=")[1].split(";", 1)[0])
+    flowers = json.loads(vase_data.split("export const FLOWERS=")[1].split(";", 1)[0])
+    require(len(vessels) == len(VASE_ORDER) and set(vessels) == set(VASE_ORDER), "Vase display list")
+    require({"poppy", "red_tulip", "cornflower"} <= set(flowers), "Sample flowers")
+    data["VASES"] = VASE_ORDER
+    for k in vessels:
+        require(cat[k]["mount"] == "floor" and cat[k]["count"] == 1, f"Expected a tabletop vase for {k}")
+        data["HINTS"][k] = ("两盆可分插 · " if k == "flower_pot_1" else "") + "持花插入或换花 · 空手取回"
     views = json.loads(bp["scripts/wall_data.js"].decode("utf8").split("export const views=")[1].strip().rstrip(";"))
     eligible = {k for k, v in cat.items() if v["mount"] == "wall" and not v["shutters"]
                 and (v["count"] == 1 or v["direction"] in ("up", "down"))}

@@ -1,8 +1,8 @@
 """Visitor hand-off and the reproducible record of the packaged edition."""
 from common import *
-WORLD=OUT/'Mizuno_Seasons_1.0.5.mcworld'
-EXTRA=OUT/'Mizuno_CIT_1.2.11.mcaddon'
-ROOM=OUT/'Mizuno_Gallery_1.2.11.mcworld'
+WORLD=OUT/'Mizuno_Seasons_1.0.6.mcworld'
+EXTRA=OUT/'Mizuno_CIT_1.2.12.mcaddon'
+ROOM=OUT/'Mizuno_Gallery_1.2.12.mcworld'
 HTML=OUT/'Mizuno_Seasons_Guide.html'
 MP4=OUT/'Mizuno_Seasons_Tour.mp4'
 heading='水野四季馆  ·  花时漫游'
@@ -10,31 +10,32 @@ def writeText(name,t):
  p=OUT/name;p.write_bytes((t.strip()+'\n').replace('\n','\r\n').encode('utf-8-sig'))
 def opening():
  text=f"""{heading}
-基岩版 26.70 起  /  展馆 1.0.5  /  装饰 1.2.11
+基岩版 26.70 起  /  展馆 1.0.6  /  装饰 1.2.12
 
 先打开哪一个文件
 
 只想快速试装饰，打开 {ROOM.name}。这是 27 × 36 格的独立暖木陈列馆，带装饰包和导览。
-首次进入自动搭好房间，正对双格画《月下白鹿》。手持壁挂旋转杖可直接试转，潜行反转。
+首次进入正对陶罐，手中拿着虞美人。点击陶罐插花，换到第 7 格或第 8 格换花，第 9 格空手取回。
+第一排最左侧的两盆新芽可以分开插，分别点两边的盆口。想试壁挂，拿羽毛点方块即可翻页。
 「壁挂试转」第一页从左到右依次是黑色枝形烛台、红饰松枝、《月下白鹿》、虞美人和红色郁金香。
 第三排左侧是三款调料架。用壁挂旋转杖转一档，再潜行点击一次即可回正。
 用羽毛或纸点方块翻页，指南针打开目录、返回茶室或切换到「壁挂试转」。潜行用指南针取样。
-小馆换页时会清空展台及框内物品，长期搭建请选展台以外的位置。下方九馆和音乐介绍适用于大地图。
+小馆换页时会清空展台、插花及框内物品，长期搭建请选展台以外的位置。下方九馆和音乐介绍适用于大地图。
 
 想参观完整的九馆，打开 {WORLD.name} 就够了。
 导入完成后，在「世界」里选择「{heading.replace('  ',' ')}」。
 地图已内置水野工艺 1.21.110 原材质、装饰行为包与资源包、导览、十首分区配乐和一首隐藏曲。
-若已玩过旧版，请把 1.0.5 导入为新世界。旧存档会保留原来的建筑和进度。
+若已玩过旧版，请把 1.0.6 导入为新世界。旧存档会保留原来的建筑和进度。
 1.21.110 是材质包版本，地图用的是较新的方块和脚本功能。导入地图无需开启实验。
 
 想把装饰带到其他世界，打开 {EXTRA.name}。导入后在该世界启用这套行为包和资源包。
-更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.11 即可。
+更新旧存档建议先导出一个副本。若已有多个版本，使用 1.2.12 即可。
 从 1.2.5 升级后，走近以前铺好的花窗，等附近区块加载，装饰包会补齐横铺的接缝。
-从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.11。
+从 1.2.7 升级后，旧天窗沿用原有连接状态，无需拆掉重铺。新版展馆已经内置 1.2.12。
 
 想先看一圈，打开 {HTML.name}。所有图片、全景和歌曲都在文件里。
 用浏览器拖动环顾，点击展区切换。点播放才会出声。网页的清单和音量与存档分别保存。
-{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.5 地图和配套离线导览中查看。
+{MP4.name} 是 1.0.0 版参观短片。新版花窗和隐藏房间可在 1.0.6 地图和配套离线导览中查看。
 
 从樱花树下出发
 
@@ -50,6 +51,15 @@ def opening():
   如果听不见，请同时检查游戏的主音量和音乐音量。在「参观设置」里还能调时间和防误拆。
 · 地图默认单人创造模式，开启命令，关闭随机刻、自然刷怪、天气变化、火势蔓延和 TNT 爆炸。
   想做涉及生长或红石的其他测试时，可另存一份世界并自行调整规则。
+
+给陶罐插花
+
+· 指南针 → 材料与互动用品 → 花器与鲜花，可领四件花器和四种花。搜索「插花」能找到全部 12 件展品。
+· 陶罐、两色双耳罐、三款细颈陶瓶、发芽的小盆栽、浅编篮、浅水盆和三种木盆都能插花。
+  陶器和木盆上面请空出一格。普通装饰旋转杖可以让花和花器一起旋转，取花后瓶塞或幼芽会恢复。
+· 手持原版花点击容器，换花时直接拿另一朵来点。支持 22 种，包括四种郁金香、铃兰、玫瑰丛、向日葵和眼眸花。
+  生存插入的花会保留自定义名称和说明。空手取回或换花时优先放入背包，背包满时掉在脚边。
+  打破花器时生存放入的花也会掉出。创造插花不耗物品，取下时不会再产生物品。
 
 先试这五处
 
@@ -107,7 +117,7 @@ def proof():
  for phase in runs:
   base=WORK/'runs'/(WORK/'walltest.txt').read_text()/phase['phase']
   t=(base/'console.log').read_text('utf-8')
-  assert 'SEASONS SUCCESS '+js(phase) in t and '1.2.11' in t and 'Quit correctly' in t
+  assert 'SEASONS SUCCESS '+js(phase) in t and '1.2.12' in t and 'Quit correctly' in t
   assert not (base/'issues.txt').read_text('utf-8').strip()
   if phase['phase']=='rotate':
    assert 'mzc:torch_5_wall lit and unlit views, fixed anchor and return to zero OK' in t
@@ -116,7 +126,7 @@ def proof():
  for suffix,version,cases,actors in [('', '1.2.9',4,3),('10','1.2.10',5,5)]:
   upgrade=read(WORK/f'wallupgrade{suffix}.json')
   assert upgrade==[dict(old=True,cases=cases,actors=actors),dict(old=False,cases=cases,actors=1)]
-  for report,name,ver in zip(upgrade,('legacywall','upgradedwall'),(version,'1.2.11')):
+  for report,name,ver in zip(upgrade,('legacywall','upgradedwall'),(version,'1.2.12')):
    base=WORK/'runs'/(WORK/(name+suffix+'.txt')).read_text()/'upgrade'
    t=(base/'console.log').read_text('utf8')
    assert 'SEASONS SUCCESS '+js(report) in t and ver in t and 'Quit correctly' in t
@@ -134,21 +144,34 @@ def proof():
   else:assert 'SEASONS SUCCESS' in t,log
   if log=='checkrays':assert '"count":1052,"exact":1031,"wet":7,"bad":0'in t,log
   if log=='checkall':assert 'restocked mzc:cake_1' in t and 'both signs OK' in t and 'listening room, replay and return OK' in t
-  assert ('1.2.8' if log in ('rejoin','glasslab') else '1.2.11') in t
+  assert ('1.2.8' if log in ('rejoin','glasslab') else '1.2.12') in t
  assert sha(WORLD)==cert['archive']['sha256']
  assert sha(EXTRA)==read(WORK/'addon.json')['sha256']
  assert sha(MP4)==film['sha256']
  small=read(WORK/'roomtest.json')
+ assert small['vases']==12 and small['flowers']==1
+ import vaseart
+ vaseart.generate(check=True)
+ from vasecheck import verify as check_vases
+ combinations=check_vases()
+ flowers=read(WORK/'vasetest.json')
+ assert [(o['phase'],o['actors']) for o in flowers]==[('arrange',1),('reload',0)]
+ for o in flowers:
+  assert o['vases']==len(vaseart.VASES)==12 and o['flowers']==len(vaseart.FLOWERS)==22
+  base=WORK/'runs'/(WORK/'vasetest.txt').read_text()/o['phase']
+  t=(base/'console.log').read_text('utf8')
+  assert 'SEASONS SUCCESS '+js(o) in t and '1.2.12' in t and 'Quit correctly' in t
+  assert not (base/'issues.txt').read_text('utf8').strip()
  assert small['walls']==wall['walls'] and small['pages']==30 and small['art']==0
  base=WORK/'runs'/(WORK/'smallroom.txt').read_text()/'tour'
  assert not (base/'issues.txt').read_text('utf8').strip()
  t=(base/'console.log').read_text('utf8')
- assert 'SEASONS SUCCESS '+js(small) in t and '1.2.11' in t and 'Quit correctly' in t
+ assert 'SEASONS SUCCESS '+js(small) in t and '1.2.12' in t and 'Quit correctly' in t
  assert 'checked page 1 art=0' in t and 'checked page 30 art=0' in t
  checks=[WORLD,EXTRA,ROOM,HTML,MP4]
  assert all(p.is_file()for p in checks)
- assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,11])==2
- assert list(cert['packs'].values()).count([1,0,5])==2 and forms['passed']
+ assert len(cert['packs'])==5 and list(cert['packs'].values()).count([1,2,12])==2
+ assert list(cert['packs'].values()).count([1,0,6])==2 and forms['passed']
  assert len(cert['music'])==11 and cert['music'][-1]['sha256']==sha(D/'score/sounds/music/seasons/coda.ogg')
  assert not intro['errs'] and not intro['requests'] and len(intro['records'])==10
  assert match['bad']==0 and not audit['rails']['errors'] and not audit['db']['missing_ids']
@@ -158,12 +181,12 @@ def proof():
  assert gallery['cards']==gallery['sights']==gallery['pages']==1059 and gallery['miss']==0
  checksums='\n'.join(sha(p)+'  '+p.name for p in checks)
  (OUT/'SHA256SUMS.txt').write_bytes((checksums+'\n').encode('ascii'))
- text=f"""{heading}  /  验收记录（展馆 1.0.5 · 装饰 1.2.11）
-基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-16
+ text=f"""{heading}  /  验收记录（展馆 1.0.6 · 装饰 1.2.12）
+基岩版专用服务器 1.26.70.3  ·  本地隔离测试  ·  2026-12-17
 
 成品复核
 · 地图压缩包内 {cert['archive']['files']:,} 项。验证 LevelDB 可读，世界内 2 个行为包和 3 个资源包的标识与版本对应。
-· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.11 和地图内嵌版逐个文件一致。
+· 原材质包 {cert['mizuno']:,} 个文件逐个比对一致。独立装饰包 1.2.12 和地图内嵌版逐个文件一致。
 · {audit['placed']:,} 个地图构件方块与保存的数据对照。展品陈列记录 {audit['placements']:,} 处。
 · 图鉴 1,059 款，其中 980 个主款、79 个合并摆法。地图中 6 个兼容变体不另占图鉴编号。
 · 原木轴向实核，X 轴 {audit['db']['axes']['x']:,}，Z 轴 {audit['db']['axes']['z']:,}，竖直 {audit['db']['axes']['y']:,}。
@@ -171,9 +194,15 @@ def proof():
 · 发行地图解压后启动，重新查询了天窗、塔钟和自由草坪等 4 个点位。存档未带入测试玩家或实验选项。
 
 暖木陈列馆小地图
-· 从 1.2.5 小馆的空白平坦世界模板生成，保留 27 × 36 格房间和茶室，内置 1.2.11 装饰与小馆导览。
-· 在副本中首次生成房间，检查开局准星、工具和补给箱。模拟玩家倾斜画作后回正，再倾斜后换页。两次都确认显示实体已清除。
+· 从 1.2.5 小馆的空白平坦世界模板生成，保留 27 × 36 格房间和茶室，内置 1.2.12 装饰与小馆导览。
+· 在副本中首次生成房间，检查开局准星、工具和补给箱。首屏核对 12 个容器，插入虞美人并翻页确认清理。模拟玩家倾斜画作后回正，再倾斜后换页。两次都确认显示实体已清除。
 · 翻过 {small['pages']} 页，逐格核对 {small['walls']} 种壁挂及其竖向分件，再从互动体验页反向翻回。未在 Windows 客户端手动试玩。
+
+花器与鲜花
+· 静态检查 13 处盆口、22 种花和 16 个方向，共 {combinations:,} 种组合，核对几何与贴图引用、盆口中心和重合平面。
+· 在隔离测试世界中完成 {sum(o['clicks'] for o in flowers)} 次模拟点击，逐一测试 12 件花器，另在陶罐上轮换全部 22 种原版花。
+· 生存插花、取回、替换和满背包掉落均保留原物品名称与说明。创造插花不扣物品，取花不产生副本。
+· 检查普通方块放置、瓶口遮挡和双盆分开插花，转过 90° 后换花只影响被点的盆。保存带花双耳罐，重启后核对花种和角度，再打破确认掉出一朵原花。
 
 壁挂旋转杖
 · 共 {wall['walls']} 种壁挂摆法，其中 {wall['tall']} 种为竖向多格。横向跨格的装饰继续锁定。
@@ -182,7 +211,7 @@ def proof():
 · 对照原动画贴图检查 {wall['animatedLayers']} 个动画图层的 {wall['frameChecks']} 个帧位置、播放间隔和各面的取样范围。倾斜时的单面剪裁材质单独核对。
 · 隔离服中实际放置黑色枝形烛台、红饰松枝、虞美人、红色郁金香，确认回正时都用原方块，测试烛台开关及倾角。
 · 从 1.2.10 升级的四件直立壁挂自动恢复原方块，另一件倾斜的烛台保留朝向、倾角和点亮状态。
-· 在 1.2.9 保存三款调料架和一幅挂画，用 1.2.11 加载副本，确认方向、角度保留，调料架不再依赖旧显示实体。
+· 在 1.2.9 保存三款调料架和一幅挂画，用 1.2.12 加载副本，确认方向、角度保留，调料架不再依赖旧显示实体。
 · 隔离测试世界中模拟点击 {sum(p['clicks'] for p in runs)} 次，核对正转、潜行反转、16 步回正、两把旋转杖交替使用及落地装饰排除。
 · 检查壁灯开关、双格挂画、物品框和时钟的状态。保存重启后角度保留，拆除后未留下显示实体。
 

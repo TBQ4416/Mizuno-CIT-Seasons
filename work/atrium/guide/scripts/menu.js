@@ -10,6 +10,7 @@ export const idFor=new Map(CATALOG.map((r,i)=>[r[0],i+1]));
 const trial=[628,444,518,182,639,1,34,807,221,42,32,451,521,206,123,31];
 const kits=[
  ["日常互动","装床、剪刀、放入树叶、挂告示牌","bed_pink",["bed","shears","oak_leaves","oak_sign","apple","clock","mzc:rotator","mzc:wall_rotator"]],
+ ["花器与鲜花","持花插入或换花，空手取回","seeds_wheat",["mzc:terracotta_0","mzc:terracotta_1","mzc:terracotta_4b","mzc:flower_pot_1","poppy","red_tulip","cornflower","sunflower"]],
  ["玩偶合奏","不同玩偶喜欢不同的小礼物","snowball",["noteblock","carrot","wheat","wheat_seeds","snowball","music_disc_cat","gunpowder"]],
  ["咖啡与书桌","咖啡杯、吐司机、打字机和地球仪","book_writable",["mzc:milk_bucket_4a","mzc:bread_6","mzc:book_and_quill_3","mzc:cartography_table_1a","mzc:clock_0","mzc:oak_log_1"]],
  ["建造材料","木料、屋瓦、墙面、灯具和连纹玻璃","brick",[["oak_planks",64],["spruce_stairs",64],["dark_oak_log",64],["white_terracotta",64],["smooth_sandstone",64],["lantern",16],["mzc:glass_cyan",32]]],
