@@ -19,7 +19,7 @@ def notes(text):
   if ch!='.':yield j,number(ch),k-j
   j=k
 soft={'violin','cello','choir'}
-def build(idx):
+def build(idx,album='水野四季馆 · 花时漫游'):
  start=time.time()
  slug,title,m,bpm,root,groove,voices,desc=BOOK[idx]
  lead,chord,answer,low,detail=voices.split()
@@ -235,7 +235,7 @@ def build(idx):
  save(AUDIO/(slug+'.json'),events)
  target=TRACK/(slug+'.ogg')
  import imageio_ffmpeg
- subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','f32le','-ar',str(R),'-ac','2','-i','pipe:0','-metadata','title='+title,'-metadata','album=水野四季馆 · 花时漫游','-codec:a','libvorbis','-q:a','4.5',str(target)],input=mix.astype('<f4',copy=False).tobytes(),check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+ subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','f32le','-ar',str(R),'-ac','2','-i','pipe:0','-metadata','title='+title,'-metadata','album='+album,'-codec:a','libvorbis','-q:a','4.5',str(target)],input=mix.astype('<f4',copy=False).tobytes(),check=True,creationflags=subprocess.CREATE_NO_WINDOW)
  chk,sr=sf.read(target,dtype='float32',always_2d=True)
  assert chk.shape==mix.shape and sr==R and np.isfinite(chk).all()
  err=np.sqrt(np.mean((chk-mix)**2))

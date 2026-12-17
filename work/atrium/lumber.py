@@ -10,7 +10,7 @@ def match_grain():
   if any(t==k for t,info in nbs[a]):continue
   for side,run in nbs.items():
    if any(t!=k or info['pillar_axis']!=side for t,info in run):continue
-   fixes.append([int(u-160),int(w-2),int(v-160),k,a,side]);break
+   fixes.append([int(u-origin()),int(w-2),int(v-origin()),k,a,side]);break
  for x,y,z,k,_,t in fixes:put(x,y,z,B(k,pillar_axis=t))
  print('matched timber joints',len(fixes))
  save(WORK/'timber.json',fixes)
@@ -29,7 +29,7 @@ def grain_issues():
  for u,v,w in its:
   k,a=sides[V[u,v,w]]
   if w<1:continue
-  x,z,y=map(int,(u-160,v-160,w-2))
+  x,z,y=map(int,(u-origin(),v-origin(),w-2))
   if abs(x)>105 and x<275 or abs(z)>110:continue
   nbs=[(sides[V[u+i,v+j,w+m]][0]==k)+(sides[V[u-i,v-j,w-m]][0]==k)*1 for i,j,m in [(1,0,0),(0,1,0),(0,0,1)]]
   # A log isolated in its own direction but through-running in another.

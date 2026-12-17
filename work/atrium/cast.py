@@ -10,11 +10,12 @@ def vanilla_check():
 def packdata():
  vanilla_check()
  batches=[]
- for x0,xend,z0,zend in [(-160,160,-160,160),(288,480,-96,96)]:
+ o=origin()
+ for x0,xend,z0,zend in [(-o,o,-o,o),(288,480,-o if o>160 else -96,96)]:
   for x in range(x0,xend,128):
    for z in range(z0,zend,128):
     sx=min(xend-x,128);sz=min(zend-z,128)
-    a=V[x+160:x+160+sx,z+160:z+160+sz,:]
+    a=V[x+o:x+o+sx,z+o:z+o+sz,:]
     if not a.any():continue
     b=np.pad(a,((0,0),(0,0),(1,1)))
     starts,ends=np.where((b[:,:,:-1]!=b[:,:,1:]).reshape(sx*sz,-1))
@@ -37,9 +38,9 @@ def packdata():
  script='export const palette='+js(pal)+';\nexport const signs='+js(labels)+';\nexport const containers='+js(fixtures)+';\nexport const batches='+js(batches)+';\n'
  print('batches',len(batches),[sum(a[4][2::3])for a in batches],'script chars',len(script),flush=True)
  return batches,script
-def cast(key):
+def cast(key,surface='grass_block'):
  batches,script=packdata()
- w=startworld(key,(D/'construct.js').read_text('utf-8-sig'),{'scripts/data.js':script,'blocks/keyboard.json':(D/'guide/blocks/keyboard.json').read_bytes()},True,music=True)
+ w=startworld(key,(D/'construct.js').read_text('utf-8-sig'),{'scripts/data.js':script,'blocks/keyboard.json':(D/'guide/blocks/keyboard.json').read_bytes()},True,music=True,surface=surface)
  # Build CTM in its final state; avoid propagating partial neighbourhoods before
  # the next batch exists. This swaps only the hard link in this fresh build world.
  if (WORK/'finish.json').is_file() and any('mzc:ctm_a' in t for n,t in pal):

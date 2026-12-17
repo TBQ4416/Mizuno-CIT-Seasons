@@ -15,7 +15,7 @@ git pull --ff-only
 
 ## 最快打包路径
 
-日常交付使用独立装饰包和暖木陈列馆，在小房间测试。大展厅暂停更新，保留 1.0.7 及内置装饰 1.2.13。在根目录运行以下命令，使用 Python 3.11 标准库即可。
+日常交付使用独立装饰包和暖木陈列馆，在小房间测试。花时漫游保留 1.0.7 及内置装饰 1.2.13。[星灯雪镇](#重建星灯雪镇)是单独的圣诞地图。在根目录运行以下命令，使用 Python 3.11 标准库即可。
 
 ```powershell
 python tools/project.py check
@@ -228,6 +228,28 @@ npm run test:browser
 ```
 
 `npm test` 会先用 `check_art.py` 将所有玻璃 PNG 与 Java 原包逐字节比对，再遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
+
+## 重建星灯雪镇
+
+按下节的说明准备独立的 Windows 基岩版服务端和 Python 环境，使用当前开发分支的装饰包、图鉴和水野工艺材质。预览依赖下文的 C++ 渲染器与中文字体。在仓库根目录开始，逐项检查命令的退出状态。
+
+```powershell
+python tools/project.py textures
+Set-Location work/atrium
+New-Item -ItemType Directory -Path build/viz -Force
+.\compile.cmd
+python noel_score.py
+python noel.py plan nav guide
+python noel.py cast
+python noel_delivery.py test
+python noel_views.py
+python noel_atlas.py
+python noel_delivery.py pack check
+```
+
+- `noel.py` 在独立的 `build/noel` 目录生成街区、房间、路网和导览。旧馆的坐标范围及其输入文件保持不变。五格宽的主路净空、标牌支撑、装饰覆盖率、水晶球连通性、传送落点和两块建造地净空均有检查。`noel_sight.py` 用地形检查主镇和两片建造场，覆盖相邻和对角方向的视线缺口。
+- `cast` 在隔离世界分批写入方块，并回读 LevelDB。渲染器使用这次存档的方块状态。`test` 在副本中让模拟玩家选择菜单、盖章、进出水晶球和听音室、操作打字机、在两处分别放木板与装饰、切换场地后返回。测试脚本、表单代选与实验开关仅用于该副本。
+- `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
 
 ## 重建展馆（归档）
 

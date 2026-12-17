@@ -18,4 +18,5 @@ tools/hooks/* text eol=lf
 **/blocks/**/*.json linguist-generated=true
 work/atrium/guide/scripts/data.js linguist-generated=true
 outputs/1.2.5/Mizuno_Catalog.html -diff linguist-generated=true
+outputs/水野四季馆/Mizuno_Christmas_Atlas.html -diff linguist-generated=true
 work/atrium/build/** linguist-generated=true

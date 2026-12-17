@@ -14,6 +14,7 @@ def init(height=70,cut=None):
  assert cached[-1].shape[1]==17
  assert cached[0].dtype=='uint16'and cached[1].dtype=='int32'
  if cut:cut(cached[0])
+ if hasattr(native,"grid_size"):native.grid_size(*cached[0].shape[:2])
  native.bake(*[v.ctypes.data for v in cached],len(cached[-1]),height+2)
 def shoot(eye,aim,fov=65,width=896,height=None,ratio=16/9,aa=1,quality=0,threads=8,ortho=0,shift=0,sun=(-.44,.71,.68),daylight=1,exp=1,fog=.0022):
  h=height or round(width/ratio)

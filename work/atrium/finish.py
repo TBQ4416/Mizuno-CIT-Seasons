@@ -33,14 +33,15 @@ def skylights():
   a.hang(-23,-23,24,15)
  # Ensure suspension points physically touch the roof. Add a brass detail on long runs.
  for u,v,w in np.argwhere(V==B('iron_chain')):
-  x,z,y=map(int,(u-160,v-160,w-2))
+  x,z,y=map(int,(u-origin(),v-origin(),w-2))
   if peek(x,y+1,z):continue
   support=next((j for j in range(y+1,67) if peek(x,j,z)),None)
   assert support is not None,(x,y,z)
   for j in range(y+1,support):put(x,j,z,GOLD if j==support-1 and support-y>4 else 'iron_chain')
-def windows():
+def windows(towers=True):
  # Shaded, recessed tower windows. The shafts have a real sill, backing and lamps.
  for x,z,h,r in [(x,z,28 if abs(x)==abs(z)else 25,4 if abs(x)==abs(z)else 3)for x in [-96,-32,32,96]for z in [-96,-32,32,96]if abs(x)!=32 or abs(z)!=32]+[(-15,99,32,4),(15,99,32,4)]:
+  if not towers:break
   for q in range(4):
    a=L(x,z,q)
    for u in range(-r+1,r,2):
@@ -75,7 +76,7 @@ def bark():
  # only in the tree crowns, preserving the exact axis of the underlying limb.
  types=[i for i,(k,s)in enumerate(pal)if k in ('minecraft:cherry_log','minecraft:spruce_log','minecraft:birch_log','minecraft:oak_log','minecraft:dark_oak_log')]
  for a,b,t in np.argwhere(np.isin(V,types)):
-  x,z,y=map(int,(a-160,b-160,t-2));k,st=pal[int(V[a,b,t])]
+  x,z,y=map(int,(a-origin(),b-origin(),t-2));k,st=pal[int(V[a,b,t])]
   wood=k.split(':')[1][:-4]
   if y<2:continue
   lobby=abs(x)<=12 and abs(z)<=12 and y>=2 and wood in ('cherry','dark_oak')
@@ -95,7 +96,7 @@ def suites():
  ('夜航', [636,628,637],[609,639,613],301,640,143)]
  for idx,(title,left,right,plant,art,light) in enumerate(types):
   j=idx//3;u=(idx%3-1)*14
-  a=L(16 if j else -16,64,1 if j else 3,title+'房').sub(u,0)
+  a=L(16 if j else -16,Z[6][1],1 if j else 3,title+'房').sub(u,0)
   w=['oak','spruce','birch','jungle','acacia','dark_oak'][idx]
   # Freestanding storage wall to the right of the bed.
   b=a.sub(6,-5,1)

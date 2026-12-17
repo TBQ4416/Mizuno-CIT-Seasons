@@ -161,8 +161,8 @@ def signage():
   s=hall(i)
   for q in range(4):
    a=s.sub(0,0,q)
-   x,z=a.xz(0,-64)
-   if abs(x)>64 or abs(z)>64:
+   x,z=a.xz(0,-Z[3][0])
+   if max(abs(x),abs(z))>Z[3][0]:
     if i!=6 or q!=2:continue
     j=None;dest='南门花园'
    else:j=zone(x,z);dest=Z[j][2]

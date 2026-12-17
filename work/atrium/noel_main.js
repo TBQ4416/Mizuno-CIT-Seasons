@@ -1,0 +1,44 @@
+import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
+import {WIDE} from "./data.js";
+import {snow} from "./visit.js";
+
+const wide=new Set(WIDE);
+async function arrive(p,initial){
+    if(!p?.isValid)return;
+    if(!p.hasTag("mzc_gallery_user"))p.addTag("mzc_gallery_user");
+    if(initial&&p.hasTag(feedbackTag))p.removeTag(feedbackTag);
+    supplyGuide(p);
+    if(initial&&!prop(p,"checkedIn",false)){
+        if(!await go(p,HALLS[0][4],false))return;
+        put(p,"checkedIn",true);
+        tell(p,"§f圣诞快乐！空手点装饰，用指南针点方块打开导览。");
+    }else wander(p);
+}
+
+function caption(p){
+    if(p.dimension.id!==TOWN||!prop(p,"hints",true))return;
+    const b=p.getBlockFromViewDirection({maxDistance:6,includePassableBlocks:true})?.block;
+    // A late animation result also owns the bar if the visitor turned away.
+    if(showingFeedback(p,b)||!b||system.currentTick-(pending.get(p.id)??-100)<45)return;
+    const id=identify(b);
+    if(!id)return;
+    const r=CATALOG[id-1];
+    const held=p.getComponent("minecraft:inventory")?.container?.getItem(p.selectedSlotIndex)?.typeId;
+    const wand=held==="mzc:rotator"||held==="mzc:wall_rotator";
+    if(wand&&!wide.has(r[0]))return;
+    if(id>=1009&&!r[16]&&here(p)<8)return;
+    const target=key(b.location)+"/"+held, prev=pointed.get(p.id);
+    if(prev&&prev[0]===target&&system.currentTick-prev[1]<54)return;
+    pointed.set(p.id,[target,system.currentTick]);
+    const hint=wand?"横向占多格，请按所需方向重新放置":r[16];
+    tip(p,"§f"+r[1]+"   §7#"+id+(hint?"   §e"+hint:""));
+}
+
+system.runInterval(()=>{
+    for(const p of world.getAllPlayers()){
+        if(!p.isValid||!p.hasTag("mzc_gallery_user"))continue;
+        try{wander(p);caption(p);}catch{}
+        try{snow(p);}catch{} // A far edge of the street may still be loading.
+    }
+},8);
+system.runInterval(service,100);

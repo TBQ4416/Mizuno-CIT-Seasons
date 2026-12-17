@@ -9,9 +9,9 @@ def walking():
  a,n=label(space)
  for z in range(9):
   x,y=Z[z][:2]
-  print(z,'connected',np.count_nonzero(a[x+128:x+192,y+128:y+192]==a[160,178]),end='; ')
+  print(z,'connected',np.count_nonzero(a[x+origin()-32:x+origin()+32,y+origin()-32:y+origin()+32]==a[origin(),origin()+18]),end='; ')
  print()
- return a==a[160,178]
+ return a==a[origin(),origin()+18]
 def pos(x,y,z):return (x+.5,y,z+.5)
 def surface(k,q,x,y,z):
  b=bp(k)['components'].get('minecraft:selection_box')
@@ -66,7 +66,7 @@ def approaches(a,can):
    d=math.hypot(dx,dz)
    if d<.95 or d>5.2:continue
    sx,sz=u+dx,w+dz
-   if not can[sx+160,sz+160]:continue
+   if not can[sx+origin(),sz+origin()]:continue
    eye=pos(sx,2.62,sz)
    forward=(dx*l+dz*m)/d
    if face=='wall'and forward<.06:continue
@@ -96,7 +96,7 @@ def choose(id,options):
 def spawnfile():
  can=walking()
  for n,x,y,z,*_ in spots:
-  ok=can[x+160,z+160] if y==1 and x<240 else peek(x,y-1,z)and not peek(x,y,z)and not peek(x,y+1,z)
+  ok=can[x+origin(),z+origin()] if y==1 and x<240 else peek(x,y-1,z)and not peek(x,y,z)and not peek(x,y+1,z)
   if not ok:print('bad spot',n,x,y,z)
  opt=collections.defaultdict(list)
  for a in placements:

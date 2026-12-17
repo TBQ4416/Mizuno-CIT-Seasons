@@ -1,0 +1,174 @@
+"""Package a real Bedrock save and test independent copies. Windows, BDS 1.26.70.3."""
+from noel import DIR, SCORE, TITLE, restore_town
+from baker import *
+from noel_guide import build_guide
+from inspectdb import assess, openCopy
+from deliver import archiveTree, zipfiles, checkzip
+
+FILE = OUT/'Mizuno_Christmas_1.0.0.mcworld'
+CANDIDATE = DIR/FILE.name
+PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
+         'resource': {'score':SCORE, 'mzc':RP, 'mizuno':WORK/'mizuno'}}
+
+
+def header(folder, lab=False):
+    level(folder/'level.dat', last('noelTown')/'level.dat',surface='snow')
+    n = nbt(folder/'level.dat')
+    n['LevelName'] = nb.String(TITLE)
+    n['SpawnZ'] = nb.Int(20)
+    n['Time'] = nb.Long(11600)
+    if lab:
+        n['experiments'] = nbt(D.parent/'bed121/lab.dat')['experiments']
+    out = io.BytesIO()
+    n.write(out, byteorder='little')
+    save(folder/'level.dat', struct.pack('<II',10,len(out.getvalue())) + out.getvalue())
+    save(folder/'levelname.txt', TITLE)
+    for layer, packs in PACKS.items():
+        save(folder/('world_'+layer+'_packs.json'), [reference(f) for f in packs.values()])
+
+
+def game_test():
+    world = newdir('noelLab')
+    shutil.copytree(last('noelTown')/'db', world/'db')
+    header(world, lab=True)
+    guide = world/'behavior_packs/guide'
+    shutil.copytree(build_guide(), guide)
+    meta = read(guide/'manifest.json')
+    meta['dependencies'].append({'module_name':'@minecraft/server-gametest', 'version':'1.0.0-beta'})
+    save(guide/'manifest.json', meta)
+    scripts = guide/'scripts'
+    choice = scripts/'menu.js'
+    src = choice.read_text('utf8')
+    assert 'const res=await f.show(p);' in src
+    save(choice, src.replace('const res=await f.show(p);',
+                             'const res=await globalThis.noelChoose(p,title,rows);', 1))
+    visit = scripts/'visit.js'
+    save(visit, visit.read_text('utf8')+'\nexport const testSong=p=>runtime(p).song;\n')
+    main = scripts/'main.js'
+    save(main, main.read_text('utf8')+'\nimport "./noel_test.js";\n')
+    shutil.copyfile(D/'noel_test.js', scripts/'noel_test.js')
+    stack(world, PACKS['behavior'], PACKS['resource'])
+
+    def check(s):
+        s.command('tickingarea add -10 0 -10 12 100 23 centre true')
+        time.sleep(2)
+        s.command('scriptevent seasons:noel test')
+        s.until('SEASONS SUCCESS', 145)
+        s.command('tickingarea remove_all')
+    issues = Session(world, 'test').run(check)
+    assert not issues, issues[:4]
+
+
+def actual(world):
+    report = assess(world)
+    assert not any(report[key] for key in ('issues','states','no_chunk','signs','missing_ids'))
+    assert report['unique'] == 1065
+    with openCopy(world) as db:
+        assert not any(k.startswith((b'~local_player',b'player_',b'ServerPlayer')) for k in db.keys())
+
+
+def archive():
+    world = last('noelTown')
+    actual(world)
+    build_guide()
+    header(DIR)
+    files = [(DIR/k, k) for k in ('level.dat','levelname.txt','world_icon.jpeg',
+                                  'world_behavior_packs.json','world_resource_packs.json')]
+    files.extend((p, 'db/'+k) for p,k in archiveTree(world/'db') if k not in {'LOG','LOCK','LOG.old'})
+    for layer, packs in PACKS.items():
+        for name, root in packs.items():
+            files.extend((p, layer+'_packs/'+name+'/'+k) for p,k in archiveTree(root))
+    assert not any(k.endswith(('.log.txt','.bak','.tmp','desktop.ini','noel_test.js')) for p,k in files)
+    print('Packaging',len(files),'files',flush=True)
+    zipfiles(files, CANDIDATE)
+    assert checkzip(CANDIDATE) == len(files)
+
+
+def quality(path):
+    import soundfile as sf
+    import numpy as np
+    from noel_score import playlist
+    with zipfile.ZipFile(path) as z:
+        names = set(z.namelist())
+        assert names == set(k for k in names if '/builder/' not in k and '/noel_test' not in k)
+        assert 'db/'+z.read('db/CURRENT').decode().strip() in names
+        assert z.read('levelname.txt').decode() == TITLE
+        assert z.read('world_icon.jpeg').startswith(b'\xff\xd8')
+        doc = lambda k: json.loads(z.read(k).decode('utf-8-sig'))
+        bundle = {}
+        for layer, packs in PACKS.items():
+            assert doc('world_'+layer+'_packs.json') == [reference(p) for p in packs.values()]
+            for name in packs:
+                m = doc(f'{layer}_packs/{name}/manifest.json')
+                bundle[m['header']['uuid']] = m
+        assert len(bundle) == 5
+        for m in bundle.values():
+            for dep in m.get('dependencies', []):
+                if 'uuid' in dep:
+                    assert dep['version'] == bundle[dep['uuid']]['header']['version']
+                else:
+                    assert dep['module_name'] in ('@minecraft/server','@minecraft/server-ui')
+
+        def same(zip_input, prefix):
+            with zipfile.ZipFile(zip_input) as orig:
+                keys = {k for k in orig.namelist() if not k.endswith('/')}
+                assert {k[len(prefix):] for k in names if k.startswith(prefix)} == keys
+                for name in keys:
+                    assert orig.read(name) == z.read(prefix+name), name
+                return len(keys)
+        assert sha(SOURCE) == '51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2'
+        counts = [same(SOURCE,'resource_packs/mizuno/')]
+        ver = '.'.join(map(str,reference(BP)['version']))
+        with zipfile.ZipFile(OUT/f'Mizuno_CIT_{ver}.mcaddon') as original:
+            for layer, short in [('behavior','bp'),('resource','rp')]:
+                counts.append(same(io.BytesIO(original.read('mizuno_cit_'+short+'.mcpack')), layer+'_packs/mzc/'))
+        defs = doc('resource_packs/score/sounds/sound_definitions.json')['sound_definitions']
+        tracks = {}
+        for tag, *_ in [*playlist(), ('coda',)]:
+            cfg = defs['seasons.music.'+tag]['sounds'][0]
+            assert cfg['stream']
+            raw = z.read('resource_packs/score/'+cfg['name']+'.ogg')
+            wave, rate = sf.read(io.BytesIO(raw), dtype='float32')
+            assert rate == 44100 and wave.shape[1] == 2
+            assert np.isfinite(wave).all() and .1 < np.max(abs(wave)) < .95
+            tracks[sha(raw)] = len(wave)/rate
+        assert len(tracks) == 11 and sha(z.read('resource_packs/score/sounds/music/seasons/bloom.ogg')) != sha(D/'score/sounds/music/seasons/bloom.ogg')
+        guide = z.read('behavior_packs/guide/scripts/data.js').decode()
+        assert all(title in guide for _, title, _ in playlist()) and '水晶球观景台' in guide
+        print('Matched source files:',counts,'audio',len(tracks),round(sum(tracks.values()),2),'seconds',flush=True)
+
+
+def reopen():
+    # Exercise exactly the bytes in the final archive, including its own manifests.
+    quality(CANDIDATE)
+    w = newdir('noelCheck')
+    unzip(CANDIDATE, w)
+    n = nbt(w/'level.dat')
+    assert str(n['LevelName']) == TITLE and not any(n['experiments'].values())
+    assert (n['SpawnX'],n['SpawnY'],n['SpawnZ']) == (0,64,20) and n['Time'] == 11600
+    assert n['GameType'] == 1 and n['texturePacksRequired'] == 1
+    actual(w)
+    def check(s):
+        for name, x, z in [('tree', 0, 16), ('globe', -158, 0), ('studio', 384, 61),
+                           ('east', 384, -114), ('roof', -81, 15)]:
+            s.command(f'tickingarea add circle {x} 64 {z} 1 {name} true')
+        time.sleep(5)
+        for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,64,20,'air'),
+                            (384,63,61,'grass_block'), (384,63,-114,'snow'),
+                            (384,64,-114,'air'), (-81,70,15,'mzc:glass_cyan')]:
+            s.command(f'testforblock {x} {y} {z} {k}')
+        time.sleep(2)
+        s.command('tickingarea remove_all')
+        time.sleep(.5)
+    session = Session(w, 'reopen')
+    issues = session.run(check)
+    assert not issues, issues[:5]
+    assert sum('Successfully found the block' in l for l in session.lines) >= 6
+    actual(w)
+    print('Checked candidate', CANDIDATE, CANDIDATE.stat().st_size, sha(CANDIDATE))
+
+
+if __name__ == '__main__':
+    restore_town()
+    for task in sys.argv[1:]:
+        {'test':game_test, 'pack':archive, 'check':reopen}[task]()

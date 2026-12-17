@@ -1,4 +1,47 @@
-# 水野四季馆 · 花时漫游
+# 水野圣诞馆 · 星灯雪镇
+
+[下载圣诞地图](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) · [下载离线地图、展品索引和配乐试听](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) · [构建与测试](CONTRIBUTING.md#重建星灯雪镇)
+
+![星灯广场的圣诞树、冰场和钟楼](outputs/水野四季馆/Christmas_square.jpg)
+
+傍晚从星灯广场出发，穿过挂着松枝的木桥，到北边的银湾渔港听一支手风琴圆舞曲。向东拐进姜饼食街，窗边有刚磨好的咖啡，烤炉前摆着蛋糕和面包。天黑后，沿西边的彩窗长廊去看玻璃球里的雪村。
+
+相邻主展区的中心相距 **96 格**，之间隔着冰溪、松林和小花园。23 座主体建筑各有独立的屋顶和内装。镇上另有雪夜邮车、热气球、钟楼和一座可以走进的水晶球。下图均用地图存档和包内材质离线渲染，客户端光照会有差异。
+
+| 冰溪与灯桥 | 从空中望向雪村 |
+| --- | --- |
+| ![星灯广场北面的木桥](outputs/水野四季馆/Christmas_bridge.jpg) | ![花窗馆、钟楼与渔港](outputs/水野四季馆/Christmas_town.jpg) |
+| **榛果咖啡馆** | **麦穗烘焙坊** |
+| ![木梁下的咖啡吧和用餐区](outputs/水野四季馆/Christmas_cafe.jpg) | ![姜饼人吊架与面包烤炉](outputs/水野四季馆/Christmas_bakery.jpg) |
+| **星尘图书室** | **冬青礼物屋** |
+| ![书墙和阅读桌](outputs/水野四季馆/Christmas_library.jpg) | ![壁炉边的礼物包装台](outputs/水野四季馆/Christmas_gifts.jpg) |
+| **暖灯旅舍** | **南门车站** |
+| ![两翼客房之间的旅舍街](outputs/水野四季馆/Christmas_inn.jpg) | ![雪夜邮车、站台和驯鹿雪橇](outputs/水野四季馆/Christmas_south.jpg) |
+| **虹彩礼堂** | **圣诞水晶球** |
+| ![礼堂的玫瑰花窗](outputs/水野四季馆/Christmas_rose.jpg) | ![由青色连接玻璃围成的雪村](outputs/水野四季馆/Christmas_globe.jpg) |
+
+### 参观雪镇
+
+双击导入 `.mcworld`。地图内置水野工艺 1.21.110、装饰包 1.2.29、漫游手册和配乐。进入后用**指南针点方块**打开手册，空手点装饰体验互动。推荐先到「圣诞水晶球 → 水晶球观景台」看全景，再从地面沿红毯走进雪村。球壳由 9,356 格青色连接玻璃（`mzc:glass_cyan`）构成，球内有礼拜堂、邮局和姜饼小屋。
+
+![玻璃球里的雪村礼拜堂和月牙](outputs/水野四季馆/Christmas_chapel.jpg)
+
+- **找装饰**。按名称、编号或方块 ID 搜索 1,059 款展品，选「前往展品」可到达相应观赏点。用指南针点展品可领取同款。离线 HTML 请下载到本地后用浏览器打开，可按展区、类别和互动提示筛选。
+- **听音乐**。指南针的「音乐」页能调节个人音量、切换自动换曲或单曲循环，也可显示入区曲名。九个展区各有一首配乐，两处建造场共用《给明天留扇窗》。十首总长约 19 分钟。离线地图中每首可试听 20 秒。
+- **慢慢逛**。在「参观设置」调整飘雪和时段。在每个展区打开「圣诞集章册」手动盖章，集齐九枚后领取纪念星。
+- **自由搭建**。指南针主菜单可选择 128 × 128 格草坪「筑梦庭院」和东边的 128 × 96 格雪地「东岭雪原」。在两处之间切换会保留原来的出发点。潜行用指南针点方块，从镇上可直达草坪，从任一建造地可回到出发点。
+
+### 东岭雪原
+
+木工棚在西侧，雪地四边每隔 16 格有一盏定位灯。灯和木框都在可建造范围之外，场地从 X 320 到 447、Z −208 到 −113，地表 Y 63。镇外和两块建造地外围都有起伏的雪岭和针叶林。在创造模式飞越山脊后仍可到达外围地形。
+
+| 东岭雪原 · 128 × 96 | 筑梦庭院 · 128 × 128 |
+| --- | --- |
+| ![东岭雪原与山脚的木工棚](outputs/水野四季馆/Christmas_east.jpg) | ![筑梦庭院的草坪与花树](outputs/水野四季馆/Christmas_yard.jpg) |
+| **木工棚里的三种样板墙** | **雪镇外围的松林与山脊** |
+| ![木工棚和测量灯带](outputs/水野四季馆/Christmas_shed.jpg) | ![从星灯广场向北看](outputs/水野四季馆/Christmas_ridge.jpg) |
+
+## 水野四季馆 · 花时漫游
 
 [小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.29.mcworld) · [展馆 1.0.7](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) · [装饰 1.2.29](outputs/水野四季馆/Mizuno_CIT_1.2.29.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
@@ -8,16 +51,18 @@
 
 ## 选择下载文件
 
-需要基岩版 **26.70 或以上**。两张地图可分别导入，均已内置装饰包。本次更新仅适用于暖木陈列馆小房间和独立装饰包。完整展馆暂停更新，保留 1.0.7 版，内置装饰 1.2.13、水野工艺材质 1.21.110 和配乐。
+需要基岩版 **26.70 或以上**。三张地图可独立导入。星灯雪镇与暖木陈列馆内置装饰 1.2.29。原版花时漫游保留 1.0.7，内置装饰 1.2.13、水野工艺材质 1.21.110 和配乐。
 
 | 文件 | 用途 |
 | --- | --- |
+| [Mizuno_Christmas_1.0.0.mcworld](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) | 星灯雪镇，圣诞主题大展馆 |
+| [Mizuno_Christmas_Atlas.html](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) | 星灯雪镇的离线地图、展品定位和音乐试听 |
 | [Mizuno_Gallery_1.2.29.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.29.mcworld) | 暖木陈列馆，约 8 MB，进门直达「画里的小街」 |
 | [Mizuno_Seasons_1.0.7.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) | 导入完整展馆 |
 | [Mizuno_CIT_1.2.29.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.29.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.7 地图与配套导览、1.2.29 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对星灯雪镇及离线导览、小房间、1.0.7 地图与配套导览、1.2.29 装饰包和原参观短片 |
 
 ## 暖木陈列馆 · 小房间测试图
 

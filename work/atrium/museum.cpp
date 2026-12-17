@@ -8,7 +8,11 @@
 #include <thread>
 #include <cstring>
 using namespace std;
-constexpr int SX=640,SZ=320,SY=72,DX=SZ*SY,DZ=SY,COUNT=SX*SZ*SY;
+constexpr int SY=72,DZ=SY;
+static int SX=640,SZ=320,DX=SZ*SY,COUNT=SX*SZ*SY;
+extern "C" __declspec(dllexport) void grid_size(int x,int z){
+ SX=x;SZ=z;DX=SZ*SY;COUNT=SX*DX;
+}
 constexpr float INF=1.e17f;
 struct V{
  float x=0,y=0,z=0;
@@ -80,7 +84,7 @@ struct March{
  }
 };
 static void spread(vector<uint8_t>&grid,vector<int>&seeds){
- constexpr int nb[]={DX,-DX,DZ,-DZ,1,-1};
+ const int nb[]={DX,-DX,DZ,-DZ,1,-1};
  for(size_t a=0;a<seeds.size();a++){
   int i=seeds[a];int strength=grid[i];
   if(strength<=1)continue;

@@ -1,0 +1,228 @@
+"""Assemble the snow town handbook from the live scene, without rewriting Seasons."""
+import json
+import re
+
+import numpy as np
+
+import scene
+from baker import uid
+from common import BP, CAT, D, RP, WORK, groups, js, read, save
+from leafart import FORMS
+from noel_score import playlist, TITLE
+from vaseart import VASES
+
+NOEL = WORK / "noel"
+BASE = D / "guide"
+ICONS = ("lantern", "seeds_wheat", "boat_spruce", "bread", "leather", "book_writable",
+         "bed_pink", "snowball", "amethyst_shard", "brick")
+GLOBE = ("水晶球观景台", "圣诞水晶球", "雪村礼拜堂", "雪村邮局", "姜饼小屋")
+DIALS = [[-48, 83, -42, 1, 0], [-54, 83, -48, 0, 1],
+         [-48, 83, -54, -1, 0], [-42, 83, -48, 0, -1]]
+
+
+def hints():
+    # Same overrides as the small gallery. Neither guide writes the common cache.
+    data = read(WORK / "HINTS.json")
+    for k in FORMS:
+        data[k] = "装树叶 · 双杖可转 · 剪刀取叶 · 贴合面自动隐藏"
+    for k in VASES:
+        data[k] = ("两盆可分插 · " if k == "flower_pot_1" else "") + "插花 · 持花插入或换花 · 空手取回"
+    assert data.keys() <= CAT.keys()
+    return data
+
+
+def _catalog():
+    nav = read(NOEL / "nav.json")
+    assert [(n["i"], n["k"]) for n in nav] == list(enumerate(scene.all_ids, 1))
+    tips, merged = hints(), read(WORK / "TAKE.json")
+    rows, notes, rooms, wide = [], [""], [], []
+    for key, n in zip(CAT, nav):
+        d, model = CAT[key], scene.C[key]
+        base = merged.get(key, key)
+        assert d["主款 ID"] == "mzc:" + base
+        assert n["stand"][1] == 64
+        if model["shutters"] or model["count"] > 1 and model["direction"] not in ("up", "down"):
+            wide.append(key)
+        # Some 1.2.5 catalogue notes mention the retired assembly commands.
+        note = d["用法"]
+        if "原尺寸版" in note:
+            note = "按摆放位置选择旋转杖调整方向。" if model["mount"] == "wall" else "用装饰旋转杖调整朝向。"
+        if note not in notes:
+            notes.append(note)
+        if n["room"] not in rooms:
+            rooms.append(n["room"])
+        rows.append([key, d["中文名称"], d["英文名称"], list(groups).index(d["分类"]),
+                     scene.index[base], n["zone"], rooms.index(n["room"]), *n["loc"],
+                     n["stand"][0], n["stand"][2], *n["aim"], notes.index(note),
+                     tips.get(key, ""), d["放置方式"]])
+    extra = {k: scene.index[k.replace("_infested", "")] for k in scene.all_ids[len(CAT):]}
+    return dict(CATALOG=rows, EXTRA=extra, NOTES=notes, ROOMS=rooms, WIDE=wide, CATEGORIES=list(groups))
+
+
+def _xyz(x, y, z):
+    return [x + .5, y + scene.Y, z + .5]
+
+
+def _halls():
+    names = [a[2] for a in scene.Z]
+    gates, stops = {}, [[] for _ in names]
+    for name, x, y, z, tx, ty, tz in scene.spots:
+        dest = [name, _xyz(x, y, z), _xyz(tx, ty, tz)]
+        if name in names:
+            gates[name] = dest
+            continue
+        j = scene.zone(x, z)
+        if name in GLOBE:
+            j = 8
+        elif j != 9 and max(abs(x), abs(z)) > 128:
+            j = 6
+        if any(site[0] == name for site in stops[j]):
+            dest[0] += " · 东"
+        stops[j].append(dest)
+    gates[names[0]] = [names[0], _xyz(0, 1, 20), _xyz(0, 10, 0)]
+    assert set(GLOBE) | {"琉璃露台", "花窗仰望"} <= {site[0] for site in stops[8]}
+    return [[a[2], a[4], a[7], ICONS[j], gates[a[2]], stops[j]] for j, a in enumerate(scene.Z)]
+
+
+def _meals():
+    source = (BP / "scripts/living.js").read_text("utf8")
+    foods = json.loads(re.search(r"const foods=(.*?);", source)[1])
+    trays = []
+    for i, x, y, z, _, _, cells in scene.placements:
+        k = scene.dk(i)
+        if k in foods and x < 240:
+            trays.append([x, y + scene.Y, z, k, scene.pal[cells[0][3]][1], *foods[k][:2]])
+    return trays
+
+
+def _occupied():
+    # The town occupies the western 448 × 448 cells. Preserve only original
+    # occupied vertical runs. The creative field lies outside these columns.
+    columns = []
+    for strip in scene.V[:448]:
+        active = np.pad(strip != 0, ((0, 0), (1, 1)))
+        changes = np.diff(active, axis=1)
+        columns.append("|".join("".join(chr(1024 + scene.Y - 2 + t) for t in np.flatnonzero(row))
+                                for row in changes))
+    return columns
+
+
+def _globe():
+    # Ignore the glass dome for snow but keep the village roofs, trees and lamps.
+    # The 49 × 49 entries are absolute top block heights, indexed x then z.
+    ceiling = []
+    for x in range(-182, -133):
+        for z in range(-24, 25):
+            for y in range(69, -3, -1):
+                if not scene.peek(x, y, z):
+                    continue
+                radius2 = (x + 158)**2 + z**2 + (y - 20)**2
+                if radius2 >= 22**2 and scene.at(x, y, z) == "glass_cyan":
+                    continue
+                break
+            ceiling.append(y + scene.Y)
+    return ceiling
+
+
+def _data():
+    tracks = playlist()
+    panels = [[x, y + scene.Y, z, k] for x, y, z, k in scene.portals]
+    return dict(**_catalog(), HALLS=_halls(), TRACKS=tracks, PANELS=panels, MEALS=_meals(),
+                COLUMNS=_occupied(), GLOBE_TOP=_globe(), DIALS=DIALS)
+
+
+def _manifest():
+    doc = read(BASE / "manifest.json")
+    bp = read(BP / "manifest.json")
+    score = read(NOEL / "score/manifest.json")["header"]
+    doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
+                         uuid=uid("noel/guide"), version=[1, 0, 0],
+                         min_engine_version=bp["header"]["min_engine_version"])
+    for m in doc["modules"]:
+        m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])
+    doc["dependencies"] = [d for d in bp["dependencies"] if "module_name" in d]
+    doc["dependencies"].append(dict(uuid=score["uuid"], version=score["version"]))
+    return doc
+
+
+def _read(name):
+    return (BASE / "scripts" / (name + ".js")).read_text("utf8")
+
+
+def _snowtown(name):
+    return (D / ("noel_" + name + ".js")).read_text("utf8")
+
+
+def _part(text, start, end=None):
+    """Reuse named sections from the pinned guides. Fail the build if a boundary moves."""
+    i = text.index(start)
+    return text[i:text.index(end, i) if end else None]
+
+
+def _visit():
+    # Share the music, coda, occupied-spot fallback, return trips and meal service.
+    # Stamps are earned manually here, so omit the old auto-stamp on entering.
+    old = _read("visit")
+    visit = (old[:old.index("export function district(")]
+             + _part(old, "export function here(", " if(n<9&&!(marks(p)")
+             + _part(old, " if(announce)title(", "const guards=")
+             + _part(old, "const waiting=")
+             + "\n" + _snowtown("visit"))
+    return (visit.replace("136.5,64,-128.5","168.5,64,-160.5").replace("136.5,67,-142.5","168.5,67,-174.5")
+            .replace("-84.5,64,53.5","-116.5,64,85.5").replace("-86.5,65.4,53.5","-118.5,65.4,85.5")
+            .replace("<170","<224").replace("四季馆", "星灯雪镇").replace("九馆纪念星", "圣诞纪念星")
+            .replace("在樱树下启程，在彩窗前驻足。", "九枚印章，九盏小灯。")
+            .replace('prop(p,"headings",true)', 'prop(p,"headings",false)'))
+
+
+def _menu():
+    # Keep search, item sampling, paging, the kits and music dialogs identical.
+    old = _read("menu")
+    menu = (old[:old.index("const trial=")] + _part(old, "const kits=", "export async function main(")
+            + _part(old, "function wing(", "async function settings(") + "\n" + _snowtown("menu"))
+    return (menu.replace("四季馆", "星灯雪镇")
+            .replace('prop(p,"headings",true)', 'prop(p,"headings",false)')
+            .replace("NOTES[r[15]]||r[16]", '[r[16], NOTES[r[15]]].filter(Boolean).join("\\n\\n")'))
+
+
+def _main():
+    old = _read("main").replace("b.location.x-132","b.location.x-164")
+    return (old[:old.index("async function arrive(")]
+            + _part(old, "world.afterEvents.playerSpawn", " if(!compass&&!action)")
+            + " if(!compass&&!action){pauseHints(e);return;}\n"
+            + _part(old, " e.cancel=true;\n if(e.isFirstEvent===false||", "function caption(")
+            + "\n" + _snowtown("main"))
+
+
+def _quiet():
+    # Same immediate and delayed feedback handling as the small gallery. No
+    # page setup, test fixtures, time rules or room teleport scripts are copied.
+    old = (D / "room.js").read_text("utf8")
+    return ('import {system, world} from "@minecraft/server";\n'
+            'import {CATALOG} from "./data.js";\n'
+            'const ID="mzc:", HINTS=Object.fromEntries(CATALOG.map(r=>[r[0],r[16]]));\n'
+            + _part(old, "const feedbackTag=", "world.afterEvents.playerSpawn")
+            + _part(old, "const recentInteractions=", "world.beforeEvents.playerInteractWithBlock")
+            + "export {feedbackTag, pauseHints, showingFeedback};\n")
+
+
+def build_guide():
+    """Run after preparing scene, noel/nav.json and noel/score in this process."""
+    folder = NOEL / "guide"
+    data = _data()
+    tower = _read("tower")
+    tower = ('import {system, world} from "@minecraft/server";\n'
+             'import {DIALS as pointers} from "./data.js";\n' + _part(tower, "const oneQuadrant="))
+    snow = read(RP / "particles/winter_snow.json")["particle_effect"]
+    assert snow["description"]["identifier"] == "mzc:winter_snow"
+    save(folder / "manifest.json", _manifest())
+    for name in ("pack_icon.png", "blocks/keyboard.json"):
+        save(folder / name, (BASE / name).read_bytes())
+    for name, content in (("main", _main()), ("menu", _menu()), ("tower", tower),
+                          ("visit", _visit()), ("quiet", _quiet())):
+        save(folder / "scripts" / (name + ".js"), content)
+    save(folder / "scripts/data.js", "".join(f"export const {k}={js(v)};\n" for k, v in data.items()))
+    save(NOEL / "handbook.json", data)
+    print("Noel handbook", len(data["CATALOG"]), "exhibits", sum(bool(r[16]) for r in data["CATALOG"]),
+          "hints", len(data["PANELS"]), "panels", len(data["MEALS"]), "meals")
+    return folder

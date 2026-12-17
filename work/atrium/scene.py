@@ -29,11 +29,18 @@ Z=[
  (384,0,'筑梦庭院','创作','§2','自由建造场','green','128 × 128 空地 · 试装墙 · 返回展馆')]
 def zone(x,z):
  if x>=240:return 9
- u=1 if x>32 else -1 if x<-32 else 0
- v=1 if z>32 else -1 if z<-32 else 0
+ edge=Z[3][0]//2
+ u=1 if x>edge else -1 if x<-edge else 0
+ v=1 if z>edge else -1 if z<-edge else 0
  return {(0,0):0,(-1,-1):1,(0,-1):2,(1,-1):3,(1,0):4,(1,1):5,(0,1):6,(-1,1):7,(-1,0):8}[u,v]
 # Underlying y is -2 through +69. Flat terrain has grass at y=-3.
 V=np.zeros((640,320,72),np.uint16)
+def origin():return V.shape[1]//2
+def resize(radius):
+ # Resize in place so imported scene references stay valid.
+ assert not placements and radius>=160 and radius%16==0
+ V.resize((480+radius,2*radius,72),refcheck=False)
+ V.fill(0)
 pal=[]
 blocks={}
 @lru_cache(None)
@@ -48,17 +55,17 @@ def B(name,**states):
 B('air')
 @lru_cache(None)
 def code(x):return B(x) if type(x)==str else int(x)
-def peek(x,y,z):return int(V[x+160,z+160,y+2])
+def peek(x,y,z):return int(V[x+origin(),z+origin(),y+2])
 def at(x,y,z):return pal[peek(x,y,z)][0].split(':',1)[1]
 def put(x,y,z,b):
- assert -160<=x<=479 and -160<=z<=159 and -2<=y<70,(x,y,z)
- V[x+160,z+160,y+2]=code(b)
+ assert -origin()<=x<=479 and -origin()<=z<origin() and -2<=y<70,(x,y,z)
+ V[x+origin(),z+origin(),y+2]=code(b)
 def fill(x,y,z,u,v,w,b):
  if x>u:x,u=u,x
  if y>v:y,v=v,y
  if z>w:z,w=w,z
- assert -160<=x<=u<480 and -160<=z<=w<160 and -2<=y<=v<70,(x,y,z,u,v,w,b)
- V[x+160:u+161,z+160:w+161,y+2:v+3]=code(b)
+ assert -origin()<=x<=u<480 and -origin()<=z<=w<origin() and -2<=y<=v<70,(x,y,z,u,v,w,b)
+ V[x+origin():u+origin()+1,z+origin():w+origin()+1,y+2:v+3]=code(b)
 def name(p):return pal[p][0].split(':',1)[1]
 def slab(k,top=False):return B(k+'_slab',**{'minecraft:vertical_half':'top' if top else 'bottom'})
 def stairs(k,up,inv=False):return B(k+'_stairs',weirdo_direction=[3,0,2,1][up%4],upside_down_bit=bool(inv))

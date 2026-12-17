@@ -49,12 +49,13 @@ def assess(w,show=False):
   ents=entities(db)
   if show:print(str(ents)[:850])
   alias={'minecraft:chain':'minecraft:iron_chain','minecraft:water':'minecraft:flowing_water'}
-  for cx in range(-10,30):
-   for cz in range(-10,10):
+  o=origin()
+  for cx in range(-o//16,30):
+   for cz in range(-o//16,o//16):
     x0=cx*16;z0=cz*16
     for cy in range(3,9):
      low=max(cy*16,61);hi=min((cy+1)*16,133)
-     a=V[x0+160:x0+176,z0+160:z0+176,low-61:hi-61]
+     a=V[x0+o:x0+o+16,z0+o:z0+o+16,low-61:hi-61]
      if not a.any():continue
      k=xyzkey(cx,cz,cy)
      if k not in db: missing.append((cx,cy,cz));continue

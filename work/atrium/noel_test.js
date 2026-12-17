@@ -1,0 +1,164 @@
+// Disposable GameTest copy only. In menu.js choose(), replace f.show(p) with
+// globalThis.noelChoose(p,title,rows). Keep native form construction, click
+// dispatch, the callbacks and their asynchronous travel logic intact.
+import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
+import {Direction,GameMode,ItemStack,system,world} from "@minecraft/server";
+import {CATALOG,HALLS,PANELS,TRACKS} from "./data.js";
+import {findRows,main} from "./menu.js";
+import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
+
+const wait=n=>new Promise(done=>system.runTimeout(done,n));
+const check=(ok,msg)=>{if(!ok)throw Error(msg);};
+const log=s=>console.log("SEASONS "+s);
+const near=(p,[x,y,z])=>Math.hypot(p.location.x-x,p.location.y-y,p.location.z-z)<.2;
+let steps=[],failure="",buttons=0;
+globalThis.noelChoose=(p,title,rows)=>{
+    // Stamping automatically opens the album again. Close that follow-up.
+    if(!steps.length)return {canceled:true};
+    const label=steps.shift();
+    const selection=rows.findIndex(([text])=>text.startsWith(label));
+    if(selection<0){
+        failure=title+" missing button "+label;
+        return {canceled:true};
+    }
+    buttons++;
+    return {canceled:false,selection};
+};
+
+async function test(){
+    const d=world.getDimension("overworld"),start=HALLS[0][4][1];
+    const p=spawnSimulatedPlayer({x:.5,y:64,z:20.5,dimension:d},"NoelGuest",GameMode.Creative);
+    const bag=()=>p.getComponent("minecraft:inventory").container;
+    async function until(condition,label){
+        for(let n=0;n<60;n++){
+            check(!failure,failure);
+            if(condition())return;
+            await wait(2);
+        }
+        throw Error(label+" at "+JSON.stringify(p.location)+" pending "+steps);
+    }
+    async function use(slot,location,face=Direction.Up,sneak=false){
+        p.selectedSlotIndex=slot;
+        p.isSneaking=sneak;
+        await wait(2);
+        p.useItemInSlotOnBlock(slot,location,face);
+        await wait(2);
+        p.stopUsingItem();
+        p.isSneaking=false;
+    }
+    async function choose(path,compass=false){
+        steps=path.slice();
+        if(compass)await use(0,{x:0,y:63,z:19});
+        else await main(p);
+        await until(()=>!steps.length,"menu "+path);
+        await wait(7);
+    }
+    async function reach(dest,zone){
+        await until(()=>near(p,dest)&&here(p)===zone,"destination "+zone+" "+dest);
+        await wait(5);
+        const song=zone===10?"coda":TRACKS[zone][0];
+        check(testSong(p)===song+":"+volume(p),"music "+zone+" "+song);
+        const b=d.getBlock({x:Math.floor(dest[0]),y:dest[1],z:Math.floor(dest[2])});
+        check(b.isAir&&b.above().isAir&&!b.below().isAir&&!b.below().isLiquid,"unsafe landing "+dest);
+    }
+    try{
+        await until(()=>prop(p,"checkedIn",false),"welcome");
+        await reach(start,0);
+        check(p.hasTag("mzc_gallery_user")&&bag().getItem(0)?.typeId===COMPASS,"starter compass");
+        check(count(p)===0&&TRACKS.length>=10&&HALLS.length===10,"initial handbook");
+        for(const kind of ["guide","music","studio","search"]){
+            const panel=PANELS.find(([x,y,z,id])=>Math.abs(x)<12&&z===17&&id===kind);
+            check(panel&&d.getBlock({x:panel[0],y:panel[1],z:panel[2]}).typeId.endsWith("_sign"),kind+" panel");
+        }
+        check(protectedCell({x:0,y:63,z:20})&&!protectedCell({x:384,y:64,z:61}),"guard");
+        log("welcome, signboards and compass OK");
+
+        for(let i=0;i<9;i++){
+            if(i){
+                await choose(["九馆地图",HALLS[i][0],"到达展区入口"]);
+                await reach(HALLS[i][4][1],i);
+            }
+            check(marks(p)===(1<<i)-1,"automatic stamp "+i);
+            await choose(["圣诞集章册","盖章 · "],i===0);
+            check(marks(p)===(1<<(i+1))-1&&count(p)===i+1,"manual stamp "+i);
+        }
+        await choose(["圣诞集章册","领取圣诞纪念星"]);
+        const stars=()=>Array.from({length:bag().size},(_,i)=>bag().getItem(i))
+            .filter(s=>s?.typeId==="minecraft:nether_star");
+        check(prop(p,"badge",false)&&stars().length===1&&stars()[0].nameTag.includes("圣诞纪念星"),"stamp reward");
+        log("all 9 manual stamps and souvenir OK");
+
+        for(const name of ["水晶球观景台","圣诞水晶球","雪村礼拜堂","雪村邮局","姜饼小屋"]){
+            const site=HALLS[8][5].find(t=>t[0]===name);
+            check(site,"missing "+name);
+            await choose(["圣诞水晶球",name]);
+            await reach(site[1],8);
+            log(name+" OK");
+        }
+        check(new Set(TRACKS.map(t=>t[0])).size===10,"duplicate district music");
+        await listen(p);
+        await reach(LISTEN[1],10);
+        for(let x=164;x<170;x++)
+            check(d.getBlock({x,y:65,z:-169}).typeId==="seasons:keyboard","keyboard "+x);
+        await exitCoda(p);
+        await reach(HALLS[8][5].find(t=>t[0]==="姜饼小屋")[1],8);
+        log("hidden recital, keyboard and return OK");
+        const id=findRows("mzc:book_and_quill_3")[0],r=CATALOG[id-1];
+        check(r?.[0]==="book_and_quill_3"&&findRows("#"+id)[0]===id,"typewriter search");
+        await choose(["人气互动",r[1],"前往展品"]);
+        const origin=[r[10],64,r[11]];
+        await reach(origin,r[5]);
+        const b=d.getBlock({x:r[7],y:r[8],z:r[9]});
+        check(b?.typeId==="mzc:"+r[0]&&recent(p)[0]===id,"exhibit "+id);
+        p.lookAtLocation({x:r[12],y:r[13],z:r[14]});
+        await wait(6);
+        const hit=p.getBlockFromViewDirection({maxDistance:6,includePassableBlocks:true});
+        check(hit?.block.typeId===b.typeId,"typewriter ray "+hit?.block.typeId);
+        bag().setItem(7,new ItemStack("minecraft:stick"));
+        await use(7,b.location,hit.face);
+        await wait(3);
+        check(b.permutation.getState("mzc:motion")>0,"idle typewriter");
+        await wait(24);
+        check(b.permutation.getState("mzc:motion")===0,"typewriter did not settle");
+        log("exhibit "+id+" travel, aim, interaction and reset OK");
+
+        await choose(["筑梦庭院"]);
+        await reach(HALLS[9][4][1],9);
+        check(memory(p)&&prop(p,"built",false),"return point");
+        const plot={x:384,y:63,z:61};
+        p.teleport({x:384.5,y:64,z:63.5});
+        await wait(5);
+        bag().setItem(7,new ItemStack("minecraft:oak_planks"));
+        await use(7,plot);
+        await wait(6);
+        check(d.getBlock(plot).above().typeId==="minecraft:oak_planks","studio placement");
+        await use(0,{x:384,y:63,z:62},Direction.Up,true);
+        await reach(origin,r[5]);
+        check(count(p)===9&&stars().length===1,"progress after return");
+
+        const east=HALLS[9][5].find(t=>t[0]==="东岭雪原")[1];
+        await choose(["东岭雪原"]);
+        await reach(east,9);
+        const snowy={x:384,y:63,z:-114};
+        check(d.getBlock(snowy)?.typeId==="minecraft:snow"&&!protectedCell(snowy),"east field");
+        p.teleport({x:384.5,y:64,z:-111.5});
+        await wait(5);
+        bag().setItem(8,new ItemStack("mzc:book_and_quill_3"));
+        await use(8,snowy);
+        await wait(7);
+        check(d.getBlock(snowy).above().typeId==="mzc:book_and_quill_3","east decoration");
+        await choose(["筑梦庭院"]);
+        await reach(HALLS[9][4][1],9);
+        await choose(["东岭雪原"]);
+        await reach(east,9);
+        check(d.getBlock(snowy).above().typeId==="mzc:book_and_quill_3","east revisit");
+        await use(0,{x:384,y:63,z:-110},Direction.Up,true);
+        await reach(origin,r[5]);
+        log("east construction, switching plots, original return point OK");
+        return {halls:9,stamps:count(p),globe:5,tracks:11,exhibit:id,studio:true,east:true,buttons};
+    }finally{if(p.isValid)p.disconnect();}
+}
+system.afterEvents.scriptEventReceive.subscribe(e=>{
+    if(e.id==="seasons:noel"&&e.message==="test")
+        test().then(r=>log("SUCCESS "+JSON.stringify(r))).catch(err=>log("FAIL "+err+" "+err.stack));
+});

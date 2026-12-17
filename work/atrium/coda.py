@@ -145,16 +145,16 @@ def _interior(a):
  a.d(44,0,5,9,2)
 
 
-def build_coda():
- entry=L(-87,53)
+def build_coda(gap=0):
+ entry=L(-87-gap,53+gap)
  assert entry.get(0,1,0)==entry.get(0,2,0)=='air'
  entry.p(0,1,0,'jukebox')
  entry.sign(0,2,0,'散场之后\n还有一首\n轻点唱片机',3,'darkoak',True)
  for y in (1,2):portals.append([*entry.xyz(0,y,0),'coda'])
- a=L(136,-136,room='暮潮听音室')
+ a=L(136+gap,-136-gap,room='暮潮听音室')
  _bank(a)
  _tide(a)
  _interior(a)
  _piano(a)
- for x,z in [(136,-129),(-85,53)]:
+ for x,z in [(136+gap,-129-gap),(-85-gap,53+gap)]:
   assert at(x,0,z)!='air' and at(x,1,z)==at(x,2,z)=='air'

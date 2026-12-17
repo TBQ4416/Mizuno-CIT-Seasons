@@ -1,0 +1,95 @@
+// Add the holiday route to the existing card, search, supply and music menus.
+const holiday=["spruce_sapling_0","snow_block_1","painting_decor_90","cookie_2",
+               "spruce_sapling_1","spruce_leaves_2","candy_cane","bamboo_0"];
+const trial=[...holiday,"book_and_quill_4","oak_sapling_5","book_6a","sugar_1a",
+             "egg_3","oak_sign_2","painting_decor_51","book_and_quill_3","flower_pot_1",
+             "rabbit_hide_1","milk_bucket_4a","item_frame_0"].map(k=>idFor.get(k));
+kits.unshift(["圣诞礼袋","八件小摆设，空手轻点试试","cookie",holiday.map(k=>"mzc:"+k)]);
+
+import {snowfield} from "./visit.js";
+
+export async function main(p,focus=0){
+    const n=here(p), building=n===9, listening=n===CODA, rows=[];
+    if(listening)rows.push(
+        ["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n音量与停播","record_cat",music],
+        ["从头重播\n"+CODA_TRACK[1],"record_cat",reprise],
+        ["返回羊毛合奏厅","door_spruce",exitCoda]
+    );
+    if(focus&&CATALOG[focus-1])rows.push(["查看 · "+CATALOG[focus-1][1]+"\n用法、位置与领取","item_frame",p=>details(p,focus)]);
+    if(building)rows.push([memory(p)?"返回刚才的参观位置":"返回星灯广场","door_spruce",back]);
+    rows.push(
+        ["九馆地图\n展区、小店与观景点","map_filled",mapMenu],
+        ["圣诞水晶球\n登观景台或走进雪村","snowball",globe],
+        ["搜索展品 · "+CATALOG.length+" 款\n找实物、领同款","spyglass",search],
+        ["人气互动与最近看过","book_written",favorites],
+        ["圣诞集章册 · "+count(p)+" / 9","nether_star",album]
+    );
+    if(!building||p.location.z< -96)rows.push(["筑梦庭院 · 自由建造\n128 × 128 格草坪与试装木亭","brick",studio]);
+    if(!building||p.location.z>=-96)rows.push(["东岭雪原 · 自由建造\n128 × 96 格雪地与木工小亭","snowball",snowfield]);
+    rows.push(["材料与互动用品","bundle",kit]);
+    if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
+    rows.push(["参观设置 · 飘雪、时间与提示","clock_item",settings],["初次参观指南","paper",guide]);
+    const body=listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
+        HALLS[n][1]+(building&&p.location.z< -96?"东岭雪原":HALLS[n][0])+"§r  ·  潜行用指南针点方块，"+(building?"返回原处。":"前往筑梦庭院。");
+    return choose(p,"水野圣诞馆 · 星灯雪镇",body,rows);
+}
+
+function globe(p){
+    const sites=HALLS[8][5];
+    const route=["水晶球观景台","圣诞水晶球","雪村礼拜堂","雪村邮局","姜饼小屋"].map(name=>sites.find(t=>t[0]===name));
+    return choose(p,"圣诞水晶球","先在观景台看一眼，再到玻璃球里的小村走走。",[
+        ...route.map((t,i)=>[t[0],["spyglass","snowball","villagebell","paper","bread"][i],p=>go(p,t)]),
+        ["回到星灯广场","lantern",p=>go(p,HALLS[0][4])],home
+    ]);
+}
+
+function mapMenu(p){
+    const rows=HALLS.slice(0,9).map(([name,_,text,icon],j)=>[
+        (marks(p)&(1<<j)?"§a已盖章 §r":"")+name+"\n"+text.split(" · ").slice(0,2).join(" · "),icon,p=>wing(p,j)
+    ]);
+    rows.push(["筑梦庭院 · 自由建造","brick",studio],["东岭雪原 · 自由建造","snowball",snowfield],["圣诞集章册","nether_star",album],home);
+    return choose(p,"九馆地图","北   冬青花房   银湾渔港   姜饼食街\n      彩陶花窗   星灯广场   红炉工坊\n南   初雪玩具   暖灯旅舍   雪夜书院",rows);
+}
+
+// Each visitor decides whether and in what order to stamp the nine illustrations.
+const seals=["树顶星","冬青果","小帆船","姜饼人","铜铃","羽毛笔","床头灯","雪人","彩窗"];
+function stamp(p,n){
+    if(here(p)!==n||n>=9||marks(p)&(1<<n))return;
+    put(p,"stamp",marks(p)|(1<<n));
+    if(volume(p))p.playSound("note.bell",{volume:.4*volume(p)/100,pitch:.74*2**(n/12)});
+    tip(p,"§e已盖上「"+seals[n]+"」§r  ·  "+count(p)+" / 9");
+    after(p,album);
+}
+function album(p){
+    const n=here(p), rows=[], total=count(p);
+    const status=total===9?(prop(p,"badge",false)?"纪念星已领取。":"九枚印章都齐了！"):
+        "到馆后点一下盖章，集齐九枚可领圣诞纪念星。";
+    if(n<9&&!(marks(p)&(1<<n)))rows.push(["盖章 · "+seals[n]+"\n"+HALLS[n][0],HALLS[n][3],p=>stamp(p,n)]);
+    if(total===9&&!prop(p,"badge",false))rows.push(["领取圣诞纪念星","nether_star",badge]);
+    const book=seals.map((seal,i)=>(marks(p)&(1<<i)?"§a已盖":"§7待访")+"  "+HALLS[i][0]+"  ·  "+seal).join("\n");
+    return choose(p,"圣诞集章册 · "+total+" / 9",status+"\n\n"+book,[...rows,["九馆地图","map_filled",mapMenu],home]);
+}
+
+async function settings(p){
+    const panel=new ModalFormData().title("参观设置")
+        .toggle("室外飘雪（仅自己可见）",{defaultValue:prop(p,"snow",true)})
+        .toggle("显示准星所指装饰的用法",{defaultValue:prop(p,"hints",true)})
+        .toggle("防止误拆展馆原有方块",{defaultValue:prop(p,"guard",true)})
+        .dropdown("场景时间（全地图）",["保持当前时间","清晨","午后","夕阳","夜色"],{defaultValueIndex:0})
+        .toggle("昼夜自然变化（全地图）",{defaultValue:world.gameRules.doDayLightCycle??true})
+        .submitButton("保存设置");
+    const res=await panel.show(p);
+    if(!p.isValid||res.canceled)return;
+    const [snow,hints,guard,v,cycle]=res.formValues.map(Number);
+    put(p,"snow",!!snow);put(p,"hints",!!hints);put(p,"guard",!!guard);
+    if(v>0)world.setTimeOfDay([0,600,7600,11600,17400][v]);
+    world.gameRules.doDayLightCycle=!!cycle;
+    tip(p,"§a已保存设置");
+}
+
+function guide(p){
+    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取同款。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n飘雪可在参观设置关闭。听不到配乐时，请检查游戏的主音量和音乐音量。",[
+        ["搜索展品","spyglass",search],["九馆地图","map_filled",mapMenu],
+        ["音乐音量","record_cat",music],["参观设置","clock_item",settings],home
+    ]);
+}

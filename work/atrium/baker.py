@@ -29,7 +29,7 @@ def nbt(p):
  raw=p.read_bytes()
  assert struct.unpack('<II',raw[:8])==(10,len(raw)-8)
  return nb.File.parse(io.BytesIO(raw[8:]),byteorder='little')
-def level(dat,src=None):
+def level(dat,src=None,surface='grass_block'):
  n=nbt(src or INPUTS/'flat.dat')
  conf=dict(LevelName=TITLE,Generator=2,SpawnX=0,SpawnY=64,SpawnZ=18,spawnradius=0,Time=4167,Difficulty=0,GameType=1,commandsEnabled=1,cheatsEnabled=1,
            hasBeenLoadedInCreative=1,randomtickspeed=0,domobspawning=0,spawnMobs=0,doinsomnia=0,dofiretick=0,tntexplodes=0,dodaylightcycle=1,doweathercycle=0,
@@ -39,7 +39,7 @@ def level(dat,src=None):
  for k,v in conf.items():
   n[k]=type(n[k])(v)
  flat=json.loads(str(n['FlatWorldLayers']))
- flat['block_layers']=[{'block_name':'minecraft:'+k,'count':v}for k,v in [('bedrock',1),('stone',120),('dirt',3),('grass_block',1)]]
+ flat['block_layers']=[{'block_name':'minecraft:'+k,'count':v}for k,v in [('bedrock',1),('stone',120),('dirt',3),(surface,1)]]
  n['FlatWorldLayers']=nb.String(js(flat)+'\n')
  assert not any(n['experiments'].values())
  if not src:n['currentTick']=nb.Long(0)
@@ -60,10 +60,10 @@ def stack(world,bp,rp):
    refs.append(reference(out))
   save(world/('world_'+k+'_packs.json'),refs)
 def last(name):return BDS/'worlds'/(WORK/(name+'.txt')).read_text()
-def startworld(key,jsbody='',files=None,packs=False,sky=False,music=False):
+def startworld(key,jsbody='',files=None,packs=False,sky=False,music=False,surface='grass_block'):
  world=newdir(key)
  (world/'db').mkdir()
- level(world/'level.dat')
+ level(world/'level.dat',surface=surface)
  save(world/'levelname.txt',TITLE)
  b={};r={}
  if jsbody:
