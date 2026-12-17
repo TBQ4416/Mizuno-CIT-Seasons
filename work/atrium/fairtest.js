@@ -36,6 +36,8 @@ async function run(){
             await wait(2);
         }
         check(p.selectedSlotIndex===8&&feather<8&&wand<8,"tools");
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         check(stand(2)?.typeId==="mzc:painting_0","studio opener");
         await tap(stand(2),feather);
         await wait(10);

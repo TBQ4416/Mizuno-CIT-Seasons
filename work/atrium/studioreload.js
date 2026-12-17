@@ -25,6 +25,8 @@ async function write(d){
         check(p.hasTag("mzc_gallery_user"),"Room not ready");
         p.selectedSlotIndex=8;
         check(!p.getComponent("minecraft:inventory").container.getItem(8),"Need a free hand");
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         const [board,pot]=stands(d);
         const floor=world.getDefaultSpawnLocation().y;
         async function tap(b,target){

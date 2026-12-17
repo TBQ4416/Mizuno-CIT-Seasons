@@ -43,6 +43,8 @@ async function run(){
         const rows=e=>values(e,Array.from({length:6},(_,i)=>"row"+i));
         const sprouts=e=>values(e,["left","middle","right"]).reduce((a,b)=>a+b);
         const cleared=()=>["mzc:chalk","mzc:topiary"].every(type=>!d.getEntities({type}).length);
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         check(stand(2)?.typeId==="mzc:painting_0"&&wall<8,"studio opener");
         let snapshot;
         for(let page=0;page<2;page++){

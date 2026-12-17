@@ -52,6 +52,8 @@ async function run(){
             p.isSneaking=false;
             await wait(2);
         }
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         const canvas=at(2).above().north();
         check(canvas.typeId==="mzc:painting_0","studio opener");
         await tap(canvas,next);

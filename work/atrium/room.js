@@ -5,6 +5,15 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const POCKET=[
+  "bone_1","barrel_0d","barrel_0","barrel_1b","bone_1a",
+  "glass_bottle_0","glass_bottle_4","glass_bottle_5","glass_bottle_8","glass_bottle_10",
+  "chest_1","chest_2","chest_2a","chest_3","chest_4",
+  "barrel_0a","barrel_0b","bone_0","barrel_0c","barrel_1d",
+  "barrel_1","barrel_1a","glass_bottle_1","barrel_1c","glass_bottle_1a",
+  "glass_bottle_2","glass_bottle_2a","glass_bottle_3","glass_bottle_6","glass_bottle_7",
+  "glass_bottle_9","glass_bottle_11","glass_bottle_12"
+];
 const STUDIO=[
   "painting_0d","painting_0a","painting_0","painting_0c","painting_0b",
   "oak_sapling_4","oak_sapling_5","oak_sapling_6","oak_sapling_7","oak_sapling_8",
@@ -53,6 +62,12 @@ const MOMENTS=[
 // The opening exhibits share a menu order, a viewing angle and a free hand.
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
+  {id:"pocket_demo",keys:POCKET,title:"口袋游园会",subtitle:"捉迷藏、小狗、泡泡和建筑小工具",icon:"bone",hints:[
+    "§6口袋游园会 §f· 空手点正中果桶开局。看花栗鼠从哪边探头，就点它下方的桶。每局五回合，潜行点退出。",
+    "§b第一排 §f· 鱼桶里有小海獭，半桶是快手模式。点两侧狗碗叫小狗，再点看表演，潜行点送它回家。",
+    "§a第二排 §f· 点瓶子吹泡泡，闪金时再点。§6第三排 §f· 木箱量地、画圆、查背包、计数和选配色。",
+    "§e共 "+POCKET.length+" 件 · 羽毛翻下页，纸翻上页。指南针搜索「游园」可在三页内循环。"
+  ]},
   {id:"studio_demo",keys:STUDIO,title:"小小创作室",subtitle:"画画、修盆景、录节奏与选剧情",icon:"painting",hints:[
     "§6小小创作室 §f· 空手点正中黑板，再点格子上色，重复点换色。潜行点格子擦除，潜行点边框收起。",
     "§b第一排 §f· 左起为左右镜像画、井字棋、6×6 画板、熄灯谜题、四向对称画。第二排点盆景左、中、右枝开花，潜行修剪。",
@@ -287,7 +302,7 @@ function exhibitCell(v){
 }
 function overlays(){
   const collection=[];
-  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary"]){
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek"]){
     for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
       if(e.isValid&&exhibitCell(e.location))collection.push(e);
     }
@@ -376,6 +391,7 @@ function listFor(ref){
   if(ref.id==="featured")return featured();
   if(ref.id==="query"){
     const q=(ref.query??"").toLowerCase().trim().replace(/^mzc:/,"");
+    if(q==="游园"||q==="游园会"||q==="口袋游园会")return {title:"口袋游园会 · 全部 "+POCKET.length+" 件",keys:POCKET,shelf:"pocket_demo"};
     if(q==="创作"||q==="小小创作室")return {title:"小小创作室 · 全部 "+STUDIO_ALL.length+" 件",keys:STUDIO_ALL,shelf:"studio_demo"};
     if(q==="雪夜"||q==="雪夜集市")return {title:"雪夜集市 · 全部 "+FAIR_ALL.length+" 件",keys:FAIR_ALL,shelf:"fair_demo"};
     return {title:"搜索 · "+q,keys:ALL.filter(k=>(k+" "+CAT[k].zh+" "+CAT[k].en).toLowerCase().includes(q))};
@@ -402,6 +418,11 @@ function selectFreeHand(player){
 }
 function showcaseHint(player,group){
   selectFreeHand(player);
+  if(group.id==="pocket_demo"&&page?.index){
+    pageHint(player,group,page.index,PAGE);
+    player.sendMessage(page.index===1?"§b再试试骨头上的小狗、果桶和玻璃瓶。":"§b最后三只玻璃瓶 · 再翻一页进入小小创作室。");
+    return;
+  }
   for(const hint of group.hints)player.sendMessage(hint);
 }
 function pageHint(player,group,index,size){
@@ -605,7 +626,7 @@ async function directory(player){
   if(target){showPage(player,{id:target,index:0});return;}
   const choice=a.selection-quick.length;
   if(choice===0){
-    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 创作、雪夜、茶具、bed_1").submitButton("查看展品").show(player);
+    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 游园、创作、雪夜、bed_1").submitButton("查看展品").show(player);
     if(!search.canceled)showPage(player,{id:"query",query:String(search.formValues?.[0]||"").slice(0,80),index:0});
   }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
   else if(choice===3)view(player,true);
@@ -672,7 +693,7 @@ function init(player,attempt=0){
     if(dim().getBlock(point(0,-1,6))?.typeId!=="minecraft:dark_oak_planks")throw Error("无法搭建地板");
     cafe();
     page={id:SHOWCASES[0].id,index:0};
-    writeShelves(SHOWCASES[0].keys,page.id);
+    writeShelves(SHOWCASES[0].keys.slice(0,PAGE),page.id);
     world.setDynamicProperty("mzc:catalog",JSON.stringify(page));
     cmd("setworldspawn "+pos(0,0,6),true);
     world.setDynamicProperty(stateKey,JSON.stringify(location));

@@ -31,6 +31,12 @@ async function run(){
         const chest=at(8,0,-6).getComponent("minecraft:inventory").container;
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
+        assert(at(0,1,-9).typeId==="mzc:barrel_0","pocket fair opening");
+        await click(next,at(0,1,-9));
+        assert(at(0,1,-9).typeId==="mzc:bone_0","dog bone");
+        await click(next,at(0,1,-9));
+        assert(at(0,1,-9).typeId==="mzc:glass_bottle_12","last bottles");
+        await click(next,at(0,1,-9));
         // Simulated players can reset pitch to 0 after teleport. Cast the
         // entrance ray from the real eye position at the guide's tested angle.
         const pitch=-12.5*Math.PI/180;

@@ -74,13 +74,13 @@ def wall_addon():
   assert art.HINTS.items() <= hints.items()
   market.update(dict.fromkeys(art.HINTS,art))
  assert len(market)==44
- import chalkart, topiaryart, beatart, storyart
- for art in (chalkart,topiaryart,beatart,storyart):
+ import chalkart, topiaryart, beatart, storyart, peekart, pupart, bubblesart, keepsakeart
+ for art in (chalkart,topiaryart,beatart,storyart,peekart,pupart,bubblesart,keepsakeart):
   art.generate(check=True)
   assert art.HINTS.keys().isdisjoint(creek.keys() | market.keys())
   assert art.HINTS.items() <= hints.items()
   market.update(dict.fromkeys(art.HINTS,art))
- assert len(market)==44+26
+ assert len(market)==44+26+33
  momentart.generate(check=True)
  posecheck.verify()
  leafart.generate(check=True)
@@ -144,7 +144,7 @@ def wall_addon():
      assert doc==baseline,name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.25.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.26.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -155,7 +155,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,25]:return wall_addon()
+ if version==[1,2,26]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

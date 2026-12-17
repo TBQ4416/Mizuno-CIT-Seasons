@@ -74,6 +74,8 @@ async function run(){
             if(!flowers.includes(i))check(state(b,pose(i))===0,"pose not reset "+keys[i]);
             check(!bag.getItem(8),"unexpected item");
         }
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         const canvas=at(2).above().north();
         check(canvas.typeId==="mzc:painting_0","studio opener");
         await tap(canvas,next);

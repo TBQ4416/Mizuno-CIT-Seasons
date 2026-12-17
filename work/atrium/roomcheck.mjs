@@ -218,6 +218,27 @@ assert.equal(player.selectedSlotIndex,8);
 assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
 assert.deepEqual(slots.slice(9,14).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock','minecraft:shears']);
 assert.equal(slots[8],undefined);
+assert.equal(page().id,'pocket_demo');
+const pocket=placed.slice(-15).map(v=>v.key);
+assert.deepEqual([pocket[2],pocket[7],pocket[12]],['barrel_0','glass_bottle_5','chest_2a']);
+assert.ok(messages.some(t=>t.includes('33 件')&&t.includes('游园')));
+actors.push(actor(0,2,-9,'mzc:peek'),actor(-8,1,-9,'mzc:pup'));
+const carnival=[...pocket];
+for(const n of [15,3]){
+  const start=placed.length;
+  assert.ok(click('minecraft:feather'));
+  assert.equal(placed.length-start,n);
+  carnival.push(...placed.slice(-n).map(v=>v.key));
+  assert.equal(page().id,'pocket_demo');
+  checkUpright();
+}
+assert.equal(new Set(carnival).size,33);
+for(const k of carnival){
+  assert.equal(CAT[k].mount,'floor',k);
+  assert.equal(CAT[k].count,1,k);
+  assert.ok(catalog.namespace.HINTS[k],k);
+}
+assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'studio_demo');
 assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
 const studio=placed.slice(-15).map(v=>v.key);
@@ -293,17 +314,20 @@ assert.equal(page().id,'fair_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),fair);
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(placed.slice(-15).map(v=>v.key),studio);
-await choose(0,'studio_demo');
-assert.match(buttons[0],/小小创作室/);
+await choose(0,'pocket_demo');
+assert.match(buttons[0],/口袋游园会/);
+assert.deepEqual(placed.map(v=>v.key),pocket);
+await choose(1,'studio_demo');
+assert.match(buttons[1],/小小创作室/);
 assert.deepEqual(placed.map(v=>v.key),studio);
-await choose(1,'fair_demo');
-assert.match(buttons[1],/雪夜集市/);
+await choose(2,'fair_demo');
+assert.match(buttons[2],/雪夜集市/);
 assert.deepEqual(placed.map(v=>v.key),fair);
-await choose(2,'travel_demo');
-assert.match(buttons[2],/旅人工坊/);
+await choose(3,'travel_demo');
+assert.match(buttons[3],/旅人工坊/);
 assert.deepEqual(placed.map(v=>v.key),travel);
-await choose(3,'kitchen_demo');
-assert.match(buttons[3],/炉边小厨/);
+await choose(4,'kitchen_demo');
+assert.match(buttons[4],/炉边小厨/);
 assert.deepEqual(placed.map(v=>v.key),kitchen);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'creek');
@@ -314,8 +338,8 @@ for(const k of creek)assert.match(catalog.namespace.HINTS[k],/空手/);
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'kitchen_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),kitchen);
-await choose(4,'creek');
-assert.match(buttons[4],/花溪邮局/);
+await choose(5,'creek');
+assert.match(buttons[5],/花溪邮局/);
 assert.deepEqual(placed.map(v=>v.key),creek);
 await checkFeedback();
 assert.ok(click('minecraft:feather'));
@@ -328,8 +352,8 @@ for(const k of [...creek,...moments]){
   assert.doesNotMatch(catalog.namespace.HINTS[k],/先点|先烧|哨响后|再点|秒内|寄信地点|选料|邮戳/);
   if(k==="book_and_quill_4")assert.match(catalog.namespace.HINTS[k],/亮灯顺序.*潜行退出/);
 }
-await choose(5,'moments');
-assert.match(buttons[5],/茶香与星光/);
+await choose(6,'moments');
+assert.match(buttons[6],/茶香与星光/);
 assert.deepEqual(placed.map(v=>v.key),moments);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'vases');
@@ -338,7 +362,7 @@ assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>
 assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
 // Remaining actions follow the showcase buttons; categories start after 18 actions.
-const showcaseCount=6;
+const showcaseCount=7;
 const action=(i,id)=>choose(showcaseCount+i,id);
 await action(0,'vases');
 assert.match(buttons[showcaseCount],/插花/);
@@ -417,6 +441,15 @@ for(const [message,keys] of [['studio',studio],['fair',fair],['travel',travel],[
   events.script({id:'mzc:gallery',message,sourceEntity:player});
   assert.equal(page().id,message+'_demo');
   assert.deepEqual(placed.map(v=>v.key),keys);
+}
+searchTerm=' 游园 ';
+await action(7,'query');
+assert.deepEqual(placed.map(v=>v.key),pocket);
+for(const index of [1,2,0]){
+  placed.length=0;
+  assert.ok(click('minecraft:feather'));
+  assert.equal(page().index,index);
+  assert.deepEqual(placed.map(v=>v.key),carnival.slice(index*15,index*15+15));
 }
 // A studio search includes each playable instrument and branching book.
 searchTerm=' 创作 ';
@@ -515,7 +548,7 @@ placed.length=0;
 events.spawn({player,initialSpawn:true});
 assert.equal(placed.length,0);
 assert.ok(click('minecraft:feather'));
-assert.deepEqual(placed.map(v=>v.key),studio);
+assert.deepEqual(placed.map(v=>v.key),pocket);
 player.isSneaking=true;
 for(const key of Object.keys(CAT)){
   const expected='mzc:'+(TAKE[key]||key);

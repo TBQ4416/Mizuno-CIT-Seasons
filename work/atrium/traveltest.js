@@ -46,6 +46,8 @@ async function run(){
                 check(b.typeId==="mzc:"+k&&state(b,"turn")===0,"wrong stand "+k);
             }
         }
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         const canvas=at(2).above().north();
         check(canvas.typeId==="mzc:painting_0","studio opener");
         await tap(canvas,next);

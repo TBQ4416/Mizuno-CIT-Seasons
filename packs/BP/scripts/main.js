@@ -31,3 +31,7 @@ import "./chalk.js";
 import "./topiary.js";
 import "./beat.js";
 import "./story.js";
+import "./peek.js";
+import "./pup.js";
+import "./bubbles.js";
+import "./keepsake.js";

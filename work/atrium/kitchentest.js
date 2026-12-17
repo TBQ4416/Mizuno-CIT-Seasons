@@ -50,6 +50,8 @@ async function run(){
                 if(i<=2)check(state(b,"stove_pose")===0,key+" not at rest");
             }
         }
+        p.runCommand("scriptevent mzc:gallery studio");
+        await wait(10);
         const canvas=at(2).above().north();
         check(canvas.typeId==="mzc:painting_0","studio opener");
         await tap(canvas,next);

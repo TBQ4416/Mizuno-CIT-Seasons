@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.25 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.26 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,9 +38,30 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 口袋游园会
+
+新版首展 `POCKET` 为 33 件。首次搭建只摆出第一页，随后按 15、15、3 件顺序翻页。`/scriptevent mzc:gallery pocket` 回到首展，`/scriptevent mzc:gallery 游园` 则在三页内循环。保留旧专题 ID 和已有存档的翻页位置。
+
+- `peek.js` 在每轮开始时按玩家方位选择左、中、右，点击时从准星或触屏落点判断。每只桶最多一个显示实体，每人同时只能玩一局。成绩写入玩家的对应款式记录。切到其他互动、退出或换展时会清理。
+- `pup.js` 用一个短时存在的无碰撞实体播放摇尾和三种表演。 `bubbles.js` 让金边和命中判定共用第 14 至 30 刻，超时前一刻的点击先于自动结束结算。
+- `keepsake.js` 按玩家脚下两格的水平坐标计算矩形。圆形施工图以四邻接边界计数。背包统计只读，个人计数器按玩家持久保存。
+
+生成脚本去掉 `--check` 即可重建对应资源和组件。改动提示时同步更新 `build/HINTS.json`。成品测试在临时地图中记录交互消息、音效调用、粒子调用及换展后显示实体的清理情况。
+
+```powershell
+foreach ($part in "peek","pup","bubbles","keepsake") {
+    python "work/atrium/${part}art.py" --check
+    node --experimental-vm-modules "work/atrium/${part}check.mjs"
+}
+python work/atrium/peekpreview.py
+python work/atrium/puppreview.py
+python work/atrium/bubblespreview.py
+python work/atrium/pockettest.py
+```
+
 ## 小小创作室
 
-`room.js` 以 `STUDIO` 的 15 件开场，`STUDIO_ALL` 加入其余 11 件。用 `/scriptevent mzc:gallery studio` 回到入口，或用 `/scriptevent mzc:gallery 创作` 进入两页搜索。换展会移除展位内的画板和盆景实体。已保存的个人画作、录音、阅读分支和结局按世界、玩家和款式隔离。
+`room.js` 用 `STUDIO` 列出专题的 15 件，`STUDIO_ALL` 加入其余 11 件。用 `/scriptevent mzc:gallery studio` 回到创作室，或用 `/scriptevent mzc:gallery 创作` 进入两页搜索。换展会移除展位内的画板和盆景实体。已保存的个人画作、录音、阅读分支和结局按世界、玩家和款式隔离。
 
 - `chalk.js` 在输入事件发生时把视线投到画面上，触屏取点击位置。斜放或壁转时，五幅画使用较宽的选区。点击后的绘制、井字棋和熄灯逻辑共用一块画板。每行按五进制存为 0 到 15624 的整数。
 - `topiary.js` 按玩家视角将三根枝条排为左、中、右。枝条高度存在原盆器上的独立实体中。两个模块都用[基岩版同步实体属性](https://learn.microsoft.com/en-us/minecraft/creator/documents/introductiontoentityproperties?view=minecraft-bedrock-stable)驱动模型，原方块排列数量不变。
