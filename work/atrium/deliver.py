@@ -21,7 +21,8 @@ def checkzip(p):
   return len(z.namelist())
 def wall_addon():
  from wallcheck import verify
- import vaseart, leafart, railcheck
+ import vaseart, leafart, railcheck, momentart
+ momentart.generate(check=True)
  leafart.generate(check=True)
  from leafcheck import verify as check_leaves
  check_leaves()
@@ -49,6 +50,9 @@ def wall_addon():
      if name.startswith('blocks/je_') and name.endswith(('_fence.json','_fence_gate.json')):
       assert railcheck.upgrade(json.loads(prev.read(name)))==doc,name
       continue
+     if Path(name).stem in (*momentart.COUNTS, *momentart.HANDLERS):
+      assert momentart.strip(doc)==json.loads(prev.read(name)),name
+      continue
      if Path(name).stem in vaseart.VASES:
       assert vaseart.strip(doc)==json.loads(prev.read(name)),name
       continue
@@ -63,7 +67,7 @@ def wall_addon():
      assert doc==json.loads(prev.read(name)),name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.15.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.16.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -74,7 +78,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,15]:return wall_addon()
+ if version==[1,2,16]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

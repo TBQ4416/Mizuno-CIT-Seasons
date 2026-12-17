@@ -48,7 +48,7 @@ const player = {...store,id:'one',typeId:'minecraft:player',dimension:dim,locati
   hasTag:()=>true, sendMessage(text){messages.push(text);}, teleport(p){this.location=p;}};
 let time=6000, selection, buttons;
 const world = {...store,seed:23072016,getDimension:()=>dim,getTimeOfDay:()=>time,setTimeOfDay:t=>{time=t;},
-  beforeEvents:{playerInteractWithBlock:hook('click')},afterEvents:{playerLeave:hook('leave'),playerSpawn:hook('spawn')}};
+  beforeEvents:{playerInteractWithBlock:hook('click')},afterEvents:{playerInteractWithBlock:hook('afterClick'),playerLeave:hook('leave'),playerSpawn:hook('spawn')}};
 const system = {currentTick:1,run:f=>f(),runTimeout:f=>f(),runInterval(){},afterEvents:{scriptEventReceive:hook('script')}};
 class ItemStack { constructor(typeId){this.typeId=typeId;} }
 class Form {
@@ -101,19 +101,28 @@ function click(typeId,key='painting_2'){
 }
 
 events.spawn({player,initialSpawn:true});
-assert.equal(slots[player.selectedSlotIndex].typeId,'minecraft:poppy');
+assert.equal(player.selectedSlotIndex,8);
 assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
 assert.deepEqual(slots.slice(9,14).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock','minecraft:shears']);
 assert.equal(slots[8],undefined);
+assert.equal(page().id,'moments');
+assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
+const moments=placed.slice(-15).map(v=>v.key);
+assert.equal(new Set(moments).size,15);
+assert.deepEqual([moments[2],moments[7],moments[12]],['milk_bucket_3','cauldron_0a','book_and_quill_4']);
+for(const k of moments)assert.match(catalog.namespace.HINTS[k],/空手/);
+await choose(0,'moments');
+assert.match(buttons[0],/茶香与星光/);
+assert.deepEqual(placed.map(v=>v.key),moments);
+assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'vases');
 assert.ok(messages.some(t=>t.includes(VERSION)));
 assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>t.includes(word))));
-assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
 assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
-await choose(0,'vases');
-assert.match(buttons[0],/插花/);
-assert.equal(buttons.length,G.length+19);
+await choose(1,'vases');
+assert.match(buttons[1],/插花/);
+assert.equal(buttons.length,G.length+20);
 assert.deepEqual(placed.map(v=>v.key),VASES);
 assert.deepEqual(placed.map(v=>v.x),[-8,-4,0,4,8,-8,-4,4,8,-4,0,4]);
 assert.equal(slots.filter(v=>v?.typeId==='minecraft:poppy').length,1);
@@ -128,12 +137,12 @@ checkUpright();
 assert.deepEqual(placed.slice(-15).map(v=>v.key),WALL.slice(0,15));
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'vases');
-await choose(1,'wall');
-assert.match(buttons[1],/壁挂试转/);
+await choose(2,'wall');
+assert.match(buttons[2],/壁挂试转/);
 actors.push(actor(0,1,-10)); // Simulate a tilted painting before resetting the display.
 assert.equal(click('mzc:wall_rotator'),false);
 assert.equal(click('mzc:rotator'),false);
-await choose(1,'wall');
+await choose(2,'wall');
 assert.equal(slots.filter(v=>v?.typeId==='mzc:wall_rotator').length,1);
 const pages=Math.ceil(WALL.length/15);
 let upright=0;
@@ -162,23 +171,23 @@ assert.equal(page().id,'life');
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(page(),{id:'wall',index:pages-1});
 checkUpright();
-await choose(8,'life');
-await choose(9,'wall');
-await choose(10);
+await choose(9,'life');
+await choose(10,'wall');
+await choose(11);
 assert.ok(player.location.z>0);
-await choose(5);
+await choose(6);
 assert.equal(time,14500);
-await choose(7,'query');
+await choose(8,'query');
 assert.equal(placed[0].key,'book_and_quill_3');
-for(const [i,id] of Object.entries({2:'toys',3:'life',4:'beds',6:'links',11:'featured',12:'full',
-  13:'review',14:'shutters',15:'render',16:'front',18:'depth'}))await choose(+i,id);
+for(const [i,id] of Object.entries({3:'toys',4:'life',5:'beds',7:'links',12:'featured',13:'full',
+  14:'review',15:'shutters',16:'render',17:'front',19:'depth'}))await choose(+i,id);
 const before=slots.filter(Boolean).length;
-await choose(17);
+await choose(18);
 assert.equal(slots.filter(Boolean).length,before+6);
 assert.equal(slots[8],undefined);
 for(const [i,g] of G.entries()){
-  await choose(19+i,g.id);
-  assert.ok(buttons[19+i].includes(g.title));
+  await choose(20+i,g.id);
+  assert.ok(buttons[20+i].includes(g.title));
   assert.equal(placed[0].key,g.keys[0]);
 }
 player.isSneaking=true;

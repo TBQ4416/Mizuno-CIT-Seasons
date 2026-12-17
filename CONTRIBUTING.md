@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.15 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.16 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -35,6 +35,14 @@ python tools/gallery.py
 使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。交付文件不含测试脚本和实验开关。
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
+
+## 茶香与星光
+
+新展台入口在 `work/atrium/room.js` 的 `MOMENTS`。准星提示由 `work/atrium/build/HINTS.json` 提供。茶会、炼金、桌上机关分别由 `packs/BP/scripts` 下的 `teatime.js`、`alchemy.js`、`workshop.js` 控制。保留方块组件的 `onPlayerInteract`，有的空手操作只会经过该入口。粒子使用原包的纹理，声音 ID 可对照 [Mojang 原版声音定义](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/sounds/sound_definitions.json)。
+
+改动原模型后运行 `python work/atrium/momentart.py`，可加 `--check` 只核对。5 款桌上机关使用 60 个派生姿势，静止时仍用原模型。非零姿势才开启[方块计时](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_tick?view=minecraft-bedrock-stable)，动画被卸载中断时可复位。当前排列总数为 65,434，继续添加状态前用 `python work/atrium/wallcheck.py` 复核。
+
+运行 `node --experimental-vm-modules work/atrium/workshopcheck.mjs` 验证 16 个朝向的回声琴和天平。打包小房间后运行 `python work/atrium/momenttest.py`，检查模拟玩家空手互动、音效与粒子调用、七种配方和切换展台。测试副本记录成功的脚本调用，画面和音色仍需客户端确认。
 
 ## Blockbench 编辑
 
@@ -60,7 +68,7 @@ python tools/gallery.py
 
 ## 插花模型与交互
 
-在 `work/atrium` 运行 `python vaseart.py` 同步花器、物品索引和渲染资源，`python vaseart.py --check` 校验生成结果。保留已发布的花种索引和口位顺序。基础模型来自现有的四个水平角度版本，空器沿用原几何。插花状态下才移除瓶塞、隐藏对应的芽或铺上泥土。双盆用状态值的低两位分别记录两处盆口，花种由持久实体按槽位保存。按 [Bedrock Wiki 双花盆示例](https://wiki.bedrock.dev/blocks/precise-interaction#double-flower-pot-example) 分开检查两个盆。把准星射线或触屏点击方向转回模型坐标，取最先碰到的盆身或花茎。改动盆口位置后请运行 `vasetest.py` 核对全部 16 个角度下的两朵花，再运行 `roomtest.py` 检查小馆第一排的红色郁金香与矢车菊。每个花朵实体只保存一件物品，禁止漏斗提取。同步更新小馆的 `VASE_ORDER`、展台位置、图鉴和测试。
+在 `work/atrium` 运行 `python vaseart.py` 同步花器、物品索引和渲染资源，`python vaseart.py --check` 校验生成结果。保留已发布的花种索引和口位顺序。基础模型来自现有的四个水平角度版本，空器沿用原几何。插花状态下才移除瓶塞、隐藏对应的芽或铺上泥土。双盆用状态值的低两位分别记录两处盆口，花种由持久实体按槽位保存。按 [Bedrock Wiki 双花盆示例](https://wiki.bedrock.dev/blocks/precise-interaction#double-flower-pot-example) 分开检查两个盆。把准星射线或触屏点击方向转回模型坐标，取最先碰到的盆身或花茎。改动盆口位置后请运行 `vasetest.py` 核对全部 16 个角度下的两朵花，再运行 `roomtest.py` 检查小馆插花页第一排的红色郁金香与矢车菊。每个花朵实体只保存一件物品，禁止漏斗提取。同步更新小馆的 `VASE_ORDER`、展台位置、图鉴和测试。
 
 实现参考微软的[方块交互事件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/playerinteractwithblockbeforeevent?view=minecraft-bedrock-stable)、[自定义方块组件](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable)、[实体库存](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_inventory?view=minecraft-bedrock-stable)和[渲染控制器](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/render_controller.v1.8.0?view=minecraft-bedrock-stable)。在下文的隔离测试环境用 `python vasetest.py` 验证实际物品交换、旋转、存档重载和掉落。
 

@@ -21,7 +21,7 @@ async function run(){
         const slot=id=>Array.from({length:bag.size},(_,i)=>i).find(i=>bag.getItem(i)?.typeId===id);
         const wand=slot("mzc:wall_rotator"),next=slot("minecraft:feather"),prev=slot("minecraft:paper");
         const flower=slot("minecraft:poppy");
-        assert(flower===player.selectedSlotIndex&&flower<9&&slot("minecraft:red_tulip")<9&&slot("minecraft:cornflower")<9&&
+        assert(player.selectedSlotIndex===8&&flower<9&&slot("minecraft:red_tulip")<9&&slot("minecraft:cornflower")<9&&
             wand<9&&slot("mzc:rotator")<9&&slot("minecraft:compass")<9&&
             next<9&&prev<9&& !bag.getItem(8),"starter inventory");
         const base=world.getDefaultSpawnLocation();
@@ -31,6 +31,9 @@ async function run(){
         const chest=at(8,0,-6).getComponent("minecraft:inventory").container;
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
+        const first=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
+        assert(first?.block.typeId==="mzc:milk_bucket_3","tea set aim "+first?.block.typeId);
+        await click(next,at(0,0,-9));
         const hit=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
         const pot=at(0,1,-9);
         log("start "+JSON.stringify([base,hit?.block.typeId,pot.typeId,player.getRotation()]));

@@ -12,3 +12,6 @@ import "./glass.js";
 import "./display.js";
 import "./beds.js";
 import "./plush.js";
+import "./teatime.js";
+import "./alchemy.js";
+import "./workshop.js";
