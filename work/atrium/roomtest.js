@@ -189,7 +189,32 @@ async function run(){
         assert(at(-8,2,-10).typeId==="mzc:item_frame_0","interaction page");
         await click(prev,at(0,0,-9));
         inspectPage(pages-1);
-        return {vases:VASES.length,flowers,pages,walls:count,foliage:tested.size,slot:wand+1,art:helpers().length};
+        // Look up each standard plant or painting by its unique display name.
+        const single=["birch_sapling_4","fern_1","fern_2","fern_3","fern_4","painting_3","painting_3a","painting_3b","painting_3c"];
+        for(const k of single){
+            player.runCommand("scriptevent mzc:gallery "+CAT[k].zh);
+            await wait(10);
+            const wall=k.startsWith("painting_"),b=wall?at(-8,2,-10):at(-8,1,-9);
+            const tool=wall?wand:slot("mzc:rotator");
+            function check(turn){
+                assert(b.typeId==="mzc:"+k&&b.permutation.getState("mzc:turn")===turn,k+" turn "+turn+" got "+b.typeId);
+                for(let x=-9;x<=-7;x++)for(let y=1;y<=3;y++)for(let z=-10;z<=-8;z++){
+                    const cell=at(x,y,z);
+                    if(cell.x!==b.x||cell.y!==b.y||cell.z!==b.z)assert(cell.isAir,k+" unexpected neighbour "+cell.typeId);
+                }
+                const art=helpers();
+                if(wall&&turn)assert(art.length===1&&atAnchor(art[0],b)&&art[0].getProperty("mzc:roll")===1,k+" tilt");
+                else assert(!art.length,k+" stray projection");
+            }
+            check(0);
+            player.teleport({x:b.x+.5,y:base.y,z:b.z+3.5},{facingLocation:b.center()});
+            await wait(4);
+            await click(tool,b);
+            check(wall?4:1);
+            await click(tool,b,true);
+            check(0);
+        }
+        return {vases:VASES.length,flowers,pages,walls:count,foliage:tested.size,single:single.length,slot:wand+1,art:helpers().length};
     }finally{
         if(player.isValid)player.disconnect();
     }

@@ -31,7 +31,7 @@ def encode(data):
 
 def catalog(old, bp, version):
     data = {k: json.loads((ATRIUM / "build" / (k + ".json")).read_bytes())
-            for k in ("CAT", "HINTS", "TAKE", "SPECIAL")}
+            for k in ("CAT", "HINTS", "TAKE")}
     # Preserve the original visitor categories and their handcrafted ordering.
     source = old.read(GUIDE + "scripts/main.js").decode("utf8")
     groups = next(l for l in source.splitlines() if l.startswith("const G="))

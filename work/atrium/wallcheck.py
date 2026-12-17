@@ -232,6 +232,7 @@ def verify():
         total += math.prod(len(v) for v in props.values()) * count * math.prod(
             {'minecraft:cardinal_direction':4,'minecraft:block_face':6,'minecraft:cardinal_connections':16,
              PART:1}[s] for t in traits.values() for s in t['enabled_states'])
+        assert 'mzc:piece' not in props, k
         assert (ROLL in props) == (k in SHELVES), k
         if k in SHELVES:
             native_checks += check_shelf(k,b)
@@ -256,9 +257,6 @@ def verify():
                 source.update(faces(g,mats=block['minecraft:material_instances'],offset=16*part*dy))
                 rotated = components(b,{**st,TURN:4})
                 assert 'mzc:wall_view' in rotated and not rotated[GEO]['bone_visibility']['hidden'], k
-                if 'mzc:piece' in props:
-                    wide = components(b,{**st,TURN:4,'mzc:piece':1})
-                    assert 'mzc:wall_view' not in wide, k
             for geometry, tex, shader in passes[i]:
                 g = models[geometry]
                 bones = {o['name']:o for o in g['bones']}

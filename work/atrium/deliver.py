@@ -19,6 +19,28 @@ def checkzip(p):
   for n in z.namelist():
    assert not n.startswith('/') and '\\' not in n and '..'not in Path(n).parts
   return len(z.namelist())
+def retired_files(parts):
+ # The historical fixture also contained 4 command pairs for each large variant.
+ commands={f'functions/mzc/assemble/{k}_{n}.mcfunction' for k in parts for n in range(4)}
+ commands.update(f'functions/mzc/large/{d}{k}.mcfunction' for k in parts for d in ('','east/','north/','west/'))
+ meshes={f'models/blocks/mzc/{k}_full{i}{suffix}.geo.json' for k,cells in parts.items()
+         for i in range(1,len(cells)+1)
+         for suffix in (('','_r1','_r2','_r3') if k.startswith('painting_') else ('',))}
+ assert (len(commands),len(meshes))==(72,91)
+ return commands,meshes
+
+def regular_only(doc):
+ # Compare against precisely the original piece-zero variant at every yaw.
+ b=doc['minecraft:block']
+ b['description']['states'].pop('mzc:piece')
+ regular=[]
+ for perm in b['permutations']:
+  cond=perm['condition'].removesuffix(" && q.block_state('mzc:piece') == 0")
+  if 'mzc:piece' not in cond:
+   regular.append({**perm,'condition':cond})
+ b['permutations']=regular
+ return doc
+
 def wall_addon():
  from wallcheck import verify
  import vaseart, leafart, railcheck, momentart
@@ -36,11 +58,16 @@ def wall_addon():
  verify()
  packs=project.load_packs(include_seasons=False)
  # A rolled decoration keeps its original unrolled permutations and all old yaw values.
+ parts=read(WORK/'SPECIAL.json')
+ commands,meshes=retired_files(parts)
  changed=[]
  with zipfile.ZipFile(previous_addon('1.2.8')) as old:
   for key,prefix in project.ADDON.items():
    with zipfile.ZipFile(io.BytesIO(old.read(key))) as prev:
+    retired=commands if prefix.startswith('behavior_packs/') else meshes
+    assert retired<=set(prev.namelist()) and retired.isdisjoint(packs[prefix])
     for name in prev.namelist():
+     if name in retired:continue
      if name.endswith('/'):continue
      payload=packs[prefix][name]
      if name=='scripts/ctm.js' or name.startswith(('textures/blocks/','models/blocks/')):
@@ -56,6 +83,10 @@ def wall_addon():
      if Path(name).stem in vaseart.VASES:
       assert vaseart.strip(doc)==json.loads(prev.read(name)),name
       continue
+     baseline=json.loads(prev.read(name))
+     if Path(name).stem in parts:
+      baseline=regular_only(baseline)
+      if doc==baseline:continue
      b=doc['minecraft:block']
      assert b['description']['states']['mzc:turn'].pop()==4
      assert 'mzc:wall_view' in b['permutations'].pop()['components']
@@ -64,10 +95,10 @@ def wall_addon():
       assert b['description']['states'].pop('mzc:wall_roll')==list(range(16))
       for _ in range(60):
        assert 'mzc:wall_roll' in b['permutations'].pop()['condition']
-     assert doc==json.loads(prev.read(name)),name
+     assert doc==baseline,name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.16.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.17.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -78,7 +109,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,16]:return wall_addon()
+ if version==[1,2,17]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

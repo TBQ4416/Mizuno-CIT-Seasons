@@ -162,8 +162,7 @@ def compile_block(k):
         assert not (flipped or state or multi),k
         compile_shelf(k,b,comps[SEL])
     # Keep turn 4 for previously rotated shelves until the script migrates them.
-    test=ACTIVE+(" && q.block_state('mzc:piece') == 0" if 'mzc:piece' in props else '')
-    b['permutations'].append(dict(condition=test,components=comps))
+    b['permutations'].append(dict(condition=ACTIVE,components=comps))
     if k in leafart.FORMS:leafart.attach(b)
     output(path,doc)
 

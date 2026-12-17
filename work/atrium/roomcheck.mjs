@@ -122,7 +122,8 @@ assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
 await choose(1,'vases');
 assert.match(buttons[1],/插花/);
-assert.equal(buttons.length,G.length+20);
+assert.equal(buttons.length,G.length+19);
+assert.ok(buttons.every(label=>!label.includes('原尺寸')));
 assert.deepEqual(placed.map(v=>v.key),VASES);
 assert.deepEqual(placed.map(v=>v.x),[-8,-4,0,4,8,-8,-4,4,8,-4,0,4]);
 assert.equal(slots.filter(v=>v?.typeId==='minecraft:poppy').length,1);
@@ -179,17 +180,37 @@ await choose(6);
 assert.equal(time,14500);
 await choose(8,'query');
 assert.equal(placed[0].key,'book_and_quill_3');
-for(const [i,id] of Object.entries({3:'toys',4:'life',5:'beds',7:'links',12:'featured',13:'full',
-  14:'review',15:'shutters',16:'render',17:'front',19:'depth'}))await choose(+i,id);
+for(const [i,id] of Object.entries({3:'toys',4:'life',5:'beds',7:'links',12:'featured',
+  13:'review',14:'shutters',15:'render',16:'front',18:'depth'}))await choose(+i,id);
 const before=slots.filter(Boolean).length;
-await choose(18);
+await choose(17);
 assert.equal(slots.filter(Boolean).length,before+6);
 assert.equal(slots[8],undefined);
 for(const [i,g] of G.entries()){
-  await choose(20+i,g.id);
-  assert.ok(buttons[20+i].includes(g.title));
+  await choose(19+i,g.id);
+  assert.ok(buttons[19+i].includes(g.title));
   assert.equal(placed[0].key,g.keys[0]);
 }
+// The nine standard exhibits remain searchable and use the normal single-cell display.
+const single=['birch_sapling_4','fern_1','fern_2','fern_3','fern_4','painting_3','painting_3a','painting_3b','painting_3c'];
+for(const key of single){
+  const m=CAT[key];
+  assert.equal(m.count,1,key);
+  assert.equal(WALL.includes(key),key.startsWith('painting_'),key);
+  assert.ok(G.some(group=>group.keys.includes(key)),key);
+  placed.length=0;
+  events.script({id:'mzc:gallery',message:m.zh,sourceEntity:player});
+  assert.equal(page().id,'query');
+  assert.deepEqual(placed.map(v=>v.key),[key]);
+  assert.equal(placed[0].state,'["minecraft:cardinal_direction"="'+m.face+'"]',key);
+}
+// An older save can resume on a retired page. Keep the shelves intact until the visitor changes pages.
+props.set('mzc:catalog',JSON.stringify({id:'full',index:0}));
+placed.length=0;
+events.spawn({player,initialSpawn:true});
+assert.equal(placed.length,0);
+assert.ok(click('minecraft:feather'));
+assert.deepEqual(placed.map(v=>v.key),moments);
 player.isSneaking=true;
 for(const key of Object.keys(CAT)){
   const expected='mzc:'+(TAKE[key]||key);

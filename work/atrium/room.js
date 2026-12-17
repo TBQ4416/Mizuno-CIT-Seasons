@@ -1,6 +1,6 @@
 import {world,system,ItemStack} from "@minecraft/server";
 import {ActionFormData,ModalFormData} from "@minecraft/server-ui";
-import {CAT,G,SPECIAL,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
+import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
@@ -282,27 +282,6 @@ function writeShelves(keys,id){
     if(id==="links"||id==="life"||id==="clay")for(const b of neighbours(keys[i],...a))display(...b);
   }
 }
-function specialSpots(){
-  const placements=[];
-  const plants=Object.keys(SPECIAL).filter(k=>!k.startsWith("painting_"));
-  const art=Object.keys(SPECIAL).filter(k=>k.startsWith("painting_"));
-  for(const [i,k] of plants.entries()){
-    for(const [j,[dx,dy,dz]] of SPECIAL[k].entries())placements.push([k,j+1,COLS[i]+dx,1+dy,ROWS[0]+2+dz]);
-    placements.push([k,0,COLS[i],1,ROWS[2]+2]);
-  }
-  for(const [i,k] of art.entries()){
-    for(const [j,[dx,dy,dz]] of SPECIAL[k].entries())placements.push([k,j+1,[-8,-4,4,8][i]-1+dx,1+dy,ROWS[1]+1+dz]);
-  }
-  return placements;
-}
-function writeSpecial(){
-  clearShelves();
-  for(const x of COLS)fill(x-1,0,ROWS[0]+3,x+1,0,ROWS[0]+3,"spruce_planks");
-  for(const [k,piece,x,y,z] of specialSpots()){
-    const state=' ["minecraft:cardinal_direction"="north","mzc:piece"='+piece+']';
-    if(!cmd("setblock "+pos(x,y,z)+" "+ID+k+state))issue("Missing exhibit "+k+" #"+piece);
-  }
-}
 function featured(){
   return {title:"馆藏精选",keys:["bed_1","birch_sapling_2","chest_10","oak_sapling_0_top","lantern_0","milk_bucket_3","cookie_0","painting_decor_30a","torch_3a","bread_6","spruce_sign_bakery","snow_block_1","barrel_0","rabbit_hide_1","water_bottle_2"]};
 }
@@ -320,7 +299,6 @@ function listFor(ref){
   if(ref.id==="shutters")return {title:"双扇百叶窗",keys:SHUTTERS};
   if(ref.id==="review")return {title:"防闪烁复查",keys:REVIEW};
   if(ref.id==="featured")return featured();
-  if(ref.id==="full")return {title:"原尺寸特展",keys:Object.keys(SPECIAL)};
   if(ref.id==="query"){
     const q=ref.query.toLowerCase().trim().replace(/^mzc:/,"");
     return {title:"搜索 · "+q,keys:ALL.filter(k=>(k+" "+CAT[k].zh+" "+CAT[k].en).toLowerCase().includes(q))};
@@ -371,8 +349,7 @@ function showPage(player,ref,move=true){
   world.setDynamicProperty("mzc:catalog",JSON.stringify(page));
   const keys=group.keys.slice(index*size,index*size+size);
   const n=failures;
-  if(ref.id==="full")writeSpecial();
-  else writeShelves(keys,ref.id);
+  writeShelves(keys,ref.id);
   if(move)view(player,false,ref.id);
   if(player&&ref.id==="moments")momentHint(player);
   if(player&&ref.id==="vases"){
@@ -422,8 +399,7 @@ function showPage(player,ref,move=true){
   }
   if(player&&ref.id==="review"&&index===0)player.sendMessage("§6复查提示 §f· 贴近后缓慢横移，再退远看文字、瓶身标签和灯底。双烛的烛火会按原贴图轮流明灭。");
   if(player&&ref.id!=="moments"){
-    if(ref.id==="full")player.sendMessage("§6原尺寸特展 §f· 第一排展示原尺寸绿植，第二排是四幅大画，第三排提供相同绿植的常规版作对照。潜行取样会得到常规版。");
-    else player.sendMessage("§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+keys.length+" 件，沿左右通道向里查看。");
+    player.sendMessage("§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+keys.length+" 件，沿左右通道向里查看。");
     if(failures!==n)player.sendMessage("§e部分展品未放置成功，请检查资源包和行为包。");
   }
 }
@@ -523,7 +499,6 @@ async function directory(player){
     .button("上一页","textures/items/paper")
     .button("返回茶室","textures/items/cake")
     .button("馆藏精选")
-    .button("原尺寸特展  ·  9 件")
     .button("防闪烁复查  ·  "+REVIEW.length+" 件")
     .button("双扇百叶窗  ·  3 款")
     .button("渲染与碰撞复查  ·  "+RENDER.length+" 件")
@@ -544,14 +519,13 @@ async function directory(player){
   }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
   else if(choice===3)view(player,true);
   else if(choice===4)showPage(player,{id:"featured",index:0});
-  else if(choice===5)showPage(player,{id:"full",index:0});
-  else if(choice===6)showPage(player,{id:"review",index:0});
-  else if(choice===7)showPage(player,{id:"shutters",index:0});
-  else if(choice===8)showPage(player,{id:"render",index:0});
-  else if(choice===9)showPage(player,{id:"front",index:0});
-  else if(choice===10)takeIcons(player);
-  else if(choice===11)showPage(player,{id:"depth",index:0});
-  else showPage(player,{id:G[choice-12].id,index:0});
+  else if(choice===5)showPage(player,{id:"review",index:0});
+  else if(choice===6)showPage(player,{id:"shutters",index:0});
+  else if(choice===7)showPage(player,{id:"render",index:0});
+  else if(choice===8)showPage(player,{id:"front",index:0});
+  else if(choice===9)takeIcons(player);
+  else if(choice===10)showPage(player,{id:"depth",index:0});
+  else showPage(player,{id:G[choice-11].id,index:0});
 }
 function loadTools(player){
   const c=player.getComponent("minecraft:inventory").container;
@@ -581,13 +555,8 @@ function sampleID(id){
   const k=id.slice(ID.length);
   return ID+(TAKE[k]||k);
 }
-function horizontal(k,piece=0){
-  const m=CAT[k];
-  if(piece>0&&SPECIAL[k]){
-    const [x0,,z0]=SPECIAL[k][0];
-    return SPECIAL[k].some(([x,,z])=>x!==x0||z!==z0);
-  }
-  return Boolean(m?.shutters||(m?.count>1&&m.direction!=="up"&&m.direction!=="down"));
+function horizontal(m){
+  return m.shutters||(m.count>1&&m.direction!=="up"&&m.direction!=="down");
 }
 function init(player,attempt=0){
   try{
@@ -678,13 +647,12 @@ system.runInterval(()=>{
       if(id?.startsWith(ID)){
         const m=CAT[id.slice(ID.length)];
         if(wand){
-          if(m&&horizontal(id.slice(ID.length),hit.block.permutation.getState("mzc:piece")))
+          if(m&&horizontal(m))
             player.onScreenDisplay.setActionBar("§f"+m.zh+"   §e横向占多格，请按所需方向重新放置");
           continue;
         }
-        const suffix=SPECIAL[id.slice(ID.length)]?(hit.block.permutation.getState("mzc:piece")>0?" §6· 原尺寸":" §7· 常规版"):"";
         const hint=HINTS[id.slice(ID.length)];
-        if(m)player.onScreenDisplay.setActionBar("§f"+m.zh+suffix+"   §7"+id+(hint?"   §e"+hint:""));
+        if(m)player.onScreenDisplay.setActionBar("§f"+m.zh+"   §7"+id+(hint?"   §e"+hint:""));
       }
     }catch(_){}
   }
@@ -704,6 +672,5 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   else if(message==="front")showPage(sourceEntity,{id:"front",index:0});
   else if(message==="render")showPage(sourceEntity,{id:"render",index:0});
   else if(message==="review")showPage(sourceEntity,{id:"review",index:0});
-  else if(message==="full")showPage(sourceEntity,{id:"full",index:0});
   else if(message)showPage(sourceEntity,{id:"query",query:message.slice(0,80),index:0});
 });

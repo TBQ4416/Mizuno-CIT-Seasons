@@ -122,8 +122,8 @@ export function restoreWrap(b,base,roll){
 }
 export function rotateWall(b,sign,horizontal=false){
     const info=local(b),p=b.permutation,dim=b.dimension;
-    if(!info||p.getState("mzc:piece")>0){
-        if(p.getState("mzc:piece")>0||p.getState("mzc:panel")!==undefined||p.getState(part)!==undefined&&!info)
+    if(!info){
+        if(p.getState("mzc:panel")!==undefined||p.getState(part)!==undefined)
             return {error:"此款占多格，不能在墙面上旋转。"};
         return {error:"请对壁挂装饰使用。落地和吊挂款请用普通旋转杖。"};
     }
