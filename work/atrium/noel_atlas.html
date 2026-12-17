@@ -24,7 +24,8 @@ header:after{content:"";display:block;height:5px;border-block:2px solid #b38d4a;
 .over{font:12px/1.35 Georgia,serif;letter-spacing:3px;color:#f3cd8a}
 .mast .meta{font-family:var(--title);font-size:19px;color:#faebc8;border-left:1px solid #b99d66;padding-left:20px;letter-spacing:2px}
 .mast .meta small{display:block;font:12px/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.5px;color:#cbdcce}
-.mast .button{margin-left:auto;border-color:#bba471;color:#fff4d7}
+.mast .actions{display:flex;gap:8px;margin-left:auto}
+.mast .button{border-color:#bba471;color:#fff4d7}
 .button{gap:7px;padding:7px 12px;justify-content:center;border:1px solid var(--line);border-radius:5px;background:#fff9eb09;font-size:14px}
 .button:hover:not(:disabled){background:var(--fir);color:#fff9e7}.mast .button:hover{background:#ffedc318}
 main.wrap{display:grid;grid-template-columns:1.22fr 1fr;gap:clamp(16px,2vw,32px);align-items:start;padding:24px 0 0}
@@ -134,6 +135,19 @@ small,#english{color:var(--muted)}#code{display:block;font:13px Consolas,monospa
 footer{padding:22px 0 25px;display:flex;justify-content:center;align-items:center;gap:10px;text-align:center;font-size:12px;color:#82684b}
 footer:before,footer:after{content:"";height:1px;background:var(--line);flex:1}
 dialog{width:min(92vw,480px);color:var(--ink);padding:24px}
+#album{width:min(94vw,790px);padding:clamp(12px,3vw,24px)}
+#group{margin:14px 0 6px;width:100%;font-size:16px}
+#portraits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#portraits article{text-align:center;border:1px solid #dfcaa2;background:#fffdf4;padding:4px;border-radius:4px}
+#portraits img{display:block;height:clamp(110px,20vh,178px);margin:auto}
+#portraits small{display:block;font-size:12px;color:#6b5941}
+#petPlaces{color:var(--fir);font-size:14px}
+@media(max-width:520px){#portraits{grid-template-columns:repeat(2,1fr)}.mast .actions{gap:5px}.mast .actions .icon{display:none}}
+@media(max-width:390px){.mast .crest{display:none}}
+#show{width:min(94vw,900px);padding:clamp(12px,3vw,24px)}
+#show video{display:block;width:100%;max-height:58vh;margin:12px 0;background:#231615}
+#show p{font-size:14px;margin:9px 0 0}
+.pin[data-index="11"] span{background:#8f2e25;color:#fff1c9;border-color:#ffd58f}
 dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:var(--berry)}
 @media(max-width:970px){
  .wrap{width:calc(100% - 32px)}main.wrap{grid-template-columns:1.09fr 1fr}.index{padding:14px}
@@ -195,7 +209,10 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
 </svg>
 <div><div class="over">MIZUNO CRAFT</div><h1>星灯雪镇</h1></div>
 <div class="meta">水野圣诞馆漫游图<small>九大展区 · 自由建造 · 展品索引</small></div>
+<div class="actions">
+<button class="button" id="castBook">人物志</button>
 <button class="button" id="openHelp"><svg class="icon"><use href="#book"/></svg>参观指南</button>
+</div>
 </div></header>
 <main class="wrap">
 <section class="map-col" aria-label="展馆地图">
@@ -265,9 +282,22 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
 </section>
 </main>
 <footer class="wrap">Mizuno Craft　·　星灯雪镇　·　离线导览</footer>
+<dialog id="album" aria-labelledby="albumTitle">
+ <div class="row between"><h2 id="albumTitle">冬日人物志</h2><button id="shutAlbum" class="button">关闭</button></div>
+ <select id="group" aria-label="查看居民所在的展区"></select>
+ <div id="portraits"></div>
+ <p id="petPlaces"></p>
+</dialog>
+<dialog id="show" aria-labelledby="showTitle">
+ <div class="row between"><h2 id="showTitle">雪幕剧场</h2><button class="button" id="endShow">关闭</button></div>
+ <p><b>All I Want for Christmas Is You</b>　纯器乐改编 · 4 分钟</p>
+ <video id="movie" aria-label="雪幕剧场四幕演出离线预览" controls playsinline preload="none" src="data:video/mp4;base64,@@SHOW@@"></video>
+ <p>这是从地图方块和演出时间表渲染的预览，开幕和谢幕另计 11 秒。游戏内的光影与飘雪会略有不同。</p>
+ <p><b>入场</b>　指南针 → 九馆地图 → 雪幕剧场。坐在红毯旁，点座位前的播放牌开幕。想提前结束，空手潜行点同一块牌。</p>
+</dialog>
 <dialog id="help">
  <div class="row between"><h2>在雪镇散步</h2><button id="close" class="button">关闭</button></div>
- <p><b>地图</b>　点地名查看展区和配乐。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
+ <p><b>地图</b>　点地名查看展区和配乐。点北面的「雪幕剧场」可看完整演出预览。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
@@ -412,6 +442,48 @@ function clearTarget(){
     pins.forEach(el=>el.hidden=false);
     view();
 }
+const family=data.townfolk;
+const group=$("group");
+[...halls,"雪幕剧场"].forEach((title,i)=>group.add(new Option(title,String(i))));
+function albumPage(){
+    const i=Number(group.value), list=$("portraits");
+    list.replaceChildren();
+    function card(id,where){
+        const [title,art]=family.portraits[id];
+        const entry=document.createElement("article");
+        const portrait=new Image();
+        portrait.alt=title;portrait.src="data:image/png;base64,"+art;
+        const label=document.createElement("b"),place=document.createElement("small");
+        label.textContent=title;place.textContent=where;
+        entry.append(portrait,label,place);
+        list.append(entry);
+    }
+    if(i===9){
+        for(let k=18;k<22;k++)card(k,"雪幕剧场 · "+(k<20?"西侧":"东侧"));
+        text("petPlaces","在北面的雪幕剧场点播放牌。开幕后四位舞者登场，最后一起鞠躬谢幕。");
+        return;
+    }
+    for(let k=i*2;k<i*2+2;k++)card(k,family.people[k].join("  "));
+    for(let k=i*4;k<i*4+4;k++){
+        const path=family.walks[Math.floor(k/2)];
+        const at=path[k%2?path.length-1:0];
+        card(22+k,"散步经过 "+at.join("  "));
+    }
+    text("petPlaces",family.pets[i].map(([kind,...p])=>kind+"　"+p.join("  ")).join("　·　"));
+}
+group.onchange=albumPage;
+$("castBook").onclick=()=>{
+    group.value=String(currentHall>=0&&currentHall<9?currentHall:0);
+    albumPage();
+    $("album").showModal();
+};
+$("shutAlbum").onclick=()=>$("album").close();
+$("endShow").onclick=()=>$("show").close();
+$("show").onclose=()=>{
+    const video=$("movie");
+    video.pause();
+    video.currentTime=0;
+};
 const pins=places.map(([name,x,z,hall],i)=>{
     const pin=document.createElement("button");
     pin.className="pin"+(i>=9?" special":"");
@@ -421,6 +493,11 @@ const pins=places.map(([name,x,z,hall],i)=>{
     if(name==="圣诞水晶球")label.innerHTML="圣诞<br>水晶球";
     pin.append(label);at(pin,uv(x,z));
     pin.onclick=()=>{
+        if(name==="雪幕剧场"){
+            stop();
+            $("show").showModal();
+            return;
+        }
         district.value=hall;
         input.value=category.value="";
         $("active").checked=false;

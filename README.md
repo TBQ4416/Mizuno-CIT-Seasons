@@ -1,6 +1,6 @@
 # 水野圣诞馆 · 星灯雪镇
 
-[下载圣诞地图](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) · [下载离线地图、展品索引和配乐试听](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) · [构建与测试](CONTRIBUTING.md#重建星灯雪镇)
+[下载圣诞地图](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) · [下载离线地图、人物志与演出预览](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) · [构建与测试](CONTRIBUTING.md#重建星灯雪镇)
 
 ![星灯广场的圣诞树、冰场和钟楼](outputs/水野四季馆/Christmas_square.jpg)
 
@@ -33,6 +33,31 @@
 - **慢慢逛**。在「参观设置」调整飘雪和时段。在每个展区打开「圣诞集章册」手动盖章，集齐九枚后领取纪念星。
 - **自由搭建**。指南针主菜单可选择 128 × 128 格草坪「筑梦庭院」和东边的 128 × 96 格雪地「东岭雪原」。在两处之间切换会保留原来的出发点。潜行用指南针点方块，从镇上可直达草坪，从任一建造地可回到出发点。
 
+### 雪镇居民
+
+![从西边走进广场的两位行人，按实际步行路线和角色模型离线渲染](outputs/水野四季馆/Christmas_street.jpg)
+
+九个展区各有两位居民和四位散步的行人。空手点店里的居民可以打招呼。路过渔港时，找找岸边的猫，再去书院附近看看打盹的狐狸。全镇共 10 只猫、兔子、小狗和狐狸，均在镇内活动。东侧两片建造地留给玩家自由布置。
+
+打开离线导览右上角的「人物志」，按展区查看居民和小动物的坐标，以及行人散步时经过的位置。也可以单独查看[全员造型图](outputs/水野四季馆/Christmas_cast.jpg)。54 位镇民和 4 位舞者各有一套皮肤。
+
+### 北境彩蛋 · 雪幕剧场
+
+从银湾渔港往北，顺着红毯走进剧场。也可以用**指南针 → 九馆地图 → 雪幕剧场**直接入座。进场后舞台保持安静。点座位前的播放牌，或打开指南针选择「播放音乐 · 开幕」。音量请在开演前调好。要提前结束，空手潜行点播放牌即可。多人共用一座舞台，谢幕后可以重新点播。
+
+| 雪林中的剧场 | 入座后的红幕 |
+|:--:|:--:|
+| ![雪幕剧场入口](outputs/水野四季馆/Christmas_theatre.jpg) | ![开幕前的舞台与点播牌](outputs/水野四季馆/Christmas_stage.jpg) |
+
+曲目为 **All I Want for Christmas Is You**（Mariah Carey、Walter Afanasieff 词曲）。地图采用本地合成的四分钟器乐改编，无人声。开幕 5 秒，谢幕 6 秒，全场 4 分 11 秒。离线导览中点北面的「雪幕剧场」可手动播放整场预览。预览按存档方块与角色动画离线渲染，游戏内光影和飘雪取决于设备和设置。
+
+<details>
+<summary>查看四幕演出安排</summary>
+
+以音乐开始为零点。月牙下的雪村先亮起灯，四名舞者随着前奏慢舞。0:48 钟楼升起，舞步加快。2:24 换上礼拜堂与另一排小屋。3:02.4 圣诞树和礼盒登场。尾声舞者鞠躬，红幕合拢，舞台复原。
+
+</details>
+
 ### 东侧自由建造区
 
 出生点前有两块发光传送牌。点左边的「筑梦庭院」去草坪，点右边的「东岭雪原」去雪地。离线地图的「东侧自由建造区」可点开对应的俯视图，金色虚线内是完整的建造范围，红点标示传送落点。
@@ -60,7 +85,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | [Mizuno_Christmas_1.0.0.mcworld](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) | 星灯雪镇，圣诞主题大展馆 |
-| [Mizuno_Christmas_Atlas.html](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) | 星灯雪镇的离线地图、展品定位和音乐试听 |
+| [Mizuno_Christmas_Atlas.html](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) | 星灯雪镇的离线地图、展品定位、人物志、音乐试听与剧场预览 |
 | [Mizuno_Gallery_1.2.29.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.29.mcworld) | 暖木陈列馆，约 8 MB，进门直达「画里的小街」 |
 | [Mizuno_Seasons_1.0.7.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) | 导入完整展馆 |
 | [Mizuno_CIT_1.2.29.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.29.mcaddon) | 在其他存档使用装饰，旧世界先备份 |

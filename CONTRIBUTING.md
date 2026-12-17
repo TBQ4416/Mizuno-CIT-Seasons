@@ -239,16 +239,22 @@ Set-Location work/atrium
 New-Item -ItemType Directory -Path build/viz -Force
 .\compile.cmd
 python noel_score.py
+python noel_concert.py
 python noel.py plan nav guide
+node noel_walk_test.cjs
 python noel.py cast
 python noel_delivery.py test
 python noel_views.py
+python noel_troupe.py
+python noel_preview.py
 python noel_atlas.py
 python noel_delivery.py pack check
 ```
 
 - `noel.py` 在独立的 `build/noel` 目录生成街区、房间、路网和导览。旧馆的坐标范围及其输入文件保持不变。五格宽的主路净空、标牌支撑、装饰覆盖率、水晶球连通性、传送落点和两块建造地净空均有检查。`noel_sight.py` 用地形检查主镇和两片建造场，覆盖相邻和对角方向的视线缺口。
 - `cast` 在隔离世界分批写入方块，并回读 LevelDB。渲染器使用这次存档的方块状态。`test` 在副本中让模拟玩家选择菜单、盖章、进出水晶球和听音室、操作打字机、在两处分别放木板与装饰、切换场地后返回。测试脚本、表单代选与实验开关仅用于该副本。
+- `noel_spots.py` 定义居民、小动物、步行路线和舞者位置。`noel_life.py`、`noel_cast.py` 和 `noel_pets.py` 把角色写入地图内的手册和配乐包。角色仅在附近加载，离开后不会写入世界存档。用 Node.js 运行 `noel_walk_test.cjs`，逐刻核对同路两人的间距与步速。服务端测试会走访九个展区，核对 54 位居民、动物和行人移动。
+- `noel_concert.py` 合成四分钟器乐曲。`noel_program.py` 从舞台初始方块生成开合幕和三次换景数据。`test` 会中断一次开幕，再以正常速度观看整场，检查四幕、舞步、谢礼和复位。测试需五分钟左右。预览由 `noel_preview.py` 和 `noel_troupe.py` 按相同的时间表及舞者骨骼生成，用 `imageio-ffmpeg` 编码后内嵌到离线导览中。
 - `noel_delivery.py` 仅在打包和创建测试副本时给资源包声明 `pbr`，将水野材质在副本中的最低引擎版本设为 1.21.120。原始包、装饰包和 UUID 保持不变。验证会比较清单与源文件，核对世界名和手册名，并检查地图内其他水野材质文件逐字节相同。
 - `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
 

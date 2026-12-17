@@ -1,6 +1,7 @@
 import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
 import {WIDE} from "./data.js";
 import {snow, snowfield} from "./visit.js";
+import {perform} from "./show.js";
 
 const wide=new Set(WIDE);
 async function arrive(p,initial){

@@ -72,7 +72,9 @@ def _halls():
             gates[name] = dest
             continue
         j = scene.zone(x, z)
-        if name in GLOBE:
+        if name == '雪幕剧场':
+            j = 2
+        elif name in GLOBE:
             j = 8
         elif j != 9 and max(abs(x), abs(z)) > 128:
             j = 6
@@ -168,6 +170,22 @@ def _visit():
              + _part(old, " if(announce)title(", "const guards=")
              + _part(old, "const waiting=")
              + "\n" + _snowtown("visit"))
+    # The north theatre borrows the harbour's map entry but has no ambient
+    # soundtrack. Treat its threshold as a change even on a walking visit.
+    visit = (visit
+             .replace(' const data=runtime(p), vol=volume(p), track=', ''' const stateForSong=runtime(p);
+ if(inHall(p.location)){
+  if(stateForSong.song!=="theatre")enterHall(p);
+  stateForSong.song="theatre";
+  if(!volume(p))leaveHall(p);
+  return;
+ }
+ if(stateForSong.song==="theatre")leaveHall(p);
+ const data=runtime(p), vol=volume(p), track=''')
+             .replace('export function title(p,n){', 'export function title(p,n){\n if(inHall(p.location))return;')
+             .replace(' if(n===a.hall){a.tryHall=n;', ''' if(inHall(p.location)!==(a.song==="theatre")){enter(p,n,false);return;}
+ if(n===a.hall){a.tryHall=n;'''))
+    assert 'stateForSong' in visit and 'a.song==="theatre"' in visit
     return (visit.replace("136.5,64,-128.5","168.5,64,-160.5").replace("136.5,67,-142.5","168.5,67,-174.5")
             .replace("-84.5,64,53.5","-116.5,64,85.5").replace("-86.5,65.4,53.5","-118.5,65.4,85.5")
             .replace("<170","<224").replace("四季馆", "星灯雪镇").replace("九馆纪念星", "圣诞纪念星")
@@ -185,6 +203,7 @@ def _menu():
     menu = (old[:old.index("const trial=")] + _part(old, "const kits=", "export async function main(")
             + _part(old, "function wing(", "async function settings(") + "\n" + _snowtown("menu"))
     return (menu.replace("四季馆", "星灯雪镇")
+            .replace("export async function music(p){", "export async function music(p){\n if(inHall(p.location))return theatreVolume(p);")
             .replace('prop(p,"headings",true)', 'prop(p,"headings",false)')
             .replace("NOTES[r[15]]||r[16]", '[r[16], NOTES[r[15]]].filter(Boolean).join("\\n\\n")'))
 
@@ -192,7 +211,10 @@ def _menu():
 def _main():
     studio = 'if(action==="studio"){studio(p);return;}'
     old = (_read("main").replace("b.location.x-132","b.location.x-164")
-           .replace(studio, studio + '\n  if(action==="snowfield"){snowfield(p);return;}'))
+           .replace(studio, studio + '\n  if(action==="snowfield"){snowfield(p);return;}')
+           .replace(' const focus=identify(b),quick=', ' const cancelShow=p.isSneaking&&!e.itemStack;\n const focus=identify(b),quick=')
+           .replace('  if(quick){', '  if(action==="theatre"){perform(p,cancelShow);return;}\n  if(quick){'))
+    assert 'perform(p,cancelShow)' in old and 'const cancelShow=' in old
     return (old[:old.index("async function arrive(")]
             + _part(old, "world.afterEvents.playerSpawn", " if(!compass&&!action)")
             + " if(!compass&&!action){pauseHints(e);return;}\n"
@@ -214,7 +236,11 @@ def _quiet():
 
 def build_guide():
     """Run after preparing scene, noel/nav.json and noel/score in this process."""
+    from noel_program import install
     folder = NOEL / "guide"
+    install(folder)
+    import noel_life
+    noel_life.install(folder, NOEL / "score")
     data = _data()
     tower = _read("tower")
     tower = ('import {system, world} from "@minecraft/server";\n'
@@ -225,7 +251,7 @@ def build_guide():
     for name in ("pack_icon.png", "blocks/keyboard.json"):
         save(folder / name, (BASE / name).read_bytes())
     for name, content in (("main", _main()), ("menu", _menu()), ("tower", tower),
-                          ("visit", _visit()), ("quiet", _quiet())):
+                          ("visit", _visit()), ("quiet", _quiet()), ("show", _snowtown("show"))):
         save(folder / "scripts" / (name + ".js"), content)
     save(folder / "scripts/data.js", "".join(f"export const {k}={js(v)};\n" for k, v in data.items()))
     save(NOEL / "handbook.json", data)

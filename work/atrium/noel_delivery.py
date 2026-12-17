@@ -85,7 +85,7 @@ def game_test():
         s.command('tickingarea add -10 0 -10 12 100 23 centre true')
         time.sleep(2)
         s.command('scriptevent seasons:noel test')
-        s.until('SEASONS SUCCESS', 145)
+        s.until('SEASONS SUCCESS', 410)
         s.command('tickingarea remove_all')
     issues = Session(world, 'test').run(check)
     assert not issues, issues[:4]
@@ -100,9 +100,14 @@ def actual(world):
 
 
 def archive():
+    build_guide()
+    pack_prepared()
+
+
+def pack_prepared():
+    """Package the generated guide verbatim without rewriting a running lab's linked textures."""
     world = last('noelTown')
     actual(world)
-    build_guide()
     header(DIR)
     files = [(DIR/k, k) for k in ('level.dat','levelname.txt','world_icon.jpeg',
                                   'world_behavior_packs.json','world_resource_packs.json')]
@@ -178,17 +183,40 @@ def quality(path):
         with zipfile.ZipFile(OUT/f'Mizuno_CIT_{ver}.mcaddon') as original:
             for layer, short in [('behavior','bp'),('resource','rp')]:
                 counts.append(same(io.BytesIO(original.read('mizuno_cit_'+short+'.mcpack')), layer+'_packs/mzc/'))
+        # Check the client bindings on the actual archive. The server by
+        # itself can validate variant numbers but does not draw the skins.
+        root = 'resource_packs/score/'
+        skins = set()
+        for kind in ('resident', 'cat', 'rabbit', 'fox', 'wolf'):
+            people = kind == 'resident'
+            stem = kind if people else 'noel_pet_'+kind
+            bp = doc(f'behavior_packs/guide/entities/{kind}.json')['minecraft:entity']
+            client = doc(root+f'entity/{stem}.entity.json')['minecraft:client_entity']['description']
+            assert client['identifier'] == bp['description']['identifier'] == 'seasons:'+kind
+            assert 'minecraft:transient' in bp['components']
+            count = 58 if people else 3
+            assert len(client['textures']) == count
+            models = doc(root+f'models/entity/{stem}.geo.json')['minecraft:geometry']
+            assert set(client['geometry'].values()) == {m['description']['identifier'] for m in models}
+            for i,path in enumerate(client['textures'].values()):
+                assert 'seasons:variant_'+str(i) in bp['events']
+                skins.add(sha(z.read(root+path+'.png')))
+        assert len(skins)==70, 'duplicate NPC or pet texture'
+        print('Checked 58 outfits and 12 pet coats')
         defs = doc('resource_packs/score/sounds/sound_definitions.json')['sound_definitions']
         tracks = {}
-        for tag, *_ in [*playlist(), ('coda',)]:
+        for tag, *_ in [*playlist(), ('coda',), ('recital',)]:
             cfg = defs['seasons.music.'+tag]['sounds'][0]
             assert cfg['stream']
             raw = z.read('resource_packs/score/'+cfg['name']+'.ogg')
             wave, rate = sf.read(io.BytesIO(raw), dtype='float32')
             assert rate == 44100 and wave.shape[1] == 2
             assert np.isfinite(wave).all() and .1 < np.max(abs(wave)) < .95
+            if tag == 'recital':
+                assert len(wave) == 240*rate and raw == (DIR/'recital.ogg').read_bytes()
+                assert '雪幕剧场' in z.read('behavior_packs/guide/scripts/data.js').decode()
             tracks[sha(raw)] = len(wave)/rate
-        assert len(tracks) == 11 and sha(z.read('resource_packs/score/sounds/music/seasons/bloom.ogg')) != sha(D/'score/sounds/music/seasons/bloom.ogg')
+        assert len(tracks) == 12 and sha(z.read('resource_packs/score/sounds/music/seasons/bloom.ogg')) != sha(D/'score/sounds/music/seasons/bloom.ogg')
         guide = z.read('behavior_packs/guide/scripts/data.js').decode()
         assert all(title in guide for _, title, _ in playlist()) and '水晶球观景台' in guide
         print('Matched source files:',counts,'audio',len(tracks),round(sum(tracks.values()),2),'seconds',flush=True)
@@ -206,12 +234,13 @@ def reopen():
     actual(w)
     def check(s):
         for name, x, z in [('tree', 0, 16), ('globe', -158, 0), ('studio', 384, 61),
-                           ('east', 384, -114), ('roof', -81, 15)]:
+                           ('east', 384, -114), ('roof', -81, 15), ('theatre', 0, -161)]:
             s.command(f'tickingarea add circle {x} 64 {z} 1 {name} true')
         time.sleep(5)
         for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,64,20,'air'),
                             (384,63,61,'grass_block'), (384,63,-114,'snow'),
-                            (384,64,-114,'air'), (-81,70,15,'mzc:glass_cyan')]:
+                            (384,64,-114,'air'), (-81,70,15,'mzc:glass_cyan'),
+                            (0,71,-156,'air'), (3,71,-158,'darkoak_wall_sign')]:
             s.command(f'testforblock {x} {y} {z} {k}')
         time.sleep(2)
         s.command('tickingarea remove_all')
@@ -219,7 +248,7 @@ def reopen():
     session = Session(w, 'reopen')
     issues = session.run(check)
     assert not issues, issues[:5]
-    assert sum('Successfully found the block' in l for l in session.lines) >= 6
+    assert sum('Successfully found the block' in l for l in session.lines) >= 8
     actual(w)
     print('Checked candidate', CANDIDATE, CANDIDATE.stat().st_size, sha(CANDIDATE))
 

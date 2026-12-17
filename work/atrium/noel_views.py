@@ -27,6 +27,12 @@ ARCHIVE = VIZ / 'geometry.npz'
 
 
 def _vanilla(key, states, extra):
+    if key == 'pearlescent_froglight':
+        mesh.cube('pearlescent_froglight_top')
+        return 1,15
+    if key.endswith('_concrete'):
+        mesh.cube('concrete_'+key[:-9].replace('light_gray','silver'))
+        return 1,0
     if key == 'cauldron':
         mesh.cube({'*':'cauldron_side','down':'cauldron_bottom','up':'cauldron_inner'}, 0,0,0,16,4,16)
         for a in (0,90,180,270):
@@ -69,7 +75,7 @@ def _vanilla(key, states, extra):
     return kind, 15 if key == 'glowstone' else light
 
 
-def geometry(live):
+def geometry(live, stage=None):
     """Convert the loaded scene and saved block states without replacing scene.V."""
     mesh.tri.clear()
     mesh.textures.clear()
@@ -141,6 +147,9 @@ def geometry(live):
         a, b, c = np.argwhere((V != 0) & (grid == 0))[0]
         raise ValueError(f'{lost} unresolved cells, first {pal[V[a,b,c]][0]} at '
                          f'{a-offset},{c-2},{b-offset}. Check build/noel/live.json')
+    if stage is not None:
+        for k in stage:
+            stage[k] = model(scene.B(k.split(':')[1]))
     offsets, pixels, start = [], [], 0
     for image in mesh.textures:
         h, w, _ = image.shape
@@ -219,6 +228,8 @@ def postcards():
         ('square', (-2,14,33), (.5,12,.5), 60),
         ('globe', (-103,24,-8), (-157.5,19,.5), 62),
         ('chapel', (-144,5,2), (-165,12,5), 80),
+        ('theatre', (.5,16,-116), (.5,18,-152), 73),
+        ('stage', (.5,9.62,-155.5), (.5,13,-177.5), 91),
         ('south', (7,16,169), (-7,14,137), 81),
         ('east', (358,8,-124), (331,5,-153), 80),
         ('shed', (332,5,-155), (312,6,-160), 65),

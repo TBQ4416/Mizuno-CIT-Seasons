@@ -67,6 +67,10 @@ def plan():
                 if k in ('grass_block','short_grass'):
                     put(x,y,z,'snow' if k=='grass_block' else 0)
     snow_globe()
+    from noel_theatre import build_theatre
+    from noel_stage import stage
+    build_theatre()
+    stage()
     for a in spots:
         if a[0] == '风色画室':
             a[3] = -4

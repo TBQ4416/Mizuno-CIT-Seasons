@@ -1,7 +1,9 @@
 import {MolangVariableMap} from "@minecraft/server";
 import {GLOBE_TOP} from "./data.js";
+import {inHall, onStage, enterHall, leaveHall} from "./show.js";
 
 export function district(x,z,y=64){
+    if(inHall({x,y,z}))return 2;
     if(x>=149&&x<188&&z>=-187&&z< -148&&y>=61&&y<83)return CODA;
     if(x>=288&&x<480&&z>=-224&&z<106)return 9;
     if(x>=-184&&x< -123&&Math.abs(z-.5)<=26)return 8;
@@ -26,7 +28,7 @@ export async function snowfield(p){
 
 const guards=new Map();
 export function protectedCell({x,y,z}){
-    if(district(x,z,y)===CODA||dialCell({x,y,z}))return true;
+    if(onStage({x,y,z})||district(x,z,y)===CODA||dialCell({x,y,z}))return true;
     // The studio departure point and the three noticeboards must survive.
     if(x>=380&&x<=388&&z>=77&&z<=78&&y>=63&&y<=67)return true;
     if(x===384&&(z===67||z===-108)&&y===63)return true;

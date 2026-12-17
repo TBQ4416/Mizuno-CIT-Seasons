@@ -7,6 +7,10 @@ import {CATALOG,HALLS,PANELS,TRACKS} from "./data.js";
 import {findRows,main} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
+import {phase,perform} from "./show.js";
+import {SCORE} from "./scoreboard.js";
+import {LOCALS,DANCERS} from "./streets.js";
+
 const wait=n=>new Promise(done=>system.runTimeout(done,n));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
@@ -16,7 +20,7 @@ globalThis.noelChoose=(p,title,rows)=>{
     // Stamping automatically opens the album again. Close that follow-up.
     if(!steps.length)return {canceled:true};
     const label=steps.shift();
-    const selection=rows.findIndex(([text])=>text.startsWith(label));
+    const selection=rows.findIndex(([text])=>text.replace(/^§a已盖章 §r/,"").startsWith(label));
     if(selection<0){
         failure=title+" missing button "+label;
         return {canceled:true};
@@ -30,7 +34,7 @@ async function test(){
     const p=spawnSimulatedPlayer({x:.5,y:64,z:20.5,dimension:d},"NoelGuest",GameMode.Creative);
     const bag=()=>p.getComponent("minecraft:inventory").container;
     async function until(condition,label){
-        for(let n=0;n<60;n++){
+        for(let n=0;n<100;n++){
             check(!failure,failure);
             if(condition())return;
             await wait(2);
@@ -92,15 +96,41 @@ async function test(){
         p.lookAtLocation({x:.5,y:64,z:19.5});
         await wait(12);
         check(!p.isSneaking&&bag().getItem(0)?.typeId===COMPASS,"ready to tour");
+        const variant=m=>m.getComponent("minecraft:variant")?.value;
+        const mark=m=>m.getComponent("minecraft:mark_variant")?.value;
+        const residents=()=>d.getEntities({type:"seasons:resident"});
+        const dancers=()=>residents().filter(m=>variant(m)>=18&&variant(m)<22);
+        const pets=new Set();
+        let stepsTaken=0;
         for(let i=0;i<9;i++){
             if(i){
                 await choose(["九馆地图",HALLS[i][0],"到达展区入口"]);
                 await reach(HALLS[i][4][1],i);
             }
+            await wait(18);
+            const crowd=residents();
+            const skins=crowd.map(variant);
+            check(new Set(skins).size===skins.length,"duplicate resident "+skins);
+            for(const k of [i*2,i*2+1,22+4*i,23+4*i,24+4*i,25+4*i])
+                check(skins.includes(k),"missing resident "+k+" in "+i+" skins "+skins);
+            for(const a of d.getEntities({families:["seasons_local"]})){
+                if(a.typeId==="seasons:resident")continue;
+                const n=LOCALS.findIndex(([kind,skin,x,y,z])=>a.typeId==="seasons:"+kind&&variant(a)===skin&&near(a,[x,y,z]));
+                check(n>=18,"unknown pet "+a.typeId+" "+variant(a));
+                pets.add(n);
+            }
+            const walker=crowd.find(m=>variant(m)>=22&&mark(m)===1);
+            if(walker){
+                const at=walker.location;
+                await wait(10);
+                if(walker.isValid&&Math.hypot(walker.location.x-at.x,walker.location.z-at.z)>.25)stepsTaken++;
+            }
             check(marks(p)===(1<<i)-1,"automatic stamp "+i);
             await choose(["圣诞集章册","盖章 · "],i===0);
             check(marks(p)===(1<<(i+1))-1&&count(p)===i+1,"manual stamp "+i);
         }
+        log("54 distinct residents, "+pets.size+" pets, moving in "+stepsTaken+" districts");
+        check(pets.size===LOCALS.length-18&&stepsTaken>=7,"street activity");
         await choose(["圣诞集章册","领取圣诞纪念星"]);
         const stars=()=>Array.from({length:bag().size},(_,i)=>bag().getItem(i))
             .filter(s=>s?.typeId==="minecraft:nether_star");
@@ -173,7 +203,60 @@ async function test(){
         await use(0,{x:384,y:63,z:-110},Direction.Up,true);
         await reach(origin,r[5]);
         log("east construction, switching plots, original return point OK");
-        return {halls:9,stamps:count(p),globe:5,tracks:11,exhibit:id,studio:true,east:true,buttons};
+        // Revisit a stamped district before attending the play, so the UI
+        // decoration and the full exit path are both exercised.
+        await choose(["九馆地图","银湾渔港","到达展区入口"]);
+        await reach(HALLS[2][4][1],2);
+        await choose(["九馆地图","雪幕剧场"]);
+        const chair=HALLS[2][5].find(t=>t[0]==="雪幕剧场")[1];
+        await until(()=>near(p,chair)&&testSong(p)==="theatre","quiet theatre");
+        await wait(18);
+        check(phase()===-1&&!dancers().length,"automatic playback");
+        const sign={x:3,y:71,z:-158};
+        const checkSet=(state,name)=>{
+            for(let n=0;n<state.length;n++){
+                const [x,y,z]=SCORE.cells[n], expected=SCORE.blocks[state[n]];
+                const b=d.getBlock({x,y,z});
+                check(b?.typeId===expected,name+" "+[x,y,z]+" "+b?.typeId+" != "+expected);
+            }
+            log(name+" OK");
+        };
+        const state=SCORE.base.slice();
+        checkSet(state,"resting stage");
+        p.lookAtLocation({x:3.5,y:71.6,z:-157.1});
+        await wait(3);
+        await use(0,sign,Direction.South);
+        await until(()=>phase()===0,"play sign");
+        await wait(53);
+        perform(p,true);
+        await until(()=>phase()===-1,"cancel");
+        checkSet(state,"interrupted curtain reset");
+        await choose(["播放音乐"]);
+        await until(()=>phase()===1,"overture");
+        const musicStart=system.currentTick;
+        const merge=edits=>{for(let k=0;k<edits.length;k+=2)state[edits[k]]=edits[k+1];};
+        for(const [,edits] of SCORE.runs[0])merge(edits);
+        let frame=0;
+        for(const seconds of [19,85,166,219,236]){
+            await wait(Math.max(1,musicStart+seconds*20-system.currentTick));
+            check(phase()===1,"song at "+seconds);
+            while(frame<SCORE.runs[1].length&&SCORE.runs[1][frame][0]<=seconds*20)merge(SCORE.runs[1][frame++][1]);
+            const group=dancers(), mode=seconds>=234?2:seconds===19||seconds===166?0:1;
+            check(group.length===4,"dancer count "+group.length);
+            DANCERS.forEach((pos,i)=>{
+                const a=group.find(m=>variant(m)===i+18);
+                check(a&&near(a,pos)&&mark(a)===mode,"dance "+i+" at "+seconds+" mode "+(a&&mark(a)));
+            });
+            checkSet(state,"scene at "+seconds+"s");
+        }
+        await wait(Math.max(1,musicStart+240*20-system.currentTick));
+        await until(()=>phase()===-1,"final curtain");
+        checkSet(SCORE.base,"final reset");
+        check(!dancers().length,"dancers after curtain");
+        check(!world.getDynamicProperty("seasons:curtain_pending"),"unclean exit");
+        await choose(["九馆地图","银湾渔港","到达展区入口"]);
+        await reach(HALLS[2][4][1],2);
+        return {halls:9,stamps:count(p),globe:5,tracks:12,exhibit:id,studio:true,east:true,theatre:true,buttons};
     }finally{if(p.isValid)p.disconnect();}
 }
 system.afterEvents.scriptEventReceive.subscribe(e=>{

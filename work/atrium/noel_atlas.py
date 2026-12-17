@@ -12,7 +12,7 @@ from noel_score import DIR, SCORE, playlist
 
 # Orthographic bounds in world blocks. North is up. Unit grid lines project
 # to pixels at multiples of six, with each block centre three pixels inside.
-BOUNDS = (-188, -138, 336, 308)
+BOUNDS = (-201, -199, 408, 374)
 CENTRES = [(0, 0), (-96, -96), (0, -96), (96, -96), (96, 0),
            (96, 96), (0, 96), (-96, 96), (-96, 0)]
 
@@ -28,6 +28,28 @@ def preview(slug):
     ], stdout=subprocess.PIPE, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
     assert 238000 <= len(clip.stdout) <= 244000, (slug, len(clip.stdout))
     return base64.b64encode(clip.stdout).decode('ascii')
+
+
+def townfolk():
+    from noel_cast import CAST, portrait, preview as cast_sheet
+    from noel_spots import PEOPLE, WALK, ANIMALS
+    from PIL import Image
+    portraits = []
+    assert len(CAST) == 58
+    for i, entry in enumerate(CAST):
+        data = io.BytesIO()
+        portrait(i, scale=5).save(data, "PNG", optimize=True)
+        portraits.append([entry[0], base64.b64encode(data.getvalue()).decode('ascii')])
+    sheet = DIR/'Winter_Cast.png'
+    cast_sheet(sheet)
+    with Image.open(sheet) as grid:
+        grid.save(OUT/'Christmas_cast.jpg', quality=93, subsampling=0)
+    species = dict(fox="狐狸",cat="猫咪",wolf="小狗",rabbit="兔子")
+    pets = [[] for _ in CENTRES]
+    for x,y,z,_,kind in ANIMALS:
+        i = min(range(len(CENTRES)), key=lambda i: (CENTRES[i][0]-x)**2+(CENTRES[i][1]-z)**2)
+        pets[i].append([species[kind],x,y,z])
+    return dict(portraits=portraits, people=[p[:3] for p in PEOPLE], walks=WALK, pets=pets)
 
 
 def catalog():
@@ -57,6 +79,7 @@ def catalog():
     places.extend([
         ['圣诞水晶球', -158, 0, 8, '玻璃穹顶 · 雪村礼拜堂 · 水晶球观景台', locations['圣诞水晶球']],
         ['南门车站', 0, 150, 6, '南门钟楼 · 雪夜邮车 · 月光冰场', locations['南门钟楼']],
+        ['雪幕剧场', 0, -158, 2, '银湾渔港以北 · 手动开幕', locations['雪幕剧场']],
     ])
     # The two eastern plots lie well outside the town plan. Each inset is a
     # north-up orthographic view, with its entrance read from the travel menu.
@@ -68,15 +91,16 @@ def catalog():
         # Centre each inset at (384, z). Keep the landing marker south of the plot.
         assert gate[0] == 384.5 and gate[1] == 64 and z+depth/2 <= gate[2] < z+80
         plots.append(dict(name=name, z=z, ground=ground, depth=depth, feature=feature, gate=gate))
-    return dict(bounds=BOUNDS, plots=plots, halls=[a[0] for a in halls[:9]], places=places,
+    return dict(bounds=BOUNDS, townfolk=townfolk(), plots=plots, halls=[a[0] for a in halls[:9]], places=places,
                 tracks=data['TRACKS'], categories=data['CATEGORIES'], items=rows, notes=data['NOTES'],
                 previews=[preview(track[0]) for track in data['TRACKS']])
 
 
 def document(data, jpeg):
     page = Path(__file__).with_suffix('.html').read_text('utf8')
-    assert page.count('/*CATALOG*/null') == page.count('@@MAP@@') == 1
+    assert page.count('/*CATALOG*/null') == page.count('@@MAP@@') == page.count('@@SHOW@@') == 1
     return (page.replace('/*CATALOG*/null', js(data).replace('<', r'\u003c'))
+            .replace('@@SHOW@@', base64.b64encode((DIR/'theatre.mp4').read_bytes()).decode('ascii'))
             .replace('@@MAP@@', base64.b64encode(jpeg).decode('ascii')))
 
 
@@ -84,8 +108,10 @@ def atlas():
     import noel_views as nv
     for_render = dict(aa=2, quality=1, daylight=.90, exp=.91, fog=0)
     data = catalog()
-    background = nv.frame((-20, 74, 16), (-20, 0, 15.999), width=2016, height=1848,
-                          ortho=308, **for_render)
+    left, north, width, height = BOUNDS
+    cx, cz = left+width/2, north+height/2
+    background = nv.frame((cx, 74, cz), (cx, 0, cz-.001), width=width*6, height=height*6,
+                          ortho=height, **for_render)
     for plot in data['plots']:
         # Crop the snow view vertically to keep the neighbouring plot and
         # unbuilt terrain outside the frame. Use its exact extent for pins.
