@@ -53,8 +53,11 @@ def pose(k, bone, step):
         for c in cubes[10:]:
             shift(c, (-x, y, -z))
     else:
+        # The lowest single wing starts at y=11.75. Keep 1.75 pixels
+        # inside the block even at the top of the flight, in every yaw.
+        lift = (1.25, 2.25, 2.5, 1.25)[step-1]
         for c in cubes:
-            shift(c, (-x if k == "dandelion_2" else x, y, z))
+            shift(c, (-x if k == "dandelion_2" else x, lift, z))
 
 
 def strip(doc):

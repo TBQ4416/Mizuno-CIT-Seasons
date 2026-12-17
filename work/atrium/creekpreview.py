@@ -13,6 +13,12 @@ MODELS = RP/'models/blocks/mzc'
 # Each sample uses the same poses and key times as the block. Stagger the starts.
 LEAP = [(1,2),(2,2),(3,6),(2,2),(1,2)]
 POND = [('pond', k, .33, .715, 4 + i*4, LEAP) for i,k in enumerate(FISH)]
+FLIGHT = [(p,3) for p in (1,2,3,4,0)]*2
+BUTTERFLIES = [
+    ('garden','blue_orchid_1',.95,.86, 4,FLIGHT),
+    ('garden','dandelion_2',.95,.86, 8,FLIGHT),
+    ('garden','dandelion_1',.95,.96, 12,FLIGHT),
+]
 SHOTS = [
     ('garden','water_bucket_3',.41,.46, 4,[(1,2),(2,2),(3,2),(4,18),(3,2),(2,2),(1,2)]),
     ('pond','bucket_of_salmon_0',.33,.715, 49,LEAP),
@@ -50,22 +56,25 @@ def mesh(key, shape):
 
 
 @lru_cache(None)
-def frame(family,key,elevation,height,pose):
+def frame(family,key,elevation,height,pose,texture_frame=None):
     name = family+'_'+key if pose else key
     geo = read(MODELS/(name+'.geo.json'))['minecraft:geometry']
     shape = next(s for s in geo if s['description']['identifier'] ==
                  'geometry.mzc.'+name+(f'_0_{pose}' if pose else ''))
     eye = unit([.38,elevation,1])
     right = unit(np.cross([0,1,0],eye))
-    camera = np.stack((right,-np.cross(eye,right),eye),axis=1)*SIZE*1.18
+    scale = {'blue_orchid_1':1.94, 'dandelion_2':2.18, 'dandelion_1':1.46}.get(key,1.18)
+    camera = np.stack((right,-np.cross(eye,right),eye),axis=1)*SIZE*scale
     light = unit([-.36,.9,.67])
     dim=SIZE*2
     yy,xx = np.mgrid[:dim,:dim]+.5
     zbuf=np.full((dim,dim),-np.inf)
     def screen(p):
         return (p-[0,height,0])@camera+[SIZE,SIZE,0]
-    shade=np.exp(-((xx-SIZE)/124)**2-((yy-screen(np.zeros(3))[1])/43)**2)
-    rgb = (np.array([250,246,233])-(yy[:,:,None]/dim)*[8,11,15]-shade[:,:,None]*[42,45,44]).astype('uint8')
+    ground=dim*.88 if texture_frame is not None else screen(np.zeros(3))[1]
+    shade=np.exp(-((xx-SIZE)/124)**2-((yy-ground)/43)**2)
+    base = [191,213,199] if texture_frame is not None else [250,246,233]
+    rgb = (np.array(base)-(yy[:,:,None]/dim)*[8,11,15]-shade[:,:,None]*[42,45,44]).astype('uint8')
     for q in mesh(key,shape):
         pt,a,b = np.array(q[:9]).reshape(3,3)
         n=unit(np.cross(b,a))
@@ -84,14 +93,14 @@ def frame(family,key,elevation,height,pose):
         pixels=textures[idx]
         col=np.clip(((u+du*s+eu*t)*16).astype(int),0,15)
         row=np.clip(((w+dw*s+ew*t)*16).astype(int),0,15)
-        rgba=pixels[row,col]
+        rgba=pixels[row+16*(texture_frame or 0),col]
         use=(s>=0)&(s<1)&(t>=0)&(t<1)&(z>zbuf[box])&(rgba[:,:,3]>96)
         zbuf[box][use]=z[use]
         rgb[box][use]=np.clip(rgba[use,:3]*(.69+.43*max(0,n@light)),0,255)
     return Image.fromarray(rgb).resize((SIZE,SIZE),Image.Resampling.LANCZOS)
 
 
-def preview(shots, length, name):
+def preview(shots, length, name, flipbook=False):
     tracks=[]
     for *_,delay,steps in shots:
         track=[0]*delay+[k for k,n in steps for _ in range(n)]
@@ -100,12 +109,14 @@ def preview(shots, length, name):
     frames=[]
     durations=[]
     prev=None
-    for states in zip(*tracks,strict=True):
-        if states==prev:
+    for tick,states in enumerate(zip(*tracks,strict=True)):
+        # The wing flipbook continues through both flight and resting poses.
+        tile = tick//2%5 if flipbook else None
+        if (states,tile)==prev:
             durations[-1]+=50
             continue
-        prev=states
-        frames.append(Image.fromarray(np.hstack([np.asarray(frame(*shot[:4],k)) for shot,k in zip(shots,states,strict=True)])))
+        prev=states,tile
+        frames.append(Image.fromarray(np.hstack([np.asarray(frame(*shot[:4],k,tile)) for shot,k in zip(shots,states,strict=True)])))
         durations.append(50)
     dest=ROOT/'docs'/name
     frames[0].save(dest,save_all=True,append_images=frames[1:],loop=0,duration=durations,disposal=1)
@@ -115,3 +126,4 @@ def preview(shots, length, name):
 if __name__=='__main__':
     preview(SHOTS, 106, "creek-preview.gif")
     preview(POND, 42, "pond-preview.gif")
+    preview(BUTTERFLIES, 50, "butterfly-preview.gif", flipbook=True)

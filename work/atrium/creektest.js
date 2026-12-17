@@ -51,13 +51,26 @@ async function run(){
                 if(!flowers.includes(i))check(state(b,pose(i))===0,key+" stuck");
             }
         }
+        // Check the actual states reached in-game. A registered block alone
+        // does not guarantee that the client can draw its animated poses.
+        async function watchFlight(b){
+            const frames=new Set();
+            for(let t=0;t<34;t++){
+                frames.add(state(b,"garden_pose"));
+                await wait(1);
+            }
+            check([0,1,2,3,4].every(n=>frames.has(n))&&state(b,"garden_pose")===0,
+                  b.typeId+" flight "+[...frames]);
+        }
         async function visit(i,duration,sneak=false){
             await approach(i);
             const b=at(i);
             mark(keys[i]);
+            const flight=(i===0||i===4)?watchFlight(b):undefined;
             await tap(b,8,sneak);
             if(!flowers.includes(i))check(state(b,pose(i))>0,"pose not moving "+keys[i]);
             await wait(duration);
+            if(flight)await flight;
             if(!flowers.includes(i))check(state(b,pose(i))===0,"pose not reset "+keys[i]);
             check(!bag.getItem(8),"unexpected item");
         }
@@ -90,8 +103,10 @@ async function run(){
             b.setType("mzc:"+extra);
             await wait(2);
             mark(extra);
+            const flight=extra==="dandelion_2"?watchFlight(b):undefined;
             await tap(b);
-            await wait(extra==="dandelion_2"?32:extra.startsWith("bucket_of")?16:8);
+            if(flight)await flight;
+            else await wait(extra.startsWith("bucket_of")?16:8);
             check(b.typeId==="mzc:"+extra,"changed "+extra);
         }
         mark("between");

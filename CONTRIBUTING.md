@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.19 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.20 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -41,6 +41,8 @@ python tools/gallery.py
 小房间首屏由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
 
 `work/atrium/` 下的 `gardenart.py`、`pondart.py`、`postart.py` 从原有模型派生 64、72、64 个动作姿势，分别运行时可加 `--check` 只做比对。当前自定义方块排列总数为 65,482，距 65,536 仅余 54。下次增加状态前先运行 `python work/atrium/wallcheck.py` 复核。没有独立姿势的花卉共用粒子和音效逻辑。
+
+运行 `python -B work/atrium/posecheck.py`，按方块状态选出花溪邮局和茶香与星光的静止与动作模型。脚本应用方块、骨骼和立方体的旋转后，按[基岩版模型范围](https://learn.microsoft.com/en-us/minecraft/creator/documents/customblockoversized?view=minecraft-bedrock-stable)检查尺寸和与本格的重叠量。蓝蝶和黄蝶在最高点仍有 1.75 像素留在本格内。另逐帧检查三款蝴蝶的左右翼。打包时会自动运行，模拟玩家的状态检查不能代替客户端渲染验收。
 
 桶内静态鲑鱼仅含前半身。跳跃时 `pondart.py` 用挂鱼的后身、同一张原贴图上的完整尾鳍和镜像胸鳍补全模型。运行 `python -B work/atrium/pondcheck.py` 检查 5 款鱼在 3 个姿势、16 个朝向下的几何、桶口间隙和鲑鱼衔接处。
 
