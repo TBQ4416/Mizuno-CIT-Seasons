@@ -1,92 +1,177 @@
-"""Pocket fair. Two articulated visitors sharing a tiny flat-colour atlas."""
+"""Pocket fair. Two articulated visitors with hand-pixelled coats."""
 import argparse
 import io
-from common import BP, RP, Image, ImageDraw, read, save
+from common import BP, RP, Image, read, save
 
 ID="mzc:peek"
 HINTS={
     "barrel_"+str(n)+suffix:"空手开局 · "+("快手" if n else "悠闲")+"捉"+("海獭" if suffix=="d" else "花栗鼠")+" · 点桶左中右 · 潜行退出"
     for n in range(2) for suffix in ("","a","b","c","d")
 }
-PALETTE=["40282a","743f32","af5632","d88044","f3a95e","ffdc9d","fff1c9","241c25",
-         "fefff3","e37f67","ac313c","ee5350","749a49","785446","a67659","c59167",
-         "5687a4","93d6cb","eacc84","4d3937","865540","deb985","f9ce72","fff5aa"]
+# Each half of the atlas has its own colour ramp. The warm midtones are
+# sampled from Mizuno's red tabby, brown rabbit and chestnut wolf. The
+# fruit and fish use the CIT apple_0 / barrel_0d colours of their hosts.
+RAMP = (
+    "463725 755039 945529 b1682f ca7b3e d5904d e7a457 ebd8b5 f2ddbc f9e6c5",
+    "362b27 534032 654e3d 735b47 856a53 9e805a af9169 c7ab97 dbd3be e3dccd",
+)
+DETAIL = dict(zip("xephABCDEFGL", (
+    "241c19", "463725", "b97763", "d3b9a1",
+    "801207", "9e1709", "b91e0e", "c72d1d", "c45524", "f7e896", "657238", "98a358"
+)))
+SCALE = dict(zip("abcdjfg", ("262e2d","35403e","465854","5b6f6a","6a867f","a4a998","b1b6a3")))
+
+
+def patches(otter):
+    # Rows read from the top. Both muzzles and eyes sit on a half-unit
+    # pixel grid. The stripes continue along the crown, nape and long tail.
+    return {
+        "brow":[
+            "333444444333","344454454443","445554455544",
+            "32ex4554ex23","43xx4554xx34","545566665545",
+            "654567765456","888988889888","788888888887"
+        ] if otter else [
+            "345421124543","445531135544","456642246654",
+            "42ex4444ex24","53xx4554xx35","545566665545",
+            "675567765576","898889988898","788878878887"
+        ],
+        "crown":[
+            "333444444333","344444544443","344554455443",
+            "445545545544","455544555554","455555545554",
+            "445455555444","344454455443","333444444333"
+        ] if otter else [
+            "345421124543","445521125544","455621126554",
+            "455621126554","454621126454","445621126544",
+            "345621126543","334521125433","334521125433"
+        ],
+        "cheek":[
+            "333443333","344444443","454454444",
+            "444554443","444444333","554443333",
+            "665443322","888654332","788875432"
+        ] if otter else [
+            "344433443","454444444","554444443",
+            "445444433","554433333","433332233",
+            "675566554","898876665","788875543"
+        ],
+        "nape":[
+            "333444444333","344444444443","444544445444",
+            "444454454444","344444444443","433344444333",
+            "333333333333","332332232233","222322223222"
+        ] if otter else [
+            "334521125433","344521125443","444521125444",
+            "444521125444","344521125443","334421124433",
+            "544421124445","554321123455","344321123443"
+        ],
+        "bib":["22577522","35788753","45799874","47898874","47889874","34788743","23477432","22344322"],
+        "coat":["334443","344544","444544","444454","344444","334443","233333","222332"],
+        "spine":["23444332","34444443","34444443","34445443","34444443","23444432","23343332","22333322"]
+                 if otter else ["35211253","35311353","35311353","45311354","35311353","35311353","34311343","23211232"],
+        "muzzle":["788887","858858","788887"] if otter else ["899998","889988","788887"],
+        "ear":["222","3p3","4h4","344"],
+        "paw":["455","564","443"],
+        "toe":["344","433","222"],
+        "tip":["3334433","3444443","4555454","5556555"] if otter else ["3433343","4555554","5778775","6788876"],
+        "tail":["2234432","2334433","3344443","3444443","3344443","3344433","3333333","2333332","2223322","2222222"]
+                if otter else ["4554554","4455544","3344433","3334333","3455543","5556655","6778776","5567655","4555554","3444433"],
+        "edge":["44434","33443","33333","23332","22332","22222"],
+        "apple":["BCBCD","DFEDC","DDDCC","CCCBC","BBBAB"],
+        "appleSide":["CBBC","DDCD","CDDC","BCCC","ABBB"],
+        "leaf":["GLL","GGG"],
+        "fish":["bbccaab","cjjddxc","dfggffj","cffjffd"],
+        "fin":["bb","cd","dc","cb"],
+        "ink":["xe","xx"],
+        "nut":["11","00"],
+    }
+
+
+def layout(otter):
+    # Pack the longer patches first. Give each face its own one-pixel
+    # gutter so that filtered edges borrow the same colour at a distance.
+    x,y,bottom=1,1,0
+    result={}
+    for name,rows in sorted(patches(otter).items(),key=lambda pair:-len(pair[1])):
+        w,h=len(rows[0]),len(rows)
+        if x+w>=64:
+            x,y=1,bottom+2
+        assert y+h<32 and all(len(row)==w for row in rows),name
+        result[name]=(x,y+otter*32,rows)
+        bottom=max(bottom,y+h)
+        x+=w+2
+    return result
+
+
+def atlas():
+    tex=Image.new("RGBA",(64,64))
+    for otter in (False,True):
+        pigments={**dict(zip("0123456789",RAMP[otter].split())),**DETAIL,**SCALE}
+        tex.paste("#"+pigments["3"],(0,32*otter,64,32*otter+32))
+        for u,v,rows in layout(otter).values():
+            for y,row in enumerate([rows[0],*rows,rows[-1]],-1):
+                for x,ch in enumerate(row[0]+row+row[-1],-1):
+                    tex.putpixel((u+x,v+y),(*bytes.fromhex(pigments[ch]),255))
+    return tex
 
 
 def model(otter):
     tag="otter" if otter else "chip"
+    swatches=layout(otter)
     bones=[]
+
     def joint(name,pivot,parent):
         node=dict(name=name,pivot=pivot)
         if parent:
             node["parent"]=parent
         bones.append(node)
-    def part(x,y,z,w,h,d,tone):
-        # Centre in X/Z, base in Y. +Z is the face towards the visitor.
-        uv={side:dict(uv=[2*(tone%8),2*(tone//8)],uv_size=[2,2])
-            for side in ("north","south","east","west","up","down")}
-        bones[-1].setdefault("cubes",[]).append(dict(origin=[x-w/2,y,z-d/2],size=[w,h,d],uv=uv))
-    coat,shade,light,cream=(14,13,15,21) if otter else (3,2,4,5)
+
+    def part(x,y,z,w,h,d,tone,**sides):
+        # +Z faces the player. Face UVs run in opposite directions on
+        # opposite cheeks so the light bib meets the muzzle on both sides.
+        uv={}
+        for side in ("north","south","east","west","up","down"):
+            swatch=sides.get(side,tone)
+            u,v,rows=swatches[swatch]
+            width=len(rows[0])
+            if swatch=="cheek" and side=="west":
+                u,width=u+width,-width
+            uv[side]=dict(uv=[u,v],uv_size=[width,len(rows)])
+        bones[-1].setdefault("cubes",[]).append(
+            dict(origin=[round(x-w/2,3),y,round(z-d/2,3)],size=[w,h,d],uv=uv))
+
     joint("turn",[0,0,0],None)
     joint("pop",[0,0,0],"turn")
-    # Back, waistcoat, and the two feet on the rim.
-    part(0,-.45,-.45,4.3,4.6,3.5,shade)
-    part(0,.4,.35,4.48,3.6,2.95,coat)
-    part(0,.3,1.64,3.05,3.45,.54,cream)
+    part(0,-.35,-.1,4.25,4.4,3.68,"coat",south="bib",north="spine")
     for sign in (-1,1):
-        part(1.55*sign,0,1.15,1.5,.72,2.5,shade)
+        part(1.4*sign,0,1.15,1.5,.76,2.5,"toe")
     joint("tail",[0,.6,-1.6],"pop")
     if otter:
-        part(0,.05,-2.7,2.2,1.36,2.6,shade)
-        part(0,.12,-4.5,1.4,.9,1.25,13)
+        part(0,.05,-2.6,2.2,1.34,2.4,"edge",up="tail")
+        part(0,.12,-4.4,1.46,.94,1.26,"edge")
     else:
-        part(0,.05,-2.9,2.45,2.5,2.8,shade)
-        part(0,1,-3.5,3.6,4.75,2.55,coat)
-        part(0,2.25,-3.5,3.72,1.15,2.64,cream)
-        part(0,4.7,-3.5,3.7,1.1,2.6,shade)
-        part(0,5.8,-3.32,2.75,1,2.28,light)
+        part(0,.05,-2.9,2.45,2.5,2.8,"coat")
+        part(0,1,-3.5,3.6,4.75,2.55,"tail")
+        part(0,5.71,-3.32,2.75,1.1,2.28,"tip")
     joint("face",[0,3.6,0],"pop")
-    part(0,3.4,0,6.35,4.55,4.7,coat)
-    part(0,3.04,.47,5.4,.95,4.1,cream)
-    if not otter:
-        part(0,7.79,.0,1.14,.29,4.8,1)
-        part(0,6.73,2.31,1.14,1.24,.18,1)
+    part(0,3.43,0,6.1,4.53,4.56,"cheek",up="crown",down="edge",south="brow",north="nape")
     for sign in (-1,1):
-        def pair(x,*args):
-            part(sign*x,*args)
-        # Ears, soft cheek tuft, brow, glossy eye and muzzle.
-        pair(3 if otter else 2.45,6.65 if otter else 7.45,-.54,1.46,1.54 if otter else 2,1.18,shade)
-        pair(3 if otter else 2.45,6.92 if otter else 7.82,.08,.88,.75 if otter else 1.15,.14,9)
-        pair(2.57,3.57,1.23,1.75,1.56,2.52,light if otter else cream)
-        pair(2.57,4.36,2.5,1,.45,.18,9)
-        pair(1.78,5.14,2.4,.98,1.39,.32,7)
-        pair(1.61,5.94,2.58,.4,.44,.12,8)
-        pair(1.85,6.74,2.36,1.1,.32,.16,light if otter else 5)
-        pair(.71,3.94,2.58,1.55,1.25,1.04,6)
-        if otter:
-            pair(1.41,4.37,3.05,.29,.25,.21,19)
-            pair(.97,4.18,3.13,.25,.22,.19,19)
-    part(0,4.87,3.07,1.04,.68,.49,7)
-    part(-.17,5.3,3.34,.43,.17,.08,15)
-    part(0,3.8,3,.59,.28,.34,1)
+        part((2.85 if otter else 2.25)*sign,7.08 if otter else 7.39,-.4,
+             1.4,1.57 if otter else 2,1.14,"edge",south="ear")
+    part(0,3.72,2.66,3,1.5,1,"muzzle")
+    part(0,4.81,3.21,1,.61,.44,"ink")
+    part(0,4.33,3.155,.21,.51,.07,"nut")
     joint("paws",[0,1.84,1],"pop")
     if otter:
-        part(0,1.5,2.65,3.65,1.63,1.31,16)
-        part(0,1.42,2.65,3.5,.52,1.38,17)
-        part(-2.14,1.77,2.65,.74,.95,.88,17)
-        part(-2.73,1.34,2.65,.52,1.9,.75,16)
-        part(1.21,2.3,3.32,.39,.4,.12,7)
-        part(-.34,2.97,2.56,1,.57,.5,17)
+        part(0,1.42,2.83,3.86,1.92,1.38,"fin",south="fish",north="fish")
+        part(-2.18,1.85,2.83,.73,.96,.88,"fin")
+        part(-2.78,1.41,2.83,.62,1.94,.75,"fin")
+        part(-.34,3.28,2.66,1,.46,.5,"fin")
     else:
-        part(0,1.2,2.79,2.33,2.1,1.75,10)
-        part(0,1.49,3.06,2.43,1.72,1.36,11)
-        part(-.56,2.54,3.79,.54,.45,.17,6)
-        part(.15,3.25,2.89,.26,.71,.25,0)
-        part(.78,3.46,2.92,1.18,.54,.54,12)
+        part(0,1,2.74,2.44,2.34,1.94,"appleSide",south="apple")
+        part(.1,3.3,3.08,.27,.55,.28,"nut")
+        part(.7,3.48,3.12,1.21,.5,.68,"leaf")
     for sign in (-1,1):
-        part(1.76*sign,1.6,1.9,1.33,1.33,1.79,shade)
-        part(1.42*sign,1.63,2.92,1.14,1.04,1.13,light)
-    return dict(description=dict(identifier="geometry.mzc.peek_"+tag,texture_width=16,texture_height=16,
+        part(1.76*sign,1.58,1.93,1.32,1.42,1.85,"coat")
+        part(1.42*sign,1.43,3.05,1.12,.92,1.14,"paw")
+    return dict(description=dict(identifier="geometry.mzc.peek_"+tag,texture_width=64,texture_height=64,
                 visible_bounds_width=2,visible_bounds_height=2.5,visible_bounds_offset=[0,.25,0]),bones=bones)
 
 
@@ -112,10 +197,10 @@ def resources():
     yield RP/"render_controllers/peek.json",{"format_version":"1.10.0","render_controllers":{"controller.render.mzc.peek":ctl}}
     rig={
         "turn":{"rotation":[0,"180.0 - q.body_y_rotation + 22.5 * q.property('mzc:pose')",0]},
-        "pop":{"position":[0,"-8.0 * math.pow(1.0 - math.min(1.0, q.life_time * 6.0), 2.0) + 0.18 * math.sin(q.life_time * 520) + 1.2 * q.property('mzc:caught')",0]},
-        "face":{"rotation":["5.0 * math.sin(q.life_time * 900)",0,"8.0 * math.sin(q.life_time * 230) - 14.0 * q.property('mzc:caught')"]},
-        "tail":{"rotation":[0,"18.0 * math.sin(q.life_time * 420)",0]},
-        "paws":{"position":[0,"0.23 * math.sin(q.life_time * 900)",0]}
+        "pop":{"position":[0,"-8.0 * math.pow(1.0 - math.min(1.0, q.life_time * 6.0), 2.0) + 0.12 * math.sin(q.life_time * 360) + 0.85 * q.property('mzc:caught')",0]},
+        "face":{"rotation":["3.5 * math.sin(q.life_time * 680)",0,"5.0 * math.sin(q.life_time * 195) - 12.0 * q.property('mzc:caught')"]},
+        "tail":{"rotation":[0,"14.0 * math.sin(q.life_time * 340)",0]},
+        "paws":{"position":[0,"0.18 * math.sin(q.life_time * 680)",0]}
     }
     yield RP/"animations/peek.animation.json",{"format_version":"1.8.0","animations":{"animation.mzc.peek":{"loop":True,"bones":rig}}}
 
@@ -140,11 +225,7 @@ def generate(check=False):
         else:
             save(path,obj)
     path=RP/"textures/entity/mzc_peek.png"
-    image=Image.new("RGBA",(16,16))
-    draw=ImageDraw.Draw(image)
-    for i,color in enumerate(PALETTE):
-        x,y=2*(i%8),2*(i//8)
-        draw.rectangle([x,y,x+1,y+1],"#"+color)
+    image=atlas()
     if check:
         with Image.open(path) as tex:
             assert tex.convert("RGBA").tobytes()==image.tobytes()

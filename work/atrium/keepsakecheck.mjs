@@ -16,7 +16,11 @@ function wait(n){
     }
 }
 class MolangVariableMap{
-    setFloat(k,v){assert.ok(v>=0&&v<=1);this[k]=v;}
+    setFloat(k,v){
+        if(k==="variable.radius")assert.ok(v>0&&v<=1);
+        else assert.ok(["variable.col","variable.row"].includes(k)&&Number.isInteger(v)&&v>=0&&v<=3);
+        this[k]=v;
+    }
 }
 const context=vm.createContext({}),api={world,system,MolangVariableMap};
 const script=new vm.SourceTextModule(read("keepsake")+"\nexport {floor,blueprint};",{context});
@@ -32,9 +36,9 @@ hooks.init({blockComponentRegistry:{registerCustomComponent(id,handler){
 let loaded=true;
 const dimension={id:"overworld",isChunkLoaded:()=>loaded,getBlock:()=>block,
     playSound:(id,c,opts)=>sounds.push(id),spawnParticle:(id,pos,vars)=>{
-        assert.equal(id,"mzc:route_bead");
+        assert.equal(id,"mzc:keepsake");
         for(const v of Object.values(pos))assert.ok(Number.isFinite(v));
-        dots.push(pos);
+        dots.push([vars["variable.row"]*4+vars["variable.col"],pos.x,pos.y,pos.z,vars["variable.radius"]]);
     }};
 const block={dimension,x:0,y:1,z:0,location:{x:0,y:1,z:0},center:()=>({x:.5,y:1.5,z:.5})};
 const bag=[null,{typeId:"mzc:rotator",amount:1},{typeId:"mzc:wall_rotator",amount:1},
@@ -100,20 +104,38 @@ for(let r=2;r<=7;r++){
     }
     assert.equal(count,area);
     assert.match(click(2),new RegExp("直径 "+d+" 格.*圆环 "+edge.length+" 块.*实心 "+area+" 块"));
-    assert.equal(dots.length,edge.length+1);
+    assert.deepEqual(dots,[[8+r-2,.5,1+1.32,.5,.59]]);
 }
 assert.match(click(2,true),/直径 13 格/);
+assert.equal(dots[0][0],12);
 assert.match(click("2a"),/已用 6\/36 格 · 空 30 格/);
 assert.match(click("2a",true),/2 种 · 共 71 件 · 占 3 格/);
 assert.equal(JSON.stringify(bag),inventory);
 const seen=new Set();
 for(let i=0;i<8;i++){
     seen.add(click(4).split(" ")[0]);
-    assert.equal(dots.length,3);
+    assert.deepEqual(dots,[[i,.5,1+1.26,.5,.51]]);
 }
 assert.equal(seen.size,8);
 assert.match(click(4),/海盐小屋/);
+assert.equal(dots[0][0],0);
 assert.match(click(4,true),/青瓦庭院/);
+assert.equal(dots[0][0],7);
+wait(64);
+assert.equal(dots.length,15);
+assert.ok(dots.every(([tile])=>tile===7));
+click(4);
+click(4,false,q);
+wait(8);
+assert.deepEqual(dots.map(([tile])=>tile),[0,0,0]);
+loaded=false;
+wait(12);
+loaded=true;
+assert.equal(dots.length,3);
+click(2);
+block.typeId="minecraft:air";
+wait(8);
+assert.equal(dots.length,1);
 for(let j=0;j<16;j++)for(const touch of [true,false])for(const side of [1,-1]){
     const a=j*Math.PI/8,s=Math.sin(a),c=Math.cos(a);
     p.location={x:.5+s*2,y:1.5,z:.5+c*2};

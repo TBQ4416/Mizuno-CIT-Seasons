@@ -77,13 +77,17 @@ def frame(family,key,elevation,height,pose,texture_frame=None,zoom=None,overlay=
     zbuf=np.full((dim,dim),-np.inf)
     def screen(p):
         return (p-[0,height,0])@camera+[SIZE,SIZE,0]
-    ground=dim*.88 if texture_frame is not None else screen(np.zeros(3))[1]
-    shade=np.exp(-((xx-SIZE)/124)**2-((yy-ground)/43)**2)
-    base = [191,213,199] if texture_frame is not None else [250,246,233]
-    rgb = (np.array(base)-(yy[:,:,None]/dim)*[8,11,15]-shade[:,:,None]*[42,45,44]).astype('uint8')
-    if family=="fair":
-        sky=np.array([39,38,66])+(yy[:,:,None]/dim)*[56,64,72]
-        rgb=np.where((yy<ground-38)[:,:,None],sky,rgb).astype("uint8")
+    if family in ("peek","pup","pocket"):
+        from pocketshelf import shelf
+        rgb=shelf(SIZE,elevation,height,zoom or scale).copy()
+    else:
+        ground=dim*.88 if texture_frame is not None else screen(np.zeros(3))[1]
+        shade=np.exp(-((xx-SIZE)/124)**2-((yy-ground)/43)**2)
+        base = [191,213,199] if texture_frame is not None else [250,246,233]
+        rgb = (np.array(base)-(yy[:,:,None]/dim)*[8,11,15]-shade[:,:,None]*[42,45,44]).astype('uint8')
+        if family=="fair":
+            sky=np.array([39,38,66])+(yy[:,:,None]/dim)*[56,64,72]
+            rgb=np.where((yy<ground-38)[:,:,None],sky,rgb).astype("uint8")
     for q in (overlay or mesh)(key,shape):
         pt,a,b = np.array(q[:9]).reshape(3,3)
         n=unit(np.cross(b,a))
@@ -102,7 +106,7 @@ def frame(family,key,elevation,height,pose,texture_frame=None,zoom=None,overlay=
         pixels=textures[idx]
         # quad() normalizes a 16-unit UV square. The cooking pot uses a
         # 32-pixel atlas in that square. Preserve the earlier sample crops.
-        tile=pixels.shape[1] if family in ('stove','topiary') else 16
+        tile=pixels.shape[1] if family in ('stove','topiary','peek','pup') else 16
         col=np.clip(((u+du*s+eu*t)*tile).astype(int),0,tile-1)
         row=np.clip(((w+dw*s+ew*t)*tile).astype(int),0,tile-1)
         rgba=pixels[row+tile*(texture_frame or 0),col]

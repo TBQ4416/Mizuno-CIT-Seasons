@@ -46,16 +46,31 @@ function measure(b,p,data,sneak,start){
     read(0);
 }
 
-// Reuse the existing tinted square above the lid, facing the reader.
-function panel(b,p,y){
-    const a=Math.atan2(p.location.x-b.x-.5,p.location.z-b.z-.5);
-    return (x,h,r,color)=>{
-        const v=new MolangVariableMap();
-        for(let i=0;i<3;i++)v.setFloat(["variable.red","variable.green","variable.blue"][i],color[i]/255);
-        v.setFloat("variable.radius",r);
-        const at={x:b.x+.5+x*Math.cos(a),y:b.y+y+h,z:b.z+.5-x*Math.sin(a)};
-        b.dimension.spawnParticle("mzc:route_bead",at,v);
-    };
+// One camera-facing sheet per box. Allow three seconds to study the grain,
+// but replace the old drawing on the next four-tick refresh when paging.
+const sheets=new Map();
+function panel(b,p,y,radius,tile){
+    const address=key(b),dim=b.dimension,loc=b.location,type=b.typeId;
+    const end=system.currentTick+60;
+    const sheet=new MolangVariableMap();
+    sheet.setFloat("variable.col",tile%4);
+    sheet.setFloat("variable.row",Math.floor(tile/4));
+    sheet.setFloat("variable.radius",radius);
+    sheets.set(address,sheet);
+    function refresh(){
+        if(sheets.get(address)!==sheet)return;
+        try{
+            if(system.currentTick<end&&p.isValid&&p.dimension.id===dim.id&&
+               dim.isChunkLoaded(loc)&&dim.getBlock(loc)?.typeId===type&&
+               Math.hypot(p.location.x-loc.x-.5,p.location.y-loc.y,p.location.z-loc.z-.5)<=8){
+                dim.spawnParticle("mzc:keepsake",{x:loc.x+.5,y:loc.y+y,z:loc.z+.5},sheet);
+                system.runTimeout(refresh,4);
+                return;
+            }
+        }catch{}
+        sheets.delete(address);
+    }
+    refresh();
 }
 // The ring is precisely those floor cells exposed on a cardinal side.
 function blueprint(r){
@@ -75,9 +90,7 @@ function cycle(data,k,sneak,n){
 }
 function circle(b,p,data,sneak){
     const i=cycle(data,"ring",sneak,rings.length),d=5+i*2,{edge,area}=rings[i];
-    const dot=panel(b,p,1.32),unit=1.08/d;
-    dot(0,0,.025,[255,126,110]);
-    for(const [x,z] of edge)dot(x*unit,z*unit,unit*.43,x*z?[255,212,127]:[130,238,199]);
+    panel(b,p,1.32,.59,8+i);
     sound(b,"note.xylophone",.8+i*.14);
     feedback(p,"§6直径 "+d+" 格  §f圆环 "+edge.length+" 块 · 实心 "+area+" 块  §7红点为圆心");
 }
@@ -111,21 +124,21 @@ function tally(b,p,sneak,step){
     feedback(p,"§6个人计数  §f"+total+"   §7左减 · 右加 · 潜行归零");
 }
 const palettes=[
-    ["海盐小屋","白桦木","海晶石","白色陶瓦",[211,190,135],[101,161,145],[211,179,162]],
-    ["南瓜灯市","云杉木","南瓜","黄色陶瓦",[120,78,46],[223,119,30],[191,133,37]],
-    ["樱花茶屋","樱花木","方解石","深色橡木",[232,175,167],[227,224,220],[65,44,22]],
-    ["林间书亭","橡木","苔藓块","泥砖",[170,131,80],[92,119,42],[137,91,65]],
-    ["暮色钟楼","深板岩","铜块","紫水晶块",[72,72,77],[193,107,79],[137,102,189]],
-    ["雪山驿站","雪块","浮冰","云杉木",[244,252,255],[139,178,254],[120,78,46]],
-    ["沙海商队","砂岩","红砂岩","青金石块",[221,207,164],[187,99,33],[34,63,139]],
-    ["青瓦庭院","石砖","暗海晶石","红树木",[131,131,131],[52,90,75],[121,54,48]]
+    ["海盐小屋","白桦木板","海晶石","白色陶瓦"],
+    ["南瓜灯市","云杉木板","南瓜","黄色陶瓦"],
+    ["樱花茶屋","樱花木板","方解石","深色橡木板"],
+    ["林间书亭","橡木木板","苔藓块","泥砖"],
+    ["暮色钟楼","深板岩","铜块","紫水晶块"],
+    ["雪山驿站","雪块","浮冰","云杉木板"],
+    ["沙海商队","砂岩","红砂岩","青金石块"],
+    ["青瓦庭院","石砖","暗海晶石","红树木板"]
 ];
 function palette(b,p,data,sneak){
     const i=cycle(data,"color",sneak,palettes.length);
-    const [name,a,c,e,...colors]=palettes[i],dot=panel(b,p,1.26);
-    colors.forEach((color,j)=>dot((j-1)*.33,0,.14,color));
+    const [name,...samples]=palettes[i];
+    panel(b,p,1.26,.51,i);
     sound(b,"note.harp",.91+.1*i);
-    feedback(p,"§6"+name+" "+(i+1)+"/"+palettes.length+"  §f"+[a,c,e].join(" · ")+"  §7潜行上翻");
+    feedback(p,"§6"+name+" "+(i+1)+"/"+palettes.length+"  §f"+samples.join(" · ")+"  §7潜行上翻");
 }
 
 function tap(ev){
@@ -139,6 +152,7 @@ function tap(ev){
     if(!data){data={};visitors.set(p.id,data);}
     const now=system.currentTick,address=key(b);
     if(data.key===address&&now-data.tick<3)return;
+    sheets.delete(address);
     data.tick=now;
     data.key=address;
     const d=b.dimension,loc=b.location,id=b.typeId,sneak=p.isSneaking;

@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.26 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.27 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -44,7 +44,9 @@ python tools/gallery.py
 
 - `peek.js` 在每轮开始时按玩家方位选择左、中、右，点击时从准星或触屏落点判断。每只桶最多一个显示实体，每人同时只能玩一局。成绩写入玩家的对应款式记录。切到其他互动、退出或换展时会清理。
 - `pup.js` 用一个短时存在的无碰撞实体播放摇尾和三种表演。 `bubbles.js` 让金边和命中判定共用第 14 至 30 刻，超时前一刻的点击先于自动结束结算。
-- `keepsake.js` 按玩家脚下两格的水平坐标计算矩形。圆形施工图以四邻接边界计数。背包统计只读，个人计数器按玩家持久保存。
+- `keepsake.js` 按玩家脚下两格的水平坐标计算矩形。圆形施工图以四邻接边界计数。背包统计只读，个人计数器按玩家持久保存。配色卡和图纸共用 `mzc:keepsake` 粒子，每个箱子只刷新当前页，间隔 4 刻，最多 60 刻。换页或卸载时停止旧页刷新。
+
+`peekart.py` 和 `pupart.py` 生成 64×64 的实体图集，各面单独映射，修改时检查脸颊两侧的纹路和手中物件。配色样片从 `work/atrium/inputs/original.mcpack` 读取，按 `keepsake.js` 中材料名的顺序排列。预览通过 `pocketshelf.py` 读取同一个材质包的砂岩、橡木和云杉材质。
 
 生成脚本去掉 `--check` 即可重建对应资源和组件。改动提示时同步更新 `build/HINTS.json`。成品测试在临时地图中记录交互消息、音效调用、粒子调用及换展后显示实体的清理情况。
 
@@ -56,6 +58,7 @@ foreach ($part in "peek","pup","bubbles","keepsake") {
 python work/atrium/peekpreview.py
 python work/atrium/puppreview.py
 python work/atrium/bubblespreview.py
+python work/atrium/keepsakeart.py --check --preview
 python work/atrium/pockettest.py
 ```
 

@@ -1,28 +1,83 @@
 """Animate three pocket puppies on top of the original bone and bowls."""
 import argparse
-from common import BP, RP, Image, ImageDraw, io, read, save
+from common import BP, RP, Image, io, read, save
 
 ID="mzc:pup"
 HINTS={k:"空手叫来"+name+" · 再点"+trick+" · 潜行收起" for k,name,trick in [
     ("bone_0","奶糖","歪头"),("bone_1","可可","叼骨头"),("bone_1a","芝麻","转圈")]}
+# Pigments follow the golden and black JE wolf variants (wolf_tame3,
+# wolf_tame), Bedrock's chestnut coat and the CIT rabbit and bone fabrics.
+# d/s/b/l are the fur ramp, a/c/w are the muzzle, r/t are the woven collar.
+ATLAS=64
 COATS=[
-    ("dda25e","ac6339","fff1ce","f4c887","6f9d88"),
-    ("93533b","573631","ffe9c9","c3845c","cf5248"),
-    ("504958","2c2c3a","eee8db","bc885d","518cad"),
+    "815632 996b3c a98146 b78e4e c1aa77 dccda1 f0e6c1 536250 768365",
+    "493328 644737 7f654f 906f55 b6a08a d8ceba e1d9c7 742626 942b2b",
+    "23201f 302b26 383533 46413a 937b5d b9a47b cdbd92 203945 386070",
+]
+FACES=[
+    ("sbbbblbb","bllccllb","bclwwlcb","lxlwwlxl","acwwwwca","aaccccaa"),
+    ("sbblcbsd","blccwcbs","lcaccals","lxaccaxs","acwwwwca","aaccccaa"),
+    ("ssbbbbss","sbbbbbbs","blcbbclb","axallaxa","accwwcca","saaccaas"),
 ]
 
 
+def swatches(coat):
+    # A small pattern is a face, never a stretched single texel across the rig.
+    # The muzzle steps out into the cheek colour on both sides of the head.
+    return {
+        "face":FACES[coat],
+        "temple":("ssbbbs","bsbbll","bbllbb","lbblbb","clbbbs","aasssd"),
+        "crown":("ssbbssbb","sbbbbsbb","bblbbbbb","bbllblbb","bblbblbb","bbblblbb"),
+        "nape":("ssbbssbb","sbbblbbb","bbbllbbs","bbblbbbs","sbbbbssb","dssssssd"),
+        "bib":("bbccbb","bcwwcb","bcwwcb","blccbb","bsccsb","ssssss"),
+        "body":("ssbbs","bbblb","bblbb","bbbbs","sbbbs","dsssd"),
+        "haunch":("blb","bbb","ssb"),
+        "leg":("bl","lb","bb","ss"),
+        "sock":("wc","ca"),
+        "tail":("bs","lb","bb","bs"),
+        "tip":("wc","cw"),
+        "fold":("ss","sd","sd","ds","dd"),
+        "ear":("sss","bab","blb"),
+        "ruff":("ssb","bbs","sbs","bsd"),
+        "pad":("wwcc","cwwc","acca"),
+        "lip":("ccwwc","wwnww","acmca"),
+        "nose":("nx","xx"),
+        "gold":("yy","yh"),
+        "ribbon":("trtttrtt","rrtrtrrr"),
+        "ivory":("iipipii","pppiipp"),
+        "bone":("ip","pi","pa"),
+    }
+
+
+def cloth(coat):
+    ink=dict(zip("dsblacwrtxnyhipm",COATS[coat].split()+[
+        "181615" if coat==2 else "241c19","362f22","c9a259","977341","e2dfca","cdc7ac","826e5a"]))
+    # Use opaque fur between patches so a distant mip never reveals holes.
+    tile=Image.new("RGBA",(ATLAS,21),"#"+ink["b"])
+    coords={}
+    x=y=h=0
+    for name,rows in swatches(coat).items():
+        w=len(rows[0])
+        assert all(len(row)==w for row in rows),name
+        if x+w>ATLAS:
+            x,y,h=0,y+h+1,0
+        assert y+len(rows)<=tile.height
+        for j,row in enumerate(rows):
+            for i,k in enumerate(row):
+                tile.putpixel((x+i,y+j),(*bytes.fromhex(ink[k]),255))
+        coords[name]=dict(uv=[x+.02,coat*21+y+.02],uv_size=[w-.04,len(rows)-.04])
+        x+=w+1
+        h=max(h,len(rows))
+    x,y=coords["temple"]["uv"]
+    width,height=coords["temple"]["uv_size"]
+    coords["temple_mirror"]=dict(uv=[round(x+width,2),y],uv_size=[-width,height])
+    return tile,coords
+
+
 def atlas():
-    tex=Image.new("RGBA",(32,32))
-    ink=ImageDraw.Draw(tex)
-    for i,palette in enumerate(COATS):
-        for j,color in enumerate((*palette,"2d2328","fffdfa","f2bb55")):
-            x,y=j*4,i*4
-            ink.rectangle((x,y,x+3,y+3),"#"+color)
-            if j<4:
-                base=tuple(bytes.fromhex(color))
-                ink.point((x+1,y+1),tuple(min(255,v+8) for v in base))
-                ink.point((x+2,y+3),tuple(v-8 for v in base))
+    tex=Image.new("RGBA",(ATLAS,ATLAS),"#383533")
+    for i in range(len(COATS)):
+        tex.paste(cloth(i)[0],(0,i*21))
     return tex
 
 
@@ -30,64 +85,50 @@ def model(coat):
     # Origin is b.center(). Use the original bone's top plane as the paw rest.
     lift=-6 if coat==0 else -3
     bones=[]
+    _,uvs=cloth(coat)
     def bone(name,parent,x,y,z):
         joint=dict(name=name,pivot=[x,round(lift+y,3),z])
         if parent:joint["parent"]=parent
         bones.append(joint)
-    def box(x,y,z,w,h,d,col):
-        face=dict(uv=[4*col+.1,4*coat+.1],uv_size=[3.8,3.8])
-        cube=dict(origin=[round(x-w/2,3),round(lift+y,3),round(z-d/2,3)],size=[w,h,d],
-                  uv=dict.fromkeys(("up","down","north","south","east","west"),face))
+    def box(x,y,z,w,h,d,fabric,**faces):
+        uv={side:uvs[faces.get(side,fabric)] for side in ("up","down","north","south","east","west")}
+        cube=dict(origin=[round(x-w/2,3),round(lift+y,3),round(z-d/2,3)],size=[w,h,d],uv=uv)
         bones[-1].setdefault("cubes",[]).append(cube)
     bone("stand",None,0,0,0)
     bone("dog","stand",0,0,0)
-    box(0,.12,-.66,3.85,4.1,3.22,0)
-    box(0,.36,1,1.95,3.09,.23,2)
-    box(0,3.09,-.5,4, .61,3.36,4)
-    box(0,2.7,1.29,.79,.81,.21,7)
+    box(0,.12,-.66,3.85,4.1,3.22,"body",south="bib")
+    box(0,2.97,-.5,4,.76,3.36,"ribbon")
+    box(0,2.6,1.23,.79,.81,.27,"gold")
     for sign in (-1,1):
-        box(sign*2.02,.05,-.84,1.23,1.84,2.12,0)
-        box(sign*2.02,0,.28,1.22,.76,1.12,2)
+        box(sign*2.02,.05,-.84,1.23,1.84,2.12,"haunch")
+        box(sign*2.02,.04,.20,1.22,.76,1.12,"sock")
     for side,sign in [("lf",-1),("rf",1)]:
-        bone(side,"dog",sign*1.31,2.99,.7)
-        box(sign*1.31,.54,.87,1.1,2.49,1.07,0)
-        box(sign*1.31,0,.99,1.16,.77,1.4,2)
+        bone(side,"dog",sign*1.31,2.99,.29)
+        box(sign*1.31,.54,.87,1.1,2.49,1.07,"leg")
+        box(sign*1.31,0,.99,1.16,.77,1.4,"sock")
     bone("tail","dog",0,1.1,-2)
-    box(0,.93,-3.08,1.09,1.1,2.36,0)
-    box(0,1.7,-3.99,1.16,1.62,1.32,0)
-    box(0,3.28,-3.99,1.18,1.05,1.36,2)
+    box(0,.93,-3.08,1.09,1.1,2.36,"haunch")
+    box(0,1.7,-3.99,1.16,1.62,1.32,"tail")
+    box(0,3.28,-3.99,1.18,1.05,1.36,"tip")
     bone("face","dog",0,4.25,.05)
-    box(0,3.78,.23,5.95,4.43,4.14,0)
-    box(0,3.72,2.31,4.86,1.68,.16,2)
-    if coat!=2:
-        box(0,5.38,2.31,1.1,2.84,.11,2)
-        box(0,8.19,1.08,1.1,.06,2.59,2)
-    for sign in (-1,1):
-        x=sign*1.79
-        if coat==2 or coat==1 and sign==1:
-            box(x,5.16,2.33,1.99,1.87,.1,1)
-        box(x,5.46,2.39,.87,1,.2,5)
-        box(x-.17,6.04,2.51,.27,.27,.1,6)
-        box(x,6.86,2.4,.76,.41,.14,3)
-        box(sign*2.46,4.45,2.32,.7,.44,.25,3)
-    box(0,4.01,2.9,2.53,1.66,1.39,2)
-    box(0,5.07,3.59,1.19,.82,.41,5)
-    box(0,4.57,3.62,.16,.52,.1,1)
+    box(0,3.78,.23,5.95,4.43,4.14,"temple",up="crown",down="nape",
+        north="nape",south="face",west="temple_mirror")
+    box(0,4.01,2.9,2.53,1.66,1.39,"pad",south="lip")
+    box(0,5.07,3.59,1.1,.74,.41,"nose")
     for side,sign in [("le",-1),("re",1)]:
         x=sign*2.16
         bone(side,"face",x,7.65,-.16)
         if coat==1 or coat==0 and sign==1:
-            box(sign*3.06,5.3,-.07,1.24,2.86,2.38,1)
-            box(sign*3.16,4.98,.02,1.04,.49,1.94,1)
+            box(sign*3.15,5.3,.33,1.46,3.00,2.58,"ruff",south="fold",north="fold")
+            box(sign*3.2,4.98,.4,1.12,.49,2.05,"ruff")
         else:
-            box(x,7.89,-.25,1.53,1.43,1.45,1)
-            box(x+sign*.2,9.23,-.25,1.13,.74,1.39,1)
-            box(x,8.31,.48,.76,.87,.12,3)
+            box(x,7.89,-.25,1.53,1.43,1.45,"ruff",south="ear")
+            box(x+sign*.14,9.23,-.25,1.13,.74,1.39,"ruff")
     bone("biscuit","face",0,4.41,3.72)
-    box(0,4.08,3.94,4.1,.74,.72,2)
+    box(0,4.08,3.94,4.1,.74,.72,"ivory")
     for sign in (-1,1):
-        box(sign*2.41,3.73,3.94,.91,1.43,1.17,2)
-    desc=dict(identifier="geometry.mzc.pup_"+str(coat),texture_width=32,texture_height=32,
+        box(sign*2.41,3.73,3.94,.91,1.43,1.17,"bone")
+    desc=dict(identifier="geometry.mzc.pup_"+str(coat),texture_width=ATLAS,texture_height=ATLAS,
               visible_bounds_width=2,visible_bounds_height=2,visible_bounds_offset=[0,.25,0])
     return dict(description=desc,bones=bones)
 
@@ -99,17 +140,17 @@ def keys(axis,seq):
 def clips():
     # Continuous motion is additive to each two-second trick.
     base={"stand":dict(rotation=[0,"180.0 - q.body_y_rotation + 22.5 * q.property('mzc:pose')",0]),
-          "tail":dict(rotation=keys(1,[0,68,0,-68,0,68,0,-68,0])),
+          "tail":dict(rotation=keys(1,[0,46,61,40,0,-44,-61,-41,0,48,64,46,0,-40,-59,-39,0])),
           "face":dict(position=keys(1,[0,.13,0,.13,0]))}
     tilt={"face":dict(rotation=keys(2,[0,-19,-19,-3,16,20,18,7,0])),
-          "lf":dict(rotation=keys(0,[0,0,-54,-56,0])),
+          "lf":dict(rotation=keys(0,[0,0,2,34,52,48,48,24,0])),
           "le":dict(rotation=keys(2,[0,26,10,25,0]))}
-    fetch={"face":dict(rotation=keys(0,[0,19,-12,-5,0])),
-           "re":dict(rotation=keys(2,[0,-20,0,-22,0]))}
+    fetch={"face":dict(rotation=keys(0,[0,-7,-10,6,16,12,4,-3,0])),
+           "re":dict(rotation=keys(2,[0,-12,0,-16,0]))}
     spin={"dog":dict(rotation=keys(1,[0,18,93,179,273,347,360,360,360]),
-                     position=keys(1,[0,.14,.86,1.06,.86,.14,0,.42,0])),
-          "le":dict(rotation=keys(2,[0,8,19,11,0])),
-          "re":dict(rotation=keys(2,[0,-8,-19,-11,0]))}
+                     position=keys(1,[0,.14,.51,.66,.51,.14,0,.32,0])),
+          "le":dict(rotation=keys(2,[0,-5,-13,-7,0])),
+          "re":dict(rotation=keys(2,[0,5,13,7,0]))}
     return {k:dict(loop=True,animation_length=2.0,bones=v) for k,v in
             (("idle",base),("tilt",tilt),("fetch",fetch),("spin",spin))}
 

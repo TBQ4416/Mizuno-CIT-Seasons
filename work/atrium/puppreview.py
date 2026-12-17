@@ -8,6 +8,8 @@ from creekpreview import frame, mesh, SIZE, faces, quad, turn
 from viewdata import reg
 
 with Image.open(RP/"textures/entity/mzc/pup.png") as png:
+    TILE=png.width
+    assert png.height==TILE
     ATLAS=reg(np.asarray(png.convert("RGBA")))
 MODELS=read(RP/"models/entity/pup.geo.json")["minecraft:geometry"]
 CLIPS=read(RP/"animations/pup.animation.json")["animations"]
@@ -31,6 +33,8 @@ def pose(time,coat):
 
 def overlay(coat,time,key,shape):
     triangles=mesh(key,shape)
+    desc=MODELS[coat]["description"]
+    assert desc["texture_width"]==desc["texture_height"]==TILE
     bones={b["name"]:b for b in MODELS[coat]["bones"]}
     anim=pose(time,coat)
     for name,bone in bones.items():
@@ -46,19 +50,22 @@ def overlay(coat,time,key,shape):
                     v=turn(v,dict(p,rotation=rot))+pos
                 p=bones.get(p.get("parent"))
             v[:,1]+=8
-            assert np.abs(v[:,(0,2)]).max()<8 and v[:,1].min()>-1e-6
+            # Radial clearance holds even at diagonal wand angles.
+            assert np.hypot(v[:,0],v[:,2]).max()<8
+            assert v[:,1].min()>=-1e-6 and v[:,1].max()<16
             for side,f in part["uv"].items():
                 u,w=f["uv"]
                 du,dw=f["uv_size"]
                 uv=(u+du,w+dw,u,w) if side in ("up","down") else (u,w,u+du,w+dw)
-                quad(v[faces[side]]/16,ATLAS,tuple(t/2 for t in uv))
+                assert 0<=min(uv)<max(uv)<=TILE and du and dw
+                quad(v[faces[side]]/16,ATLAS,tuple(t*16/TILE for t in uv))
     return triangles
 
 
 def shot(time):
     canvas=Image.new("RGB",(3*SIZE+6,SIZE),"#b0987b")
     for i,key in enumerate(HOSTS):
-        tile=frame("topiary",key,.28,.4 if not i else .49,0,
+        tile=frame("pup",key,.28,.4 if not i else .49,0,
                    zoom=1.63 if not i else 1.44,overlay=partial(overlay,i,time))
         canvas.paste(tile,((SIZE+3)*i,0))
     return canvas
