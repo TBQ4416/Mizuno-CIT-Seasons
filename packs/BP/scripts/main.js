@@ -21,3 +21,6 @@ import "./pond.js";
 import "./orchard.js";
 import "./stove.js";
 import "./kitchen.js";
+import "./handcraft.js";
+import "./wayfinder.js";
+import "./voyage.js";

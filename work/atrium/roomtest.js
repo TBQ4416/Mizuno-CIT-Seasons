@@ -32,7 +32,11 @@ async function run(){
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
         const first=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
-        assert(first?.block.typeId==="mzc:cauldron_3","pot aim "+first?.block.typeId);
+        assert(first?.block.typeId==="mzc:crafting_table_5","toolbox aim "+first?.block.typeId);
+        assert(at(0,1,-16).typeId==="mzc:leather_1"&&at(0,1,-23).typeId==="mzc:chest_10","travel display");
+        await click(next,at(0,0,-9));
+        const kitchen=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
+        assert(kitchen?.block.typeId==="mzc:cauldron_3","pot aim "+kitchen?.block.typeId);
         await click(next,at(0,0,-9));
         assert(at(0,1,-9).typeId==="mzc:water_bucket_3","watering can");
         await click(next,at(0,0,-9));

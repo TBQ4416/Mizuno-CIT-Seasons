@@ -1,0 +1,65 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "mzc:route_fish",
+      "basic_render_parameters": {
+        "material": "particles_alpha",
+        "texture": "textures/particle/mzc_route"
+      }
+    },
+    "components": {
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 1
+      },
+      "minecraft:emitter_shape_point": {
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": 0.8
+      },
+      "minecraft:particle_initial_speed": [
+        0,
+        3.7,
+        0
+      ],
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          0,
+          -9.25,
+          0
+        ]
+      },
+      "minecraft:particle_appearance_billboard": {
+        "facing_camera_mode": "lookat_xyz",
+        "size": [
+          0.166,
+          0.166
+        ],
+        "uv": {
+          "texture_width": 64,
+          "texture_height": 64,
+          "uv": [
+            32,
+            32
+          ],
+          "uv_size": [
+            16,
+            16
+          ]
+        }
+      },
+      "minecraft:particle_initial_spin": {
+        "rotation": -70,
+        "rotation_rate": 175
+      }
+    }
+  }
+}

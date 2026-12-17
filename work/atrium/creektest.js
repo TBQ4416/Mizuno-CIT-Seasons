@@ -74,7 +74,10 @@ async function run(){
             if(!flowers.includes(i))check(state(b,pose(i))===0,"pose not reset "+keys[i]);
             check(!bag.getItem(8),"unexpected item");
         }
-        check(at(2).typeId==="mzc:cauldron_3","kitchen opener");
+        check(at(2).typeId==="mzc:crafting_table_5","travel opener");
+        await tap(at(2).below(),next);
+        await wait(10);
+        check(at(2).typeId==="mzc:cauldron_3","kitchen display");
         await tap(at(2).below(),next);
         await wait(10);
         inspect();

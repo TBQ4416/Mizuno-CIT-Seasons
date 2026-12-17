@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.22 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.23 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,9 +38,28 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 旅人工坊
+
+`work/atrium/room.js` 的 `TRAVEL` 数组定义进门的 15 件展品。目录名为 `travel_demo`，也可用 `/scriptevent mzc:gallery travel` 返回。空手入口同时处理原生方块组件及互动事件，测试时要检查一次点击只触发一次。
+
+- `handcraft.js` 和 `handcraftart.py` 负责 14 件木工、油漆和建筑装饰。铺地按两个端点的方块坐标算水平矩形。运行 `python -B work/atrium/travelpreview.py` 从包内模型和粒子图集生成动图。
+- `wayfinder.js` 和 `wayfinderart.py` 负责 12 件旅行用品。主世界出生点使用世界默认坐标。路标和秒表按玩家暂存，退出时清理。地图指针采用世界方向，星图面向读者。
+- `voyage.js` 和 `voyageart.py` 负责 13 件书信和宝箱。猜宝石按开局视角固定三条轨迹，用方块点击位置或视线投影判断选择。首次交互后 62 刻可以猜，等候 200 刻无人选择则结束。切换展品、拆除、退出均会终止回调。
+
+三个生成器均支持 `--check`。修改时同步 `work/atrium/build/HINTS.json`。在根目录运行以下检查。
+
+```powershell
+node --experimental-vm-modules work/atrium/handcraftcheck.mjs
+node --experimental-vm-modules work/atrium/wayfindercheck.mjs
+node --experimental-vm-modules work/atrium/voyagecheck.mjs
+python -B work/atrium/traveltest.py
+```
+
+服务器测试在成品小房间副本内检查 39 件展品的音效、粒子调用、提示顺序、换展与中断。客户端复核时，留意油漆绘图的逐帧变化、蓝宝石的位置和金贝壳交换时的轨迹。
+
 ## 炉边小厨
 
-首屏由 `work/atrium/room.js` 中的 `SHOWCASES` 和 `KITCHEN` 指定。专题目录名为 `kitchen_demo`，保留原来的 `kitchen` 分类。新装饰不要求其他展品配合。可用 `/scriptevent mzc:gallery kitchen` 回到专题页。
+第二页由 `work/atrium/room.js` 中的 `SHOWCASES` 和 `KITCHEN` 指定。专题目录名为 `kitchen_demo`，保留原来的 `kitchen` 分类。新装饰不要求其他展品配合。可用 `/scriptevent mzc:gallery kitchen` 回到专题页。
 
 - `stoveart.py` 和 `stove.js` 为三件厨具生成 12 个活动模型。每件仅增加一个取值 0 或 1 的姿势状态，共增加 48 个排列。立方体随原骨骼旋转，活动姿势定期检查是否需要复位。
 - `orchardart.py` 和 `orchard.js` 处理 11 件果蔬装饰。七张粒子贴图从 `inputs/original.mcpack` 原样提取，放在独立目录，不覆盖物品栏图标。
@@ -50,7 +69,7 @@ python tools/gallery.py
 
 ## 花溪邮局
 
-小房间第二页由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
+小房间第三页由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
 
 `work/atrium/` 下的 `gardenart.py`、`pondart.py`、`postart.py` 从原有模型派生 64、72、64 个动作姿势，分别运行时可加 `--check` 只做比对。当前自定义方块排列总数为 65,530，距 65,536 仅余 6。下次增加状态前先运行 `python work/atrium/wallcheck.py` 复核。没有独立姿势的花卉共用粒子和音效逻辑。
 

@@ -5,6 +5,11 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const TRAVEL=[
+  "crafting_table_0","crafting_table_1a","crafting_table_5","crafting_table_7","crafting_table_6a",
+  "cartography_table_0","cartography_table_0a","leather_1","painting_decor_16","shield_0",
+  "book_1a","paper_4","chest_10","book_11","enchanted_book_2"
+];
 const KITCHEN=[
   "raw_beef_1","sugar_2","cauldron_3","cauldron_2","barrel_2",
   "apple_1","golden_apple_1","sweet_berries_1","glow_berries_1","egg_0",
@@ -23,6 +28,11 @@ const MOMENTS=[
 // The opening exhibits share a menu order, a viewing angle and a free hand.
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
+  {id:"travel_demo",keys:TRAVEL,title:"旅人工坊",subtitle:"画小鱼、记路标与猜宝石",icon:"diamond",hints:[
+    "§6旅人工坊 §f· 空手点正中的工具箱估算铺地用料。右边的红蓝油漆罐画小鱼，粉色罐画樱花。",
+    "§a第二排 §f· 点皮质背包记下路标，再点测距，潜行点背包清除。左右通道都能走到后排。",
+    "§b第三排 §f· 点冒险宝箱记住蓝宝石，等金壳换位两次后，点箱子的左、中或右。潜行点箱退出。"
+  ]},
   {id:"kitchen_demo",keys:KITCHEN,title:"炉边小厨",subtitle:"果篮、汤锅与接煎蛋",icon:"egg",hints:[
     "§6炉边小厨 §f· 空手点正前方的汤锅掀盖。沿两侧通道往里走，第二排有会画爱心的甜浆果篮。",
     "§e接煎蛋 §f· 点第一排右数第二个单柄锅，看到绿色「§a接！§f」再点。连续接住三次过关，潜行点锅退出。",
@@ -728,6 +738,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   else if(message==="tools")loadTools(sourceEntity);
   else if(message==="shutters")showPage(sourceEntity,{id:"shutters",index:0});
   else if(message==="icons")takeIcons(sourceEntity);
+  else if(message==="travel")showPage(sourceEntity,{id:"travel_demo",index:0});
   else if(message==="kitchen")showPage(sourceEntity,{id:"kitchen_demo",index:0});
   else if(showcase(message)||message==="vases"||message==="wall"||message==="life"||message==="links"||message==="beds"||message==="toys")showPage(sourceEntity,{id:message,index:0});
   else if(message==="light")toggleLight(sourceEntity);

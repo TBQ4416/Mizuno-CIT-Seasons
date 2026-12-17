@@ -218,8 +218,20 @@ assert.equal(player.selectedSlotIndex,8);
 assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
 assert.deepEqual(slots.slice(9,14).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock','minecraft:shears']);
 assert.equal(slots[8],undefined);
-assert.equal(page().id,'kitchen_demo');
+assert.equal(page().id,'travel_demo');
 assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
+const travel=placed.slice(-15).map(v=>v.key);
+assert.equal(new Set(travel).size,15);
+assert.deepEqual([travel[2],travel[7],travel[12]],['crafting_table_5','leather_1','chest_10']);
+assert.ok(messages.some(t=>t.includes('红蓝油漆罐')&&t.includes('小鱼')));
+assert.ok(messages.some(t=>t.includes('蓝宝石')&&t.includes('潜行')));
+for(const k of travel){
+  assert.equal(CAT[k].mount,'floor',k);
+  assert.equal(CAT[k].count,1,k);
+  assert.match(catalog.namespace.HINTS[k],/空手/,k);
+}
+assert.ok(click('minecraft:feather'));
+assert.equal(page().id,'kitchen_demo');
 const kitchen=placed.slice(-15).map(v=>v.key);
 assert.equal(new Set(kitchen).size,15);
 assert.deepEqual([kitchen[2],kitchen[7],kitchen[3],kitchen[12]],['cauldron_3','sweet_berries_1','cauldron_2','heavy_weighted_pressure_plate_0']);
@@ -236,8 +248,14 @@ for(const [key,duration] of [['cauldron_2',85],['heavy_weighted_pressure_plate_0
   events.hints();
   assert.ok(player.bars.at(-1).includes(player.hovered.typeId));
 }
-await choose(0,'kitchen_demo');
-assert.match(buttons[0],/炉边小厨/);
+assert.ok(click('minecraft:paper'));
+assert.equal(page().id,'travel_demo');
+assert.deepEqual(placed.slice(-15).map(v=>v.key),travel);
+await choose(0,'travel_demo');
+assert.match(buttons[0],/旅人工坊/);
+assert.deepEqual(placed.map(v=>v.key),travel);
+await choose(1,'kitchen_demo');
+assert.match(buttons[1],/炉边小厨/);
 assert.deepEqual(placed.map(v=>v.key),kitchen);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'creek');
@@ -248,8 +266,8 @@ for(const k of creek)assert.match(catalog.namespace.HINTS[k],/空手/);
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'kitchen_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),kitchen);
-await choose(1,'creek');
-assert.match(buttons[1],/花溪邮局/);
+await choose(2,'creek');
+assert.match(buttons[2],/花溪邮局/);
 assert.deepEqual(placed.map(v=>v.key),creek);
 await checkFeedback();
 assert.ok(click('minecraft:feather'));
@@ -262,8 +280,8 @@ for(const k of [...creek,...moments]){
   assert.doesNotMatch(catalog.namespace.HINTS[k],/先点|先烧|哨响后|再点|秒内|寄信地点|选料|邮戳/);
   if(k==="book_and_quill_4")assert.match(catalog.namespace.HINTS[k],/亮灯顺序.*潜行退出/);
 }
-await choose(2,'moments');
-assert.match(buttons[2],/茶香与星光/);
+await choose(3,'moments');
+assert.match(buttons[3],/茶香与星光/);
 assert.deepEqual(placed.map(v=>v.key),moments);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'vases');
@@ -271,9 +289,12 @@ assert.ok(messages.some(t=>t.includes(VERSION)));
 assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>t.includes(word))));
 assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
-await choose(3,'vases');
-assert.match(buttons[3],/插花/);
-assert.equal(buttons.length,G.length+21);
+// Remaining actions follow the showcase buttons; categories start after 18 actions.
+const showcaseCount=4;
+const action=(i,id)=>choose(showcaseCount+i,id);
+await action(0,'vases');
+assert.match(buttons[showcaseCount],/插花/);
+assert.equal(buttons.length,G.length+showcaseCount+18);
 assert.ok(buttons.every(label=>!label.includes('原尺寸')));
 assert.deepEqual(placed.map(v=>v.key),VASES);
 assert.deepEqual(placed.map(v=>v.x),[-8,-4,0,4,8,-8,-4,4,8,-4,0,4]);
@@ -289,12 +310,12 @@ checkUpright();
 assert.deepEqual(placed.slice(-15).map(v=>v.key),WALL.slice(0,15));
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'vases');
-await choose(4,'wall');
-assert.match(buttons[4],/壁挂试转/);
+await action(1,'wall');
+assert.match(buttons[showcaseCount+1],/壁挂试转/);
 actors.push(actor(0,1,-10)); // Simulate a tilted painting before resetting the display.
 assert.equal(click('mzc:wall_rotator'),false);
 assert.equal(click('mzc:rotator'),false);
-await choose(4,'wall');
+await action(1,'wall');
 assert.equal(slots.filter(v=>v?.typeId==='mzc:wall_rotator').length,1);
 const pages=Math.ceil(WALL.length/15);
 let upright=0;
@@ -323,31 +344,32 @@ assert.equal(page().id,'life');
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(page(),{id:'wall',index:pages-1});
 checkUpright();
-await choose(11,'life');
-await choose(12,'wall');
-await choose(13);
+await action(8,'life');
+await action(9,'wall');
+await action(10);
 assert.ok(player.location.z>0);
-await choose(8);
+await action(5);
 assert.equal(time,14500);
-await choose(10,'query');
+await action(7,'query');
 assert.equal(placed[0].key,'book_and_quill_3');
-for(const [i,id] of Object.entries({5:'toys',6:'life',7:'beds',9:'links',14:'featured',
-  15:'review',16:'shutters',17:'render',18:'front',20:'depth'}))await choose(+i,id);
+for(const [i,id] of Object.entries({2:'toys',3:'life',4:'beds',6:'links',11:'featured',
+  12:'review',13:'shutters',14:'render',15:'front',17:'depth'}))await action(+i,id);
 const before=slots.filter(Boolean).length;
-await choose(19);
+await action(16);
 assert.equal(slots.filter(Boolean).length,before+6);
 assert.equal(slots[8],undefined);
 for(const [i,g] of G.entries()){
-  await choose(21+i,g.id);
-  assert.ok(buttons[21+i].includes(g.title));
+  await action(18+i,g.id);
+  assert.ok(buttons[showcaseCount+18+i].includes(g.title));
   assert.equal(placed[0].key,g.keys[0]);
 }
-// The shortcut opens the special exhibit even though the full cookware
-// category above already uses "kitchen" as its saved page id.
-placed.length=0;
-events.script({id:'mzc:gallery',message:'kitchen',sourceEntity:player});
-assert.equal(page().id,'kitchen_demo');
-assert.deepEqual(placed.map(v=>v.key),kitchen);
+// Shortcuts don't change the full category IDs (including "kitchen") in saves.
+for(const [message,keys] of [['travel',travel],['kitchen',kitchen]]){
+  placed.length=0;
+  events.script({id:'mzc:gallery',message,sourceEntity:player});
+  assert.equal(page().id,message+'_demo');
+  assert.deepEqual(placed.map(v=>v.key),keys);
+}
 // The nine standard exhibits remain searchable and use the normal single-cell display.
 const single=['birch_sapling_4','fern_1','fern_2','fern_3','fern_4','painting_3','painting_3a','painting_3b','painting_3c'];
 for(const key of single){
@@ -367,7 +389,7 @@ placed.length=0;
 events.spawn({player,initialSpawn:true});
 assert.equal(placed.length,0);
 assert.ok(click('minecraft:feather'));
-assert.deepEqual(placed.map(v=>v.key),kitchen);
+assert.deepEqual(placed.map(v=>v.key),travel);
 player.isSneaking=true;
 for(const key of Object.keys(CAT)){
   const expected='mzc:'+(TAKE[key]||key);

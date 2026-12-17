@@ -50,6 +50,9 @@ async function run(){
                 if(i<=2)check(state(b,"stove_pose")===0,key+" not at rest");
             }
         }
+        check(at(2).typeId==="mzc:crafting_table_5","travel opener");
+        await tap(at(2).below(),next);
+        await wait(10);
         inspect();
         for(const [i,key] of keys.entries()){
             await approach(i);
