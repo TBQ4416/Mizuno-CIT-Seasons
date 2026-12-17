@@ -8,7 +8,7 @@ import scene
 from baker import uid
 from common import BP, CAT, D, RP, WORK, groups, js, read, save
 from leafart import FORMS
-from noel_score import playlist, TITLE
+from noel_score import playlist, score_manifest, TITLE
 from vaseart import VASES
 
 NOEL = WORK / "noel"
@@ -136,7 +136,7 @@ def _data():
 def _manifest():
     doc = read(BASE / "manifest.json")
     bp = read(BP / "manifest.json")
-    score = read(NOEL / "score/manifest.json")["header"]
+    score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
                          uuid=uid("noel/guide"), version=[1, 0, 0],
                          min_engine_version=bp["header"]["min_engine_version"])
@@ -238,6 +238,7 @@ def build_guide():
     """Run after preparing scene, noel/nav.json and noel/score in this process."""
     from noel_program import install
     folder = NOEL / "guide"
+    save(NOEL / "score/manifest.json", score_manifest())
     install(folder)
     import noel_life
     noel_life.install(folder, NOEL / "score")

@@ -13,6 +13,7 @@ import nbtlib as nb
 from baker import Session, last, level, nbt, newdir, reference, stack, unzip
 from noel import DIR, SCORE, TITLE, restore_town
 from noel_guide import build_guide
+from noel_score import WORLD_ENGINE, SCORE_VERSION
 from inspectdb import assess, openCopy
 from deliver import archiveTree, zipfiles, checkzip
 
@@ -22,18 +23,38 @@ PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
          'resource': {'score':SCORE, 'mzc':RP, 'mizuno':WORK/'mizuno'}}
 
 
-def resource_manifest(raw):
+MIZUNO_VERSION = [1, 1, 7]
+
+
+def resource_manifest(name, raw):
     """Enable Vibrant Visuals on world-local copies only. Keep pack identities."""
     doc = json.loads(raw.decode('utf-8-sig'))
     assert any(m['type'] == 'resources' for m in doc['modules'])
     caps = doc.setdefault('capabilities', [])
     minimum = doc['header']['min_engine_version']
-    if 'pbr' in caps and minimum >= [1, 21, 120]:
+    version = {'mizuno': MIZUNO_VERSION, 'score': SCORE_VERSION}.get(name)
+    if version is None and 'pbr' in caps and minimum >= WORLD_ENGINE:
         return raw
+    if version:
+        for part in [doc['header'], *doc['modules']]:
+            assert part['version'] <= version, (name, part['version'])
+            part['version'] = version
     if 'pbr' not in caps:
         caps.append('pbr')
-    doc['header']['min_engine_version'] = max(minimum, [1, 21, 120])
+    doc['header']['min_engine_version'] = max(minimum, WORLD_ENGINE)
     return json.dumps(doc, ensure_ascii=False, indent=2).encode('utf8')
+
+
+def pack_refs(layer):
+    refs = []
+    for name, source in PACKS[layer].items():
+        if layer == 'resource':
+            raw = resource_manifest(name, (source/'manifest.json').read_bytes())
+            h = json.loads(raw.decode('utf-8-sig'))['header']
+            refs.append(dict(pack_id=h['uuid'], version=h['version']))
+        else:
+            refs.append(reference(source))
+    return refs
 
 
 def header(folder, lab=False):
@@ -48,8 +69,8 @@ def header(folder, lab=False):
     n.write(out, byteorder='little')
     save(folder/'level.dat', struct.pack('<II',10,len(out.getvalue())) + out.getvalue())
     save(folder/'levelname.txt', TITLE)
-    for layer, packs in PACKS.items():
-        save(folder/('world_'+layer+'_packs.json'), [reference(f) for f in packs.values()])
+    for layer in PACKS:
+        save(folder/('world_'+layer+'_packs.json'), pack_refs(layer))
 
 
 def game_test():
@@ -78,8 +99,8 @@ def game_test():
         target = world/'resource_packs'/name
         shutil.copytree(source, target, copy_function=os.link, ignore=lambda folder, names:
                         ['manifest.json'] if source.samefile(folder) else [])
-        save(target/'manifest.json', resource_manifest((source/'manifest.json').read_bytes()))
-    stack(world, PACKS['behavior'], PACKS['resource'])
+        save(target/'manifest.json', resource_manifest(name, (source/'manifest.json').read_bytes()))
+    stack(world, PACKS['behavior'], {k:world/'resource_packs'/k for k in PACKS['resource']})
 
     def check(s):
         s.command('tickingarea add -10 0 -10 12 100 23 centre true')
@@ -116,7 +137,7 @@ def pack_prepared():
         for name, root in packs.items():
             for p, k in archiveTree(root):
                 if layer == 'resource' and k == 'manifest.json':
-                    p = resource_manifest(p.read_bytes())
+                    p = resource_manifest(name, p.read_bytes())
                 files.append((p, layer+'_packs/'+name+'/'+k))
     assert not any(k.endswith(('.log.txt','.bak','.tmp','desktop.ini','noel_test.js')) for p,k in files)
     print('Packaging',len(files),'files',flush=True)
@@ -146,12 +167,15 @@ def quality(path):
         doc = lambda k: json.loads(z.read(k).decode('utf-8-sig'))
         bundle = {}
         for layer, packs in PACKS.items():
-            assert doc('world_'+layer+'_packs.json') == [reference(p) for p in packs.values()]
-            for name in packs:
+            refs = pack_refs(layer)
+            assert doc('world_'+layer+'_packs.json') == refs
+            for name, expected in zip(packs, refs):
                 m = doc(f'{layer}_packs/{name}/manifest.json')
                 if layer == 'resource':
                     assert m['capabilities'].count('pbr') == 1
-                    assert m['header']['min_engine_version'] >= [1, 21, 120]
+                    assert m['header']['min_engine_version'] == WORLD_ENGINE
+                    assert m['header']['uuid'] == expected['pack_id']
+                    assert all(part['version'] == expected['version'] for part in [m['header'], *m['modules']])
                 else:
                     assert 'pbr' not in m.get('capabilities', [])
                 bundle[m['header']['uuid']] = m
@@ -172,7 +196,9 @@ def quality(path):
                     if name == 'manifest.json' and prefix == 'resource_packs/mizuno/':
                         expected = json.loads(raw.decode('utf-8-sig'))
                         expected.update(capabilities=['pbr'])
-                        expected['header']['min_engine_version'] = [1, 21, 120]
+                        expected['header']['min_engine_version'] = WORLD_ENGINE
+                        for part in [expected['header'], *expected['modules']]:
+                            part['version'] = MIZUNO_VERSION
                         assert expected == doc(prefix+name)
                     else:
                         assert raw == z.read(prefix+name), name

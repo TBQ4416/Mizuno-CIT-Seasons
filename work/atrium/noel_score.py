@@ -5,6 +5,8 @@ from noel_musicbook import BOOK
 DIR = WORK / 'noel'
 SCORE = DIR / 'score'
 TITLE = '水野圣诞馆 · 星灯雪镇'
+WORLD_ENGINE = [1, 26, 70]
+SCORE_VERSION = [1, 0, 1]
 INTRO = ('bloom', '第一盏星灯', 6, 71, 62, 'snow', 'celesta felt clarinet cello harp',
          '雪橇铃轻响，钢片琴和单簧管在树下应答。')
 SHEET = ('14625151 46253125 61452541 14625151',
@@ -16,6 +18,17 @@ def playlist():
     return [[INTRO[0], INTRO[1], INTRO[-1]], *[[s.slug, s.title, s.description] for s in BOOK]]
 
 
+def score_manifest():
+    # Do not inherit the archived hall's graphics settings or pack revision.
+    manifest = read(D/'score/manifest.json')
+    for block, key in [(manifest['header'], 'noel/score'), (manifest['modules'][0], 'noel/score/module')]:
+        block.update(uuid=uid(key), version=SCORE_VERSION)
+    manifest['header'].update(name='星灯雪镇 · 冬夜配乐', description=TITLE,
+                              min_engine_version=WORLD_ENGINE)
+    manifest['capabilities'] = ['pbr']
+    return manifest
+
+
 def score():
     import music
     from noel_music import render
@@ -24,11 +37,7 @@ def score():
     # music file from the original hall is copied into the holiday edition.
     shutil.copytree(D/'score', SCORE, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns(*(slug+'.ogg' for slug, _, _ in playlist())))
-    manifest = read(SCORE/'manifest.json')
-    for block, key in [(manifest['header'], 'noel/score'), (manifest['modules'][0], 'noel/score/module')]:
-        block.update(uuid=uid(key), version=[1, 0, 0])
-    manifest['header'].update(name='星灯雪镇 · 冬夜配乐', description=TITLE)
-    save(SCORE/'manifest.json', manifest)
+    save(SCORE/'manifest.json', score_manifest())
     track = SCORE/'sounds/music/seasons'
     # The opening was scored separately. Restore the shared renderer immediately.
     saved = music.TRACK, music.AUDIO, music.BOOK, music.SHEETS

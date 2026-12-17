@@ -24,7 +24,7 @@
 
 双击导入 `.mcworld`。地图内置水野工艺 1.21.110、装饰包 1.2.29、漫游手册和配乐。进入后用**指南针点方块**打开手册，空手点装饰体验互动。推荐先到「圣诞水晶球 → 水晶球观景台」看全景，再从地面沿红毯走进雪村。球壳由 9,356 格青色连接玻璃（`mzc:glass_cyan`）构成，球内有礼拜堂、邮局和姜饼小屋。
 
-支持 Vibrant Visuals 的设备可以在视频设置里选择此模式。地图内三个资源包均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，保留原有贴图和材质参数。
+支持 Vibrant Visuals 的设备可以在视频设置里选择此模式。地图内的水野材质 1.1.7、冬夜配乐 1.0.1 和装饰包 1.2.29 均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，最低引擎版本统一为 `1.26.70`，保留原有贴图和材质参数。已导入旧版的玩家请重新导入新版地图，进入新生成的世界查看效果。
 
 ![玻璃球里的雪村礼拜堂和月牙](outputs/水野四季馆/Christmas_chapel.jpg)
 
