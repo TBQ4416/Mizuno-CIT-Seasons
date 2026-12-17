@@ -12,21 +12,21 @@ def check_creek(lines, keys, extras):
         assert any(method == "playSound" for method, _ in events[key]), (key, events[key])
         if key in FLOWERS:
             assert ["spawnParticle", "mzc:garden_petal"] in events[key], key
+            assert events[key].count(["spawnParticle", "mzc:garden_wing"]) == 4, key
         if key.startswith("bucket_of_"):
-            assert ["spawnParticle", "mzc:pond_splash"] in events[key], key
+            assert events[key].count(["spawnParticle", "mzc:pond_splash"]) == 2, key
+            assert ["playSound", "mob.fishing_bobber.splash"] in events[key], key
     assert ["spawnParticle", "mzc:garden_rain"] in events["water_bucket_3"]
-    assert events["sunflower_0"].count(["spawnParticle", "mzc:garden_wing"]) == 4
-    assert ["setDynamicProperty", "mzc:post_stamps=1"] in events["sunflower_0"]
-    assert ["setDynamicProperty", "mzc:post_stamps=3"] in events["catch"], events["catch"]
-    assert ["playSound", "note.bell"] in events["catch"]
-    assert events["book_and_quill_1"].count(["spawnParticle", "mzc:post_letter"]) == 4
-    replies = events["book_and_quill_2"]
-    assert ["setDynamicProperty", "mzc:post_read=15"] in replies
-    assert len({v for k,v in replies if k == "sendMessage" and "回信" in v}) == 4
+    assert ["playSound", "note.bell"] in events["fishing_rod_1"]
+    assert events["book_and_quill_1"].count(["spawnParticle", "mzc:post_letter"]) == 1
+    letters = events["book_and_quill_2"]
+    assert len({v for k,v in letters if k == "sendMessage" and "来信" in v}) == 4
+    verses = events["book_1"]
+    assert len({v for k,v in verses if k == "setActionBar"}) == 4
     scroll = events["book_10"]
     assert scroll.count(["spawnParticle", "mzc:post_spark"]) == 48
     assert sum(v in {"note.harp", "note.flute"} for k,v in scroll if k == "playSound") == 16
-    assert any(k == "sendMessage" and "面包房" in v and "观星台" in v for k,v in scroll)
+    assert not any(k == "setDynamicProperty" for actions in events.values() for k,_ in actions)
     assert not events["quiet"], events["quiet"][:3]
     return {key: len(events[key]) for key in keys+extras}
 

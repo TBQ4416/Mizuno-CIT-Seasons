@@ -1,8 +1,11 @@
 import {system,world} from "@minecraft/server";
 
-// Postcards, destinations and cancellations belong to the visitor. All correspondence
-// is fictional and local. No chat input, other players' inventories or spawned items.
-const stamps="mzc:post_stamps", dest="mzc:post_to", inbox="mzc:post_waiting", album="mzc:post_read";
+const verses=[
+    "§a春 §f· 燕子衔泥过，桃花落满溪。",
+    "§b夏 §f· 荷叶藏新雨，蜻蜓点水来。",
+    "§6秋 §f· 暮色沉山径，枫红染客衣。",
+    "§b冬 §f· 风停松雪落，灯暖故人归。"
+];
 const letters=[
     ["林间面包房","你画的麦穗收到了。我在今天的第一炉面包上，也划了一道小小的麦穗。"],
     ["岬角灯塔","雾散了。刚才有只海鸥来敲玻璃，它的脚印也一并寄给你。"],
@@ -11,7 +14,6 @@ const letters=[
 ];
 const PAGE="mzc:page", active=new Map();
 const address=b=>[b.dimension.id,b.x,b.y,b.z].join("/");
-const count=mask=>letters.reduce((n,_,i)=>n+((mask>>i)&1),0);
 const stay= (p,d,l)=>p.isValid&&p.dimension.id===d.id&&
     (p.location.x-l.x-.5)**2+(p.location.y-l.y-.5)**2+(p.location.z-l.z-.5)**2<64;
 const say=(p,line)=>p.onScreenDisplay.setActionBar(line);
@@ -19,16 +21,17 @@ function play(b,id,pitch=1,volume=.46){
     b.dimension.playSound(id,b.center(),{volume,pitch});
 }
 
-export function stamp(p,kind){
-    const bit=kind==="flower"?1:2;
-    if(!p.isValid)return;
-    const have=p.getDynamicProperty(stamps)??0;
-    if(have&bit)return;
-    p.setDynamicProperty(stamps,have|bit);
-    const tip=have?"§6双戳集齐！§f 空手展开双轴卷轴。":
-        (bit===1?"再用平放的钓鱼竿钓一条鱼。":"再点浇水壶，接着点一盆花。");
-    p.sendMessage("§6花溪邮局 §f· 收到"+(bit===1?"§a花蝶":"§b溪鱼")+"邮戳 §f"+tip);
+// Independent bookmarks, only for the current visit. Neither affects any other action.
+const versePages=new Map(), letterPages=new Map();
+function nextPage(p,pages,length){
+    const i=pages.get(p.id)??0;
+    pages.set(p.id,(i+1)%length);
+    return i;
 }
+world.afterEvents.playerLeave.subscribe(({playerId})=>{
+    versePages.delete(playerId);
+    letterPages.delete(playerId);
+});
 
 function pose(b,n){
     const v=b.permutation;
@@ -68,30 +71,22 @@ const recital=[[1,3],[2,3],...Array.from({length:16},()=>[3,5]),[2,3],[1,3]];
 function act(b,p){
     const key=address(b);
     if(active.has(key))return;
-    const target=p.getDynamicProperty(dest)??0, waiting=p.getDynamicProperty(inbox);
-    const collected=p.getDynamicProperty(album)??0;
-    const have=p.getDynamicProperty(stamps)??0;
     let frames,beat;
     if(b.typeId==="mzc:book_1"){
-        const next=(target+(p.isSneaking?3:1))%4;
-        p.setDynamicProperty(dest,next);
-        say(p,"§6寄往 "+letters[next][0]+" §7· §f"+(waiting===undefined?"点纸张与羽毛笔寄信":"先去拆信，再寄下一封"));
         frames=[[1,3],[2,3],[3,3]];
-        beat=(v,i)=>{if(!i)play(v,"item.book.page_turn",1.12);};
+        beat=(v,i)=>{
+            if(!i)play(v,"item.book.page_turn",1.12);
+            star(v,.24*(1-i),i===1 ? .61 : .41,.05);
+            if(i===2&&stay(p,v.dimension,v.location))say(p,verses[nextPage(p,versePages,verses.length)]);
+        };
     }else if(b.typeId==="mzc:book_and_quill_1"){
-        if(waiting!==undefined){
-            say(p,"§e"+letters[waiting][0]+"的回信到了 §f· 点信件与羽毛笔拆信");
-            return;
-        }
-        say(p,"§6写给"+letters[target][0]+"…");
         frames=writing;
         beat=(v,i)=>{
             if(i===0||i===3||i===5)play(v,"brush.generic",1.25+i*.04,.36);
-            if(i===7&&stay(p,v.dimension,v.location)&&p.getDynamicProperty(inbox)===undefined){
-                p.setDynamicProperty(inbox,target);
-                say(p,"§a信已寄出 §f· 点信件与羽毛笔收取回信");
+            if(i===7){
                 play(v,"block.cartography_table.use",1.28);
                 paper(v);
+                if(stay(p,v.dimension,v.location))say(p,"§6落笔 §f· 见字如晤，愿你平安。");
             }
         };
     }else if(b.typeId==="mzc:book_and_quill_2"){
@@ -99,18 +94,11 @@ function act(b,p){
         beat=(v,i)=>{
             if(i===0)play(v,"item.book.page_turn",.9);
             if(i!==2||!stay(p,v.dimension,v.location))return;
-            if(waiting===undefined||p.getDynamicProperty(inbox)!==waiting){
-                say(p,"§7信封里还没有回信 §f· 翻书选地点，点纸张与羽毛笔寄信");
-                return;
-            }
-            const next=(p.getDynamicProperty(album)??0)|(1<<waiting);
-            p.setDynamicProperty(album,next);
-            p.setDynamicProperty(inbox,undefined);
-            const [name,body]=letters[waiting];
-            p.sendMessage("§6来自"+name+"的回信 §7· "+count(next)+"/4\n§f"+body);
-            say(p,"§6"+name+" §f· 已收集 "+count(next)+"/4 §7· 潜行翻开卷轴重读");
-            play(v,"note.chime",.8+waiting*.19);
-            if(next===15&&collected!==15)paper(v,5);
+            const n=nextPage(p,letterPages,letters.length);
+            const [name,body]=letters[n];
+            p.sendMessage("§6"+name+"来信\n§f"+body);
+            play(v,"note.chime",.8+n*.19);
+            paper(v);
         };
     }else if(b.typeId==="mzc:paper_2"){
         frames=[[1,3],[2,3],[3,3],[2,2],[1,3],[0,3],[1,2],[2,2],[1,2]];
@@ -119,19 +107,11 @@ function act(b,p){
             if(i===2||i===7)paper(v,i===2?2:1);
         };
     }else if(b.typeId==="mzc:book_10"){
-        const review=p.isSneaking;
-        frames=have===3&&!review?recital:unfold;
-        if(review){
-            const saved=letters.map(([name,msg],i)=>collected&(1<<i)?"§6"+name+" §f"+msg:"").filter(Boolean);
-            p.sendMessage(saved.join("\n")||"§7还没有收藏的回信。用羽毛笔寄出第一封吧。");
-        }else if(have===3){
-            say(p,"§6花蝶与溪鱼 §f· 双戳小夜曲 ♪");
-        }else{
-            say(p,"§6邮戳 "+(have===0?0:1)+"/2 §f· "+(have&1?"听铃钓鱼":have&2?"浇花引蝶":"浇花引蝶，听铃钓鱼")+" §7· 回信 "+count(collected)+"/4");
-        }
+        frames=recital;
+        say(p,"§6花溪小夜曲 ♪");
         beat=(v,i)=>{
             if(!i)play(v,"item.book.page_turn",.8);
-            if(frames===recital&&i>=2&&i<18)concert(v,i-2);
+            if(i>=2&&i<18)concert(v,i-2);
         };
     }else return;
 

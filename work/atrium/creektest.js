@@ -62,8 +62,15 @@ async function run(){
             check(!bag.getItem(8),"unexpected item");
         }
         inspect();
-        // Come to the desk with both stamps. Stop at every other stand along the way.
-        for(const i of [0,2,1,3,4]){
+        // Start with the former rewards. No casts, watering, letters or stamps yet.
+        await visit(14,94);
+        for(let n=0;n<4;n++)await visit(13,30);
+        await visit(12,32);
+        for(let n=0;n<4;n++)await visit(11,12);
+        await visit(10,26);
+        // Try a fish before and after the rod. Both must leap on the first tap.
+        for(const i of [8,7,6,5,9])await visit(i,16);
+        for(const i of [1,0,2,3,4]){
             if(i===2){
                 await approach(i);
                 await tap(at(i),wand);
@@ -75,24 +82,6 @@ async function run(){
                 await tap(at(i),wand,true);
             }
         }
-        for(const i of [5,6,8,9,7])await visit(i,15);
-        await approach(6);
-        mark("catch");
-        await tap(at(6));
-        // Return near tick 64, within every possible bite window [30..60, +40).
-        await wait(58);
-        await tap(at(6));
-        check(state(at(6),"leap")>0,"no catch");
-        await wait(16);
-        await visit(10,26);
-        for(let n=0;n<4;n++){
-            await visit(11,12);
-            await visit(12,32);
-            await visit(13,28);
-        }
-        await visit(14,94);
-        mark("between");
-        await visit(14,30,true);
         inspect();
         const extras=["allium_0","azure_bluet_0","blue_orchid_0","bucket_of_tropical_fish_1","cactus_2","cornflower_0","dandelion_0","dandelion_2","lilac_0","lily_of_the_valley_0","orange_tulip_0","orange_tulip_0a","oxeye_daisy_0","peony_0","pink_tulip_0","poppy_0","red_tulip_0","red_tulip_0a","rose_bush_0","white_tulip_0","white_tulip_0a","wither_rose_0"];
         await approach(0);
@@ -102,7 +91,7 @@ async function run(){
             await wait(2);
             mark(extra);
             await tap(b);
-            await wait(extra==="dandelion_2"?32:extra.startsWith("bucket_of")?16:2);
+            await wait(extra==="dandelion_2"?32:extra.startsWith("bucket_of")?16:8);
             check(b.typeId==="mzc:"+extra,"changed "+extra);
         }
         mark("between");

@@ -18,8 +18,8 @@ FLOWERS = (
 )
 HINTS = {
     **{k: "空手轻点 · 蝴蝶起舞" for k in FLIERS},
-    CAN: "空手浇水 · 15 秒内再点附近的花",
-    **{k: "空手轻点飘花瓣 · 先点浇水壶引蝶" for k in FLOWERS},
+    CAN: "空手轻点 · 壶嘴洒水",
+    **{k: "空手轻点 · 花瓣飘落，蝴蝶飞来" for k in FLOWERS},
 }
 
 

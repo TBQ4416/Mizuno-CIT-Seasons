@@ -120,6 +120,10 @@ const moments=placed.slice(-15).map(v=>v.key);
 assert.equal(new Set(moments).size,15);
 assert.deepEqual([moments[2],moments[7],moments[12]],['milk_bucket_3','cauldron_0a','book_and_quill_4']);
 for(const k of moments)assert.match(catalog.namespace.HINTS[k],/空手/);
+for(const k of [...creek,...moments]){
+  assert.doesNotMatch(catalog.namespace.HINTS[k],/先点|先烧|哨响后|再点|秒内|寄信地点|选料|邮戳/);
+  if(k==="book_and_quill_4")assert.match(catalog.namespace.HINTS[k],/亮灯顺序.*潜行退出/);
+}
 await choose(1,'moments');
 assert.match(buttons[1],/茶香与星光/);
 assert.deepEqual(placed.map(v=>v.key),moments);

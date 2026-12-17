@@ -44,12 +44,21 @@ def check_effects(lines, keys, extras):
         assert "playSound" in methods, (key, events[key])
         if i < 10 or key in extras:
             assert "spawnParticle" in methods, (key, events[key])
-    assert ["spawnParticle", "minecraft:heart_particle"] in events["milk_bucket_3"], events["milk_bucket_3"]
-    assert any("极光" in msg for method, msg in events["cauldron_0a"] if method == "setActionBar"), events["cauldron_0a"]
-    for i, name in enumerate(["月潮", "烟花", "双星", "萤火虫", "水莲", "金麦穗"], 1):
-        sequence = events["spell"+str(i)]
-        assert any(name in msg for method, msg in sequence if method == "setActionBar"), (i, sequence[:3])
+    for key in ("milk_bucket_3", "milk_bucket_5"):
+        assert events[key].count(["spawnParticle", "minecraft:heart_particle"]) == 1, key
+    piano = events["book_and_quill_4"]
+    assert piano.count(["playSound", "note.harp"]) == 3, piano
+    assert any("轮到你了" in msg for method, msg in piano if method == "setActionBar"), piano
+    assert any("已退出回声琴" in msg for method, msg in piano if method == "setActionBar"), piano
+    spells = {"cauldron_0a": "极光", "potion_0": "月潮", "splash_potion_0": "烟花", "lingering_potion_0": "萤火虫"}
+    for i, name in enumerate(["月潮", "烟花", "双星", "萤火虫", "水莲", "金麦穗", "极光"], 1):
+        spells["spell"+str(i)] = name
+    for key, name in spells.items():
+        sequence = events[key]
+        assert any(name in msg for method, msg in sequence if method == "setActionBar"), (key, sequence[:3])
         assert ["spawnParticle", "mzc:alchemy_star"] in sequence
+        assert sequence.count(["playSound", "note.chime"]) == 5, key
+    assert events["enchanted_book_1"].count(["spawnParticle", "mzc:alchemy_star"]) == 26
     assert not events["quiet"], events["quiet"][:3]
     return {key: len(events[key]) for key in keys+extras}
 

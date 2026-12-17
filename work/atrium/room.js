@@ -327,16 +327,14 @@ function view(player,cafeView,shelf=""){
 function creekHint(player){
   const bag=player.getComponent("minecraft:inventory").container;
   if(!bag.getItem(8))player.selectedSlotIndex=8;
-  player.sendMessage("§a花溪邮局 §f· 空手点正前方的浇水壶，15 秒内再点旁边的花，引来蝴蝶。");
-  player.sendMessage("§b第二排 §f· 点钓鱼竿，再点鱼桶。等铃响，2 秒内再点同一桶。");
-  player.sendMessage("§6第三排 §f· 翻书选地点，点中间的羽毛笔寄信，点右边的信件拆回信。集齐花蝶和溪鱼邮戳，打开最右边的卷轴。");
+  player.sendMessage("§a花溪邮局 §f· 空手点任意一件就能玩。点花招蝶，点鱼桶看小鱼跃出水面。");
+  player.sendMessage("§6第三排 §f· 翻书读诗、拆信读短笺，或点最右边的卷轴听《花溪小夜曲》。");
 }
 function momentHint(player){
   const bag=player.getComponent("minecraft:inventory").container;
   if(!bag.getItem(8))player.selectedSlotIndex=8;
-  player.sendMessage("§6茶香与星光 §f· 空手点左侧铜壶，听到哨声后在 15 秒内点中间的茶具，看看杯口。");
-  player.sendMessage("§b第二排 §f· 选几瓶药水再点坩埚。右侧的附魔书里藏着配方。");
-  player.sendMessage("§e第三排 §f· 试试天平、宝箱与礼盒。点电脑开始回声琴，站在屏幕前，按亮灯顺序点左、中、右，潜行退出。");
+  player.sendMessage("§6茶香与星光 §f· 空手点茶具或滴滤壶，看看杯口的爱心。点坩埚能轮流欣赏七种星光。");
+  player.sendMessage("§e第三排 §f· 点电脑开始回声琴，按亮灯顺序点左、中、右，潜行退出。");
 }
 function vaseHint(player){
   player.sendMessage("§6插花 §f· 手持虞美人点正前方的陶罐，换一朵花再点可换花，空手点可取回。用装饰旋转杖调整朝向。");
@@ -500,7 +498,7 @@ async function directory(player){
   const current=page||{id:"life",index:0};
   const opts=new ActionFormData().title("暖木陈列馆 · "+ALL.length+" 件")
     .body("分类每页最多三排，每排五件。空手点展品体验互动，潜行用指南针取样。合并款会发放基础物品。换展会清空展台、插花、床铺和框中物品。请先取回物品，在展台外自由搭建。")
-    .button("花溪邮局  ·  引蝶、钓鱼与寄信","textures/items/paper")
+    .button("花溪邮局  ·  引蝶、跃鱼与书信","textures/items/paper")
     .button("茶香与星光  ·  茶会、炼金与回声琴","textures/items/book_enchanted")
     .button("插花  ·  "+VASES.length+" 款陶罐、花盆与编篮","textures/items/flower_pot")
     .button("壁挂试转  ·  "+WALL.length+" 款","textures/items/mzc_wall_rotator")
@@ -623,8 +621,7 @@ world.afterEvents.playerLeave.subscribe(({playerId})=>recentInteractions.delete(
 function pauseHints(event){
   const key=event.block.typeId.slice(ID.length);
   if(event.block.typeId.startsWith(ID)&&(event.itemStack?.typeId==="mzc:wall_rotator"||HINTS[key])){
-    const duration=key.startsWith("bucket_of_")?125:key==="fishing_rod_1"?65:
-      key==="book_10"||key==="book_and_quill_4"?115:
+    const duration=key==="book_10"||key==="book_and_quill_4"?115:
       key.startsWith("cauldron_4")||key==="water_bucket_3"||key.startsWith("book_and_quill_")?75:42;
     recentInteractions.set(event.player.id,system.currentTick+duration);
   }

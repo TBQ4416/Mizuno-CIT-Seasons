@@ -5,16 +5,19 @@ from itertools import product
 import numpy as np
 from PIL import Image
 from common import ROOT, RP, bp, read
+from pondart import FISH
 from viewmesh import faces, quad, tex, textures, tri, turn
 
 SIZE = 242
 MODELS = RP/'models/blocks/mzc'
 # Each sample uses the same poses and key times as the block. Stagger the starts.
+LEAP = [(1,2),(2,2),(3,6),(2,2),(1,2)]
+POND = [('pond', k, .33, .715, 4 + i*4, LEAP) for i,k in enumerate(FISH)]
 SHOTS = [
     ('garden','water_bucket_3',.41,.46, 4,[(1,2),(2,2),(3,2),(4,18),(3,2),(2,2),(1,2)]),
-    ('pond','bucket_of_tropical_fish_0',.31,.65, 13,[(1,2),(2,2),(3,4),(2,2),(1,2)]),
-    ('post','book_and_quill_1',.62,.39, 8,[(1,4),(2,3),(3,3),(4,3),(3,3),(2,3),(3,3),(4,4),(1,4)]),
-    ('post','book_10',.94,.12, 18,[(1,3),(2,3),(3,16),(2,3),(1,3)]),
+    ('pond','bucket_of_salmon_0',.33,.715, 49,LEAP),
+    ('post','book_and_quill_1',.62,.39, 64,[(1,4),(2,3),(3,3),(4,3),(3,3),(2,3),(3,3),(4,4),(1,4)]),
+    ('post','book_10',.94,.12, 8,[(1,3),(2,3),(3,80),(2,3),(1,3)]),
 ]
 
 
@@ -47,8 +50,7 @@ def mesh(key, shape):
 
 
 @lru_cache(None)
-def frame(index,pose):
-    family,key,elevation,height,_,_ = SHOTS[index]
+def frame(family,key,elevation,height,pose):
     name = family+'_'+key if pose else key
     geo = read(MODELS/(name+'.geo.json'))['minecraft:geometry']
     shape = next(s for s in geo if s['description']['identifier'] ==
@@ -89,11 +91,12 @@ def frame(index,pose):
     return Image.fromarray(rgb).resize((SIZE,SIZE),Image.Resampling.LANCZOS)
 
 
-def preview():
+def preview(shots, length, name):
     tracks=[]
-    for *_,delay,steps in SHOTS:
+    for *_,delay,steps in shots:
         track=[0]*delay+[k for k,n in steps for _ in range(n)]
-        tracks.append(track+[0]*(56-len(track)))
+        assert len(track) < length
+        tracks.append(track+[0]*(length-len(track)))
     frames=[]
     durations=[]
     prev=None
@@ -102,12 +105,13 @@ def preview():
             durations[-1]+=50
             continue
         prev=states
-        frames.append(Image.fromarray(np.hstack([np.asarray(frame(i,k)) for i,k in enumerate(states)])))
+        frames.append(Image.fromarray(np.hstack([np.asarray(frame(*shot[:4],k)) for shot,k in zip(shots,states,strict=True)])))
         durations.append(50)
-    dest=ROOT/'docs/creek-preview.gif'
+    dest=ROOT/'docs'/name
     frames[0].save(dest,save_all=True,append_images=frames[1:],loop=0,duration=durations,disposal=1)
     print(dest,len(frames),sum(durations))
 
 
 if __name__=='__main__':
-    preview()
+    preview(SHOTS, 106, "creek-preview.gif")
+    preview(POND, 42, "pond-preview.gif")

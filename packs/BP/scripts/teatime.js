@@ -5,29 +5,14 @@ const whistles = new Map(["", "a", "b", "c", "d"].map((suffix, i) =>
     ["mzc:cauldron_4" + suffix, .78 * 2 ** ([0, 2, 4, 7, 9][i] / 12)]));
 const tea = "mzc:milk_bucket_3", coffee = "mzc:milk_bucket_5";
 const cookware = new Set([...whistles.keys(), tea, coffee, "mzc:cauldron_1", "mzc:cauldron_1a"]);
-const active = new Set(), hot = new Map();
+const active = new Set();
 const nearby = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2 + (a.z-b.z)**2 <= 64;
 
-function whistle(p, d, at) {
-    if (!p.isValid || p.dimension.id !== d.id || !nearby(p.location, at)) return;
-    const id = p.id, water = {at, dim: d.id};
-    hot.set(id, water);
-    system.runTimeout(() => {
-        if (hot.get(id) === water) hot.delete(id);
-    }, 300);
-    p.onScreenDisplay.setActionBar("§6水开了！§f 15 秒内点附近的茶具或滴滤咖啡壶");
-}
-world.afterEvents.playerLeave.subscribe(({playerId}) => hot.delete(playerId));
-
-function brew(b, p) {
+function brew(b) {
     const d = b.dimension, at = b.location, kind = b.typeId;
     const key = [d.id, at.x, at.y, at.z].join("/");
     if (active.has(key)) return;
     active.add(key);
-    const water = hot.get(p.id);
-    const fresh = (kind === tea || kind === coffee) && water?.dim === d.id && nearby(at, water.at);
-    if (fresh) hot.delete(p.id);
-
     function frame(t) {
         try {
             // Only the anchor and its current angle matter. A glass shell may
@@ -49,7 +34,6 @@ function brew(b, p) {
                 if (!t) sound("bubble.up", .36, .82);
                 if (t === 14) sound("bubble.up", .34, 1.16);
                 if (t === 26 || t === 31) sound("note.flute", .42, note * (t === 26 ? .89 : 1));
-                if (t === 26) whistle(p, d, at);
                 if (t % (t < 15 ? 7 : t < 33 ? 2 : 5) === 0) puff(8.2, 4.65, 0);
                 if (t >= 18 && t < 35 && t % 5 === 0) puff(2, 7, 2);
             } else if (kind === tea) {
@@ -78,7 +62,7 @@ function brew(b, p) {
                 if (t % 5 === 0) puff(x, 4.4, z);
                 if (t % 9 === 4) sound("bubble.pop", .34, 1.2 + x/6);
             }
-            if (fresh && t === 34) {
+            if ((kind === tea || kind === coffee) && t === 34) {
                 d.spawnParticle("minecraft:heart_particle", kind === tea ? point(-4, 8, 4) : point(0, 27, 2));
                 sound("note.chime", .32, 1.84);
             }
@@ -100,7 +84,7 @@ function interact(e){
         if (!p.isValid || p.dimension.id !== d.id || !d.isChunkLoaded(at)) return;
         if (!["creative","survival"].includes(String(p.getGameMode()).toLowerCase())) return;
         const b = d.getBlock(at);
-        if (b?.typeId === type && nearby(b.center(), p.location)) brew(b, p);
+        if (b?.typeId === type && nearby(b.center(), p.location)) brew(b);
     });
 }
 

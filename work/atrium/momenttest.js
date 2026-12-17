@@ -57,10 +57,10 @@ async function run(){
         await wait(15);
         inspect();
         // Keep one exhibition piece per row at 22.5° through its effect, then turn it back.
-        // Boil water before making tea. Select all three colours before mixing them.
+        // Try both drinks before any kettle, and the cauldron before any bottle.
         const tilted=[1,5,10];
         const flashes=[];
-        for(const i of [0,1,2,3,4,5,6,8,7,9,10,11,12,13,14]){
+        for(const i of [2,3,0,1,4,7,5,6,8,9,10,11,12,13,14]){
             await approach(i);
             if(tilted.includes(i)){
                 await tap(at(i),wand);
@@ -70,6 +70,14 @@ async function run(){
             await tap(at(i));
             if(i<10){
                 await wait(i<5?56:32);
+                if(i===7){
+                    // No other stand or item is involved in any of the seven effects.
+                    for(let n=1;n<=7;n++){
+                        mark("spell"+n);
+                        await tap(at(i));
+                        await wait(26);
+                    }
+                }
             }else if(i===12){
                 let last=0;
                 for(let tick=0;tick<40;tick++){
@@ -133,20 +141,6 @@ async function run(){
         }
         at(0).setPermutation(original);
         mark("between");
-        // Mask 7 was mixed during the initial tour. Try all remaining recipes.
-        for(let mask=1;mask<7;mask++){
-            for(const [bit,i] of [[1,5],[2,6],[4,8]]){
-                if(!(mask&bit))continue;
-                await approach(i);
-                await tap(at(i));
-                await wait(6);
-            }
-            await approach(7);
-            mark("spell"+mask);
-            await tap(at(7));
-            await wait(26);
-            mark("between");
-        }
         inspect();
         await approach(1);
         await tap(at(1),compass,true);

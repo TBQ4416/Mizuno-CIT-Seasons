@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.18 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.19 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,11 +38,13 @@ python tools/gallery.py
 
 ## 花溪邮局
 
-小房间首屏由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理引蝶、钓鱼和书桌。临时动作按方块位置和维度区分，邮戳、目的地、待拆信件和已读记录保存在玩家的四个 `mzc:post_*` 动态属性中。更改收信地点时请保留现有序号，旧存档用序号和位掩码查找回信。
+小房间首屏由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
 
 `work/atrium/` 下的 `gardenart.py`、`pondart.py`、`postart.py` 从原有模型派生 64、72、64 个动作姿势，分别运行时可加 `--check` 只做比对。当前自定义方块排列总数为 65,482，距 65,536 仅余 54。下次增加状态前先运行 `python work/atrium/wallcheck.py` 复核。没有独立姿势的花卉共用粒子和音效逻辑。
 
-更新小房间后运行 `python -B work/atrium/creektest.py`。它在临时副本里用模拟玩家检查 37 件展品，覆盖双戳、四封回信、卷轴的 16 个音符、换展和拆除。再运行 `python -B work/atrium/momenttest.py` 检查茶香与星光的互动。运行 `python -B work/atrium/creekpreview.py` 可从包内姿势重绘 README 的动图，不含客户端粒子和光照。
+桶内静态鲑鱼仅含前半身。跳跃时 `pondart.py` 用挂鱼的后身、同一张原贴图上的完整尾鳍和镜像胸鳍补全模型。运行 `python -B work/atrium/pondcheck.py` 检查 5 款鱼在 3 个姿势、16 个朝向下的几何、桶口间隙和鲑鱼衔接处。
+
+更新小房间后运行 `python -B work/atrium/creektest.py`。它在临时副本里用模拟玩家检查 37 件展品，先试卷轴和信件，再检查鱼桶、钓竿、花卉、换展和拆除。再运行 `python -B work/atrium/momenttest.py` 检查茶香与星光的互动。运行 `python -B work/atrium/creekpreview.py` 可从包内姿势重绘 README 的动图，不含客户端粒子和光照。
 
 ## 茶香与星光
 
@@ -50,7 +52,7 @@ python tools/gallery.py
 
 改动原模型后运行 `python work/atrium/momentart.py`，可加 `--check` 只核对。5 款桌上机关使用 60 个派生姿势，静止时仍用原模型。非零姿势才开启[方块计时](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_tick?view=minecraft-bedrock-stable)，动画被卸载中断时可复位。
 
-运行 `node --experimental-vm-modules work/atrium/workshopcheck.mjs` 验证 16 个朝向的回声琴和天平。打包小房间后运行 `python work/atrium/momenttest.py`，检查模拟玩家空手互动、音效与粒子调用、七种配方和切换展台。测试副本记录成功的脚本调用，画面和音色仍需客户端确认。
+运行 `node --experimental-vm-modules work/atrium/workshopcheck.mjs` 验证 16 个朝向的回声琴和天平，包括回声琴三轮记忆挑战、输赢、退出、多人占用和超时。打包小房间后运行 `python work/atrium/momenttest.py`，检查模拟玩家空手互动、音效与粒子调用、坩埚独立轮换的七种效果和切换展台。测试副本记录成功的脚本调用，画面和音色仍需客户端确认。
 
 ## Blockbench 编辑
 

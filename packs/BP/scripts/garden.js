@@ -1,9 +1,8 @@
 import {MolangVariableMap, system, world} from "@minecraft/server";
-import {stamp} from "./post.js";
 
 const pose = "mzc:garden_pose", can = "mzc:water_bucket_3";
 const butterflies = new Set(["mzc:blue_orchid_1", "mzc:dandelion_1", "mzc:dandelion_2"]);
-const active = new Map(), water = new Map();
+const active = new Map();
 const address = (d, p) => [d.id,p.x,p.y,p.z].join("/");
 const near = (a,b) => (a.x-b.x)**2 + (a.y-b.y)**2 + (a.z-b.z)**2 <= 64;
 
@@ -42,22 +41,15 @@ function visitors(d, at) {
         d.spawnParticle("mzc:garden_wing",at,v);
     }
 }
-function bloom(b, p, [height,color,note,second]) {
-    const d = b.dimension, at = b.center(), id = p.id;
-    const token = water.get(id);
-    const fresh = token && token.dim===d.id && near(token.at, b.location);
+function bloom(b, [height,color,note,second]) {
+    const d = b.dimension, at = b.center();
     at.y = b.y + height/16;
     d.playSound("note.harp",at,{volume:.42,pitch:.68*2**(note/12)});
     petals(d,at,color);
     if (second) petals(d,at,second);
-    if (fresh) {
-        water.delete(id);
-        visitors(d,at);
-        d.playSound("chime.amethyst_block",at,{volume:.55,pitch:1.17});
-        stamp(p,"flower");
-    }
+    visitors(d,at);
+    d.playSound("chime.amethyst_block",at,{volume:.55,pitch:1.17});
 }
-
 function spray(b) {
     // At 58 degrees the nozzle is 9.02 px toward model +X (west) and
     // 4.58 px above the shelf. Re-read the yaw in case the player turns it.
@@ -131,22 +123,13 @@ function interact(e) {
             const key = address(d,loc)+"/"+p.id;
             if (active.has(key)) return;
             active.set(key,true);
-            system.runTimeout(()=>active.delete(key),5);
-            bloom(current,p,flower);
+            system.runTimeout(()=>active.delete(key),12);
+            bloom(current,flower);
             return;
-        }
-        if (id===can) {
-            const token = {at:loc,dim:d.id}, visitor = p.id;
-            water.set(visitor,token);
-            system.runTimeout(()=>{
-                if (water.get(visitor)===token) water.delete(visitor);
-            },300);
-            p.onScreenDisplay.setActionBar("§b装好水了 §f· 15 秒内空手点 8 格内的花，引来蝴蝶");
         }
         animate(current);
     });
 }
-world.afterEvents.playerLeave.subscribe(({playerId})=>water.delete(playerId));
 world.beforeEvents.playerInteractWithBlock.subscribe(interact);
 system.beforeEvents.startup.subscribe(({blockComponentRegistry:r})=>{
     const clear = ({block:b})=>active.delete(address(b.dimension,b.location));
