@@ -30,6 +30,41 @@ header:after{content:"";display:block;height:5px;border-block:2px solid #b38d4a;
 main.wrap{display:grid;grid-template-columns:1.22fr 1fr;gap:clamp(16px,2vw,32px);align-items:start;padding:24px 0 0}
 .map-col{min-width:0}
 .map-frame{border:1px solid #9e743d;background:#f7e9ca;padding:7px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #d1b480,0 5px 14px #5131111f;position:relative}
+.map-frame{container-type:inline-size}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) 24%;gap:7px;align-items:stretch}
+#board{position:relative;min-width:0;aspect-ratio:12/11}
+#plots{display:grid;grid-template-rows:auto repeat(2,minmax(0,1fr));gap:6px;min-height:0;contain:size}
+#plots h3{display:flex;justify-content:center;align-items:center;gap:6px;color:#ffedc9;background:var(--fir);font:600 clamp(12px,2.2cqw,16px)/2.3 var(--title);letter-spacing:1px}
+#plots h3 svg{color:#efcc8d;width:16px}
+.plot-choice{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#fff7e3;border:1px solid #b9945d;position:relative;gap:4px;padding:4px}
+.plot-choice:hover,.plot-choice[aria-pressed=true]{border-color:var(--berry);background:#fae3bc;box-shadow:inset 0 0 0 1px var(--berry)}
+.plot-choice[aria-pressed=true] b{color:var(--berry)}
+.plot-choice span{position:relative;width:100%;min-height:0;flex:1;overflow:hidden}
+.plot-choice img{object-fit:cover;width:100%;height:100%;position:absolute;inset:0}
+.plot-choice b{font:700 clamp(14px,2.6cqw,18px)/1.4 var(--title);letter-spacing:.07em}
+.plot-choice small{font-size:clamp(11px,2cqw,14px);line-height:1.5;white-space:nowrap;margin-bottom:.3em}
+.plot-choice svg{width:22px;height:22px;position:absolute;inset:50% 0 0 50%;transform:translate(-50%,-95%);color:#fff6ce;fill:#aa3825;filter:drop-shadow(0 2px 2px #16090580)}
+#plotPage{position:absolute;inset:0;background:#20473c;display:flex;align-items:center;justify-content:center;border:1px solid #886631;container-type:inline-size}
+#plan{width:100%;position:relative}
+#plan img{display:block;width:100%}
+#boundary{position:absolute;display:grid;place-items:center;outline:2px dashed #ffdf84;box-shadow:0 0 0 3px #543b23a1,inset 0 0 0 1px #543b23a1}
+#plotTitle,#town,#landing{padding:5px 10px;font-size:clamp(12px,3.2cqw,16px);background:#193d35f2;color:#fff4d5;border:1px solid #ffdfa1;border-radius:4px;box-shadow:0 2px 5px #221a1155}
+#town{position:absolute;top:8px;left:8px;z-index:1}
+#plotPage{overflow:hidden}
+#plotPage.lawn #landing{transform:translate(-50%,calc(-100% - 9px))}
+#plotPage.lawn #landing:before{top:auto;bottom:-16px}
+#town:hover{background:#8f3126}
+#landing{position:absolute;transform:translate(-50%,4px);font-size:clamp(11px,2.5cqw,13px);white-space:nowrap;padding:2px 6px}
+#landing:before{content:"";position:absolute;top:-11px;left:50%;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;border:2px solid #fff5c4;background:#ad3021}
+@container(max-width:545px){
+ .sheet{grid-template-columns:1fr;gap:5px}
+ #plots{contain:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 68px;gap:4px}
+ #plots h3{grid-column:1/-1;line-height:2.1;letter-spacing:2px}
+ .plot-choice{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr 1fr;gap:2px;padding:3px}
+ .plot-choice span{grid-row:span 2;height:100%}.plot-choice b{align-self:end;font-size:14px}
+ .plot-choice small{align-self:start;font-size:11px}
+}
+@container(max-width:330px){.plot-choice{grid-template-columns:31% 1fr}.plot-choice small{font-size:10px}.plot-choice b{font-size:13px}}
 #map{position:relative;overflow:hidden;aspect-ratio:12/11;isolation:isolate;border:1px solid #977547;background:#c9d2c2;container-type:inline-size;scroll-margin-top:10px;outline-offset:4px}
 #map.zoomed{cursor:grab;touch-action:none}#map.drag{cursor:grabbing}
 #field,#ground{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
@@ -114,10 +149,17 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  #place .loc{font-size:12px}input[type=search]{font-size:16px}
 }
 @container(max-width:510px){
- .pin span{padding:2px 4px;letter-spacing:0}.pin.special span{max-width:36px;white-space:normal}
+ .pin span{padding:2px 4px;letter-spacing:0}
  #target{max-width:156px;width:max-content;white-space:normal;font-size:12px;padding:3px 7px}
  #north{top:6px;left:6px;transform-origin:top left;transform:scale(.73)}
  .tools{right:6px;bottom:6px}.tools button{min-width:32px;height:32px}
+}
+.pin.special br{display:none}
+@container(max-width:413px){.pin.special br{display:block}}
+@container(max-width:355px){
+ .tools{bottom:4px;right:4px}
+ .tools button{min-width:28px;height:30px}
+ .pin[data-index="10"] span{max-width:36px;white-space:normal}
 }
 @media(max-width:380px){.mast .button .icon{display:none}.card i{font-size:9px}.index{padding:10px}.over{font-size:9px}.mast h1{font-size:24px}.mast .crest{width:39px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -152,12 +194,14 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  <use href="#holly" x="26" y="51" width="28" height="22"/>
 </svg>
 <div><div class="over">MIZUNO CRAFT</div><h1>星灯雪镇</h1></div>
-<div class="meta">水野圣诞馆漫游图<small>九大展区 · 展品索引 · 配乐手记</small></div>
+<div class="meta">水野圣诞馆漫游图<small>九大展区 · 自由建造 · 展品索引</small></div>
 <button class="button" id="openHelp"><svg class="icon"><use href="#book"/></svg>参观指南</button>
 </div></header>
 <main class="wrap">
 <section class="map-col" aria-label="展馆地图">
  <div class="map-frame">
+  <div class="sheet">
+  <div id="board">
   <div id="map" tabindex="0" aria-label="雪镇俯视图，点展区查看馆藏，放大后可拖动">
    <div id="field">
     <img id="ground" src="data:image/jpeg;base64,@@MAP@@" draggable="false" alt="星灯雪镇俯视图，北方朝上">
@@ -169,6 +213,15 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
     <button id="plus" title="放大" aria-label="放大"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
     <button id="home" title="查看全图" aria-label="查看全图"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
    </div>
+  </div>
+  <div id="plotPage" hidden>
+   <button type="button" id="town">‹ 返回雪镇</button>
+   <div id="plan"><img id="planImage" alt=""><div id="boundary"><strong id="plotTitle"></strong></div><span id="landing">传送落点</span></div>
+  </div>
+  </div>
+  <nav id="plots" aria-label="东侧自由建造区">
+   <h3><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>东侧自由建造区</h3>
+  </nav>
   </div>
  </div>
  <div id="place" aria-live="polite">
@@ -214,11 +267,11 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
 <footer class="wrap">Mizuno Craft　·　星灯雪镇　·　离线导览</footer>
 <dialog id="help">
  <div class="row between"><h2>在雪镇散步</h2><button id="close" class="button">关闭</button></div>
- <p><b>地图</b>　点地名查看展区和配乐。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
+ <p><b>地图</b>　点地名查看展区和配乐。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
- <p><b>自由建造</b>　用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《给明天留扇窗》。</p>
+ <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《给明天留扇窗》。</p>
  <button class="button listen" id="courtyard" aria-pressed="false">试听 20 秒</button>
  <p><b>音乐与飘雪</b>　配乐在游戏中播放。打开导览可调音量，参观设置里可关闭飘雪。</p>
 </dialog>
@@ -301,8 +354,49 @@ player.onplay=player.onpause=player.onended=playback;
 $("preview").onclick=()=>listen(currentHall);
 $("courtyard").onclick=()=>listen(9);
 $("help").onclose=()=>{if(playing===9)stop();};
-function describe(index){
-    const [name,,,hall,highlight,gate]=places[index];
+const plots=data.plots;
+const sizeOf=p=>p.ground+" 128 × "+p.depth;
+function selectPlot(p){
+    $("map").hidden=!!p;
+    $("plotPage").hidden=!p;
+    plotChoices.forEach((el,i)=>el.setAttribute("aria-pressed",String(p===plots[i])));
+    if(!p)return;
+    $("plotPage").classList.toggle("lawn",p.depth===128);
+    const pin=[.5+(p.gate[0]-384)/p.w,.5+(p.gate[2]-p.z)/p.h];
+    $("planImage").src="data:image/jpeg;base64,"+p.picture;
+    $("planImage").alt=p.name+"俯视图，北方朝上，金色虚线内可自由搭建";
+    const edge=$("boundary");
+    at(edge,[.5-64/p.w,.5-p.depth/2/p.h]);
+    edge.style.width=12800/p.w+"%";
+    edge.style.height=p.depth*100/p.h+"%";
+    at($("landing"),pin);
+    text("plotTitle",p.name+" · "+sizeOf(p));
+}
+const plotChoices=plots.map((p,i)=>{
+    const button=document.createElement("button");
+    button.className="plot-choice";
+    button.innerHTML='<span><img alt=""><svg class="icon" aria-hidden="true"><use href="#pin"/></svg></span><b></b><small></small>';
+    button.querySelector("img").src="data:image/jpeg;base64,"+p.picture;
+    button.querySelector("b").textContent=p.name;
+    button.querySelector("small").textContent=sizeOf(p);
+    button.setAttribute("aria-label",p.name+"，"+sizeOf(p)+" 格，查看建造范围和传送落点");
+    button.onclick=()=>{
+        describe(-1,p);
+        if($("board").getBoundingClientRect().top<0)
+            $("board").scrollIntoView({block:"start"});
+    };
+    $("plots").append(button);
+    return button;
+});
+$("town").onclick=()=>{
+    describe(selected>=0?results[selected][5]:placeIndex);
+    map.focus({preventScroll:true});
+};
+function describe(index,plot=null){
+    selectPlot(plot);
+    const [name,,,hall,highlight,gate]=plot
+        ? [plot.name,0,0,9,plot.feature+"。用指南针选择「"+plot.name+"」前往，潜行用指南针点方块返回。",plot.gate]
+        : places[index];
     if(currentHall!==hall)stop();
     currentHall=hall;
     playback();
@@ -323,7 +417,9 @@ const pins=places.map(([name,x,z,hall],i)=>{
     pin.className="pin"+(i>=9?" special":"");
     pin.dataset.index=i;
     const label=document.createElement("span");
-    label.textContent=name;pin.append(label);at(pin,uv(x,z));
+    label.textContent=name;
+    if(name==="圣诞水晶球")label.innerHTML="圣诞<br>水晶球";
+    pin.append(label);at(pin,uv(x,z));
     pin.onclick=()=>{
         district.value=hall;
         input.value=category.value="";
@@ -430,7 +526,10 @@ category.onchange=$("active").onchange=()=>filter(placeIndex);
 $("openHelp").onclick=()=>$("help").showModal();
 $("close").onclick=()=>$("help").close();
 document.addEventListener("keydown",e=>{
-    if(e.key==="Escape"&&selected>=0&&!$("help").open&&e.target!==input)showList();
+    if(e.key==="Escape"&&!$("help").open&&e.target!==input){
+        if(map.hidden)$("town").click();
+        else if(selected>=0)showList();
+    }
 });
 filter();
 </script>

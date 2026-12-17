@@ -171,6 +171,10 @@ def _visit():
     return (visit.replace("136.5,64,-128.5","168.5,64,-160.5").replace("136.5,67,-142.5","168.5,67,-174.5")
             .replace("-84.5,64,53.5","-116.5,64,85.5").replace("-86.5,65.4,53.5","-118.5,65.4,85.5")
             .replace("<170","<224").replace("四季馆", "星灯雪镇").replace("九馆纪念星", "圣诞纪念星")
+            .replace(':HALLS[n],song=', ':heading(p,n),song=')
+            .replace('change=n!==a.hall;', 'change=n!==a.hall||n===9&&(p.location.z< -96)!==(arrive[2]< -96);')
+            .replace('"§r在展馆潜行使用，前往筑梦庭院","§r在庭院潜行使用，返回参观处"',
+                     '"§r点方块打开导览，可选筑梦庭院或东岭雪原","§r在镇上潜行使用，直达筑梦庭院","§r在两处建造区潜行使用，返回参观处"')
             .replace("在樱树下启程，在彩窗前驻足。", "九枚印章，九盏小灯。")
             .replace('prop(p,"headings",true)', 'prop(p,"headings",false)'))
 
@@ -186,7 +190,9 @@ def _menu():
 
 
 def _main():
-    old = _read("main").replace("b.location.x-132","b.location.x-164")
+    studio = 'if(action==="studio"){studio(p);return;}'
+    old = (_read("main").replace("b.location.x-132","b.location.x-164")
+           .replace(studio, studio + '\n  if(action==="snowfield"){snowfield(p);return;}'))
     return (old[:old.index("async function arrive(")]
             + _part(old, "world.afterEvents.playerSpawn", " if(!compass&&!action)")
             + " if(!compass&&!action){pauseHints(e);return;}\n"

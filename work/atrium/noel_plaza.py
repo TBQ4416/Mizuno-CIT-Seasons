@@ -234,16 +234,23 @@ def _stall(s,q):
 
 def _desks(s):
     for x,z,kind,title in [(-4,16,'guide','展区导览'),(4,16,'music','音乐音量'),
-                           (-8,16,'studio','自由建造'),(8,16,'search','展品查询')]:
+                           (-8,16,'studio','筑梦庭院'),(8,16,'search','展品查询')]:
         a=s.sub(x,z)
         a.box(-1,1,0,1,1,0,WALNUT)
-        a.labelpoint(0,2,0,Z[0][2]+'\n'+title+'\n点击使用',kind=kind)
+        text=('自由建造\n'+title+'\n指南针可选\n点击前往' if kind=='studio'
+              else Z[0][2]+'\n'+title+'\n点击使用')
+        a.labelpoint(0,2,0,text,kind=kind)
         for side in (-1,1):
             a.p(side,2,0,SUN)
             a.p(side,3,0,slab('spruce'))
         a.p(0,3,0,WALNUT)
         a.d(225,0,3,1)
         a.p(0,4,0,'lantern')
+    # Readable at spawn, with three blocks clear between the two desk ends.
+    for x,kind,title,size in [(-2,'studio','筑梦庭院','草坪 128×128'),
+                              (2,'snowfield','东岭雪原','雪地 128×96')]:
+        s.p(x,1,16,WALNUT)
+        s.labelpoint(x,2,16,'自由建造\n'+title+'\n'+size+'\n点击前往',kind=kind)
 
 
 def plaza():

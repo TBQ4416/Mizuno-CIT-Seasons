@@ -10,6 +10,14 @@ export function district(x,z,y=64){
     return [[1,2,3],[8,0,4],[7,6,5]][z< -48?0:z>=49?2:1][x< -48?0:x>=49?2:1];
 }
 
+// Both building plots share a soundtrack and a return point, but have separate signs.
+function heading(p,n){
+    if(n!==9)return HALLS[n];
+    return p.location.z< -96
+        ? ["东岭雪原","§b","128 × 96 格雪地 · 木工棚 · 返回展馆"]
+        : ["筑梦庭院",HALLS[9][1],"128 × 128 格草坪 · 试装木亭 · 返回展馆"];
+}
+
 export async function snowfield(p){
     const dest=HALLS[9][5].find(t=>t[0]==="东岭雪原");
     if(await excursion(p,dest,"origin","space"))

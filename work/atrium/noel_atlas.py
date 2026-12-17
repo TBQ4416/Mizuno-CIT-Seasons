@@ -58,7 +58,17 @@ def catalog():
         ['圣诞水晶球', -158, 0, 8, '玻璃穹顶 · 雪村礼拜堂 · 水晶球观景台', locations['圣诞水晶球']],
         ['南门车站', 0, 150, 6, '南门钟楼 · 雪夜邮车 · 月光冰场', locations['南门钟楼']],
     ])
-    return dict(bounds=BOUNDS, halls=[a[0] for a in halls[:9]], places=places,
+    # The two eastern plots lie well outside the town plan. Each inset is a
+    # north-up orthographic view, with its entrance read from the travel menu.
+    plots = []
+    for name, z, ground, depth, feature, gate in [
+        ('东岭雪原', -160, '雪地', 96, '西侧木工棚，场边每隔 16 格设一盏定位灯', locations['东岭雪原']),
+        ('筑梦庭院', 0, '草坪', 128, '南侧木亭有补给箱、试装墙和吊梁', halls[9][4][1]),
+    ]:
+        # Centre each inset at (384, z). Keep the landing marker south of the plot.
+        assert gate[0] == 384.5 and gate[1] == 64 and z+depth/2 <= gate[2] < z+80
+        plots.append(dict(name=name, z=z, ground=ground, depth=depth, feature=feature, gate=gate))
+    return dict(bounds=BOUNDS, plots=plots, halls=[a[0] for a in halls[:9]], places=places,
                 tracks=data['TRACKS'], categories=data['CATEGORIES'], items=rows, notes=data['NOTES'],
                 previews=[preview(track[0]) for track in data['TRACKS']])
 
@@ -72,9 +82,24 @@ def document(data, jpeg):
 
 def atlas():
     import noel_views as nv
+    for_render = dict(aa=2, quality=1, daylight=.90, exp=.91, fog=0)
     data = catalog()
     background = nv.frame((-20, 74, 16), (-20, 0, 15.999), width=2016, height=1848,
-                          ortho=308, aa=2, quality=1, daylight=.90, exp=.91, fog=0)
+                          ortho=308, **for_render)
+    for plot in data['plots']:
+        # Crop the snow view vertically to keep the neighbouring plot and
+        # unbuilt terrain outside the frame. Use its exact extent for pins.
+        height = plot['depth'] + 30
+        width = round(height * 12/11)
+        if width < 164:
+            width = 164
+        plot.update(w=width, h=height)
+        z = plot['z']
+        plan = nv.frame((384, 74, z), (384, 0, z-.001), width=width*6, height=height*6,
+                        ortho=height, **for_render)
+        jpeg = io.BytesIO()
+        plan.save(jpeg, 'JPEG', quality=87)
+        plot['picture'] = base64.b64encode(jpeg.getvalue()).decode('ascii')
     picture = io.BytesIO()
     background.save(picture, 'JPEG', quality=90)
     save(OUT/'Mizuno_Christmas_Atlas.html', document(data, picture.getvalue()))

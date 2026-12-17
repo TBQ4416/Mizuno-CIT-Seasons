@@ -1,6 +1,17 @@
 """Package a real Bedrock save and test independent copies. Windows, BDS 1.26.70.3."""
+import io
+import json
+import os
+import shutil
+import struct
+import sys
+import time
+import zipfile
+
+from common import BP, RP, D, WORK, OUT, SOURCE, sha, save, read
+import nbtlib as nb
+from baker import Session, last, level, nbt, newdir, reference, stack, unzip
 from noel import DIR, SCORE, TITLE, restore_town
-from baker import *
 from noel_guide import build_guide
 from inspectdb import assess, openCopy
 from deliver import archiveTree, zipfiles, checkzip
@@ -9,6 +20,20 @@ FILE = OUT/'Mizuno_Christmas_1.0.0.mcworld'
 CANDIDATE = DIR/FILE.name
 PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
          'resource': {'score':SCORE, 'mzc':RP, 'mizuno':WORK/'mizuno'}}
+
+
+def resource_manifest(raw):
+    """Enable Vibrant Visuals on world-local copies only. Keep pack identities."""
+    doc = json.loads(raw.decode('utf-8-sig'))
+    assert any(m['type'] == 'resources' for m in doc['modules'])
+    caps = doc.setdefault('capabilities', [])
+    minimum = doc['header']['min_engine_version']
+    if 'pbr' in caps and minimum >= [1, 21, 120]:
+        return raw
+    if 'pbr' not in caps:
+        caps.append('pbr')
+    doc['header']['min_engine_version'] = max(minimum, [1, 21, 120])
+    return json.dumps(doc, ensure_ascii=False, indent=2).encode('utf8')
 
 
 def header(folder, lab=False):
@@ -47,6 +72,13 @@ def game_test():
     main = scripts/'main.js'
     save(main, main.read_text('utf8')+'\nimport "./noel_test.js";\n')
     shutil.copyfile(D/'noel_test.js', scripts/'noel_test.js')
+    # stack() normally hard-links packs. Write the world-specific manifests
+    # into independent files so testing can never modify a source pack.
+    for name, source in PACKS['resource'].items():
+        target = world/'resource_packs'/name
+        shutil.copytree(source, target, copy_function=os.link, ignore=lambda folder, names:
+                        ['manifest.json'] if source.samefile(folder) else [])
+        save(target/'manifest.json', resource_manifest((source/'manifest.json').read_bytes()))
     stack(world, PACKS['behavior'], PACKS['resource'])
 
     def check(s):
@@ -77,11 +109,23 @@ def archive():
     files.extend((p, 'db/'+k) for p,k in archiveTree(world/'db') if k not in {'LOG','LOCK','LOG.old'})
     for layer, packs in PACKS.items():
         for name, root in packs.items():
-            files.extend((p, layer+'_packs/'+name+'/'+k) for p,k in archiveTree(root))
+            for p, k in archiveTree(root):
+                if layer == 'resource' and k == 'manifest.json':
+                    p = resource_manifest(p.read_bytes())
+                files.append((p, layer+'_packs/'+name+'/'+k))
     assert not any(k.endswith(('.log.txt','.bak','.tmp','desktop.ini','noel_test.js')) for p,k in files)
     print('Packaging',len(files),'files',flush=True)
     zipfiles(files, CANDIDATE)
     assert checkzip(CANDIDATE) == len(files)
+
+
+def doc_title(z):
+    # This description comes from the Christmas guide, independent of the
+    # archive header. An imported legacy title must not pass a self-check.
+    guide = json.loads(z.read('behavior_packs/guide/manifest.json').decode('utf-8-sig'))
+    title = guide['header']['description']
+    assert '星灯雪镇' in title
+    return title
 
 
 def quality(path):
@@ -92,7 +136,7 @@ def quality(path):
         names = set(z.namelist())
         assert names == set(k for k in names if '/builder/' not in k and '/noel_test' not in k)
         assert 'db/'+z.read('db/CURRENT').decode().strip() in names
-        assert z.read('levelname.txt').decode() == TITLE
+        assert z.read('levelname.txt').decode() == TITLE == doc_title(z)
         assert z.read('world_icon.jpeg').startswith(b'\xff\xd8')
         doc = lambda k: json.loads(z.read(k).decode('utf-8-sig'))
         bundle = {}
@@ -100,6 +144,11 @@ def quality(path):
             assert doc('world_'+layer+'_packs.json') == [reference(p) for p in packs.values()]
             for name in packs:
                 m = doc(f'{layer}_packs/{name}/manifest.json')
+                if layer == 'resource':
+                    assert m['capabilities'].count('pbr') == 1
+                    assert m['header']['min_engine_version'] >= [1, 21, 120]
+                else:
+                    assert 'pbr' not in m.get('capabilities', [])
                 bundle[m['header']['uuid']] = m
         assert len(bundle) == 5
         for m in bundle.values():
@@ -114,7 +163,14 @@ def quality(path):
                 keys = {k for k in orig.namelist() if not k.endswith('/')}
                 assert {k[len(prefix):] for k in names if k.startswith(prefix)} == keys
                 for name in keys:
-                    assert orig.read(name) == z.read(prefix+name), name
+                    raw = orig.read(name)
+                    if name == 'manifest.json' and prefix == 'resource_packs/mizuno/':
+                        expected = json.loads(raw.decode('utf-8-sig'))
+                        expected.update(capabilities=['pbr'])
+                        expected['header']['min_engine_version'] = [1, 21, 120]
+                        assert expected == doc(prefix+name)
+                    else:
+                        assert raw == z.read(prefix+name), name
                 return len(keys)
         assert sha(SOURCE) == '51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2'
         counts = [same(SOURCE,'resource_packs/mizuno/')]

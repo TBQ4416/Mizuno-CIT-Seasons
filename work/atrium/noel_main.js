@@ -1,6 +1,6 @@
 import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
 import {WIDE} from "./data.js";
-import {snow} from "./visit.js";
+import {snow, snowfield} from "./visit.js";
 
 const wide=new Set(WIDE);
 async function arrive(p,initial){
@@ -11,7 +11,7 @@ async function arrive(p,initial){
     if(initial&&!prop(p,"checkedIn",false)){
         if(!await go(p,HALLS[0][4],false))return;
         put(p,"checkedIn",true);
-        tell(p,"§f圣诞快乐！空手点装饰，用指南针点方块打开导览。");
+        tell(p,"§f圣诞快乐！点两侧的「自由建造」牌，或用指南针点方块打开导览。");
     }else wander(p);
 }
 

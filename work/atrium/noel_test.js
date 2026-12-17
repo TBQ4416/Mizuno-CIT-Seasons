@@ -72,7 +72,26 @@ async function test(){
         }
         check(protectedCell({x:0,y:63,z:20})&&!protectedCell({x:384,y:64,z:61}),"guard");
         log("welcome, signboards and compass OK");
+        const east=HALLS[9][5].find(t=>t[0]==="东岭雪原")[1];
+        for(const [x,kind,dest] of [[-2,"studio",HALLS[9][4][1]],[2,"snowfield",east]]){
+            const sign={x,y:65,z:17};
+            check(PANELS.some(([u,y,z,k])=>u===x&&y===65&&z===17&&k===kind),kind+" action");
+            check(d.getBlock(sign).typeId.endsWith("_sign")&&protectedCell(sign),kind+" spawn sign");
+            p.lookAtLocation({x:x+.5,y:65.5,z:17.9});
+            await wait(3);
+            await use(0,sign,Direction.South);
+            await reach(dest,9);
+            await use(0,{x:384,y:63,z:x<0?66:-110},Direction.Up,true);
+            await reach(start,0);
+            log(kind+" spawn sign and return OK");
+        }
 
+        // Release sneak, let the last sign's interaction cooldown expire and
+        // aim at the paving before opening the regular compass menu.
+        p.isSneaking=false;
+        p.lookAtLocation({x:.5,y:64,z:19.5});
+        await wait(12);
+        check(!p.isSneaking&&bag().getItem(0)?.typeId===COMPASS,"ready to tour");
         for(let i=0;i<9;i++){
             if(i){
                 await choose(["九馆地图",HALLS[i][0],"到达展区入口"]);
@@ -136,7 +155,6 @@ async function test(){
         await reach(origin,r[5]);
         check(count(p)===9&&stars().length===1,"progress after return");
 
-        const east=HALLS[9][5].find(t=>t[0]==="东岭雪原")[1];
         await choose(["东岭雪原"]);
         await reach(east,9);
         const snowy={x:384,y:63,z:-114};
