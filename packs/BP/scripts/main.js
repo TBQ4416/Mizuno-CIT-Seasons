@@ -18,3 +18,6 @@ import "./workshop.js";
 import "./post.js";
 import "./garden.js";
 import "./pond.js";
+import "./orchard.js";
+import "./stove.js";
+import "./kitchen.js";

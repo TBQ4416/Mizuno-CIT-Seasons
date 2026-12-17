@@ -19,6 +19,11 @@ BUTTERFLIES = [
     ('garden','dandelion_2',.95,.86, 8,FLIGHT),
     ('garden','dandelion_1',.95,.96, 12,FLIGHT),
 ]
+STOVE = [
+    ('stove','raw_beef_1',.59,.39, 5,[(1,5),(0,3),(1,4),(0,3),(1,3),(0,4),(1,4)]),
+    ('stove','sugar_2',.47,.41, 15,[(1,5),(0,4),(1,5),(0,4),(1,6)]),
+    ('stove','cauldron_3',.61,.41, 26,[(1,4),(0,4),(1,5),(0,5),(1,8)]),
+]
 SHOTS = [
     ('garden','water_bucket_3',.41,.46, 4,[(1,2),(2,2),(3,2),(4,18),(3,2),(2,2),(1,2)]),
     ('pond','bucket_of_salmon_0',.33,.715, 49,LEAP),
@@ -61,9 +66,10 @@ def frame(family,key,elevation,height,pose,texture_frame=None):
     geo = read(MODELS/(name+'.geo.json'))['minecraft:geometry']
     shape = next(s for s in geo if s['description']['identifier'] ==
                  'geometry.mzc.'+name+(f'_0_{pose}' if pose else ''))
-    eye = unit([.38,elevation,1])
+    eye = unit([1.55 if key == 'raw_beef_1' else .38,elevation,1])
     right = unit(np.cross([0,1,0],eye))
-    scale = {'blue_orchid_1':1.94, 'dandelion_2':2.18, 'dandelion_1':1.46}.get(key,1.18)
+    scale = {'blue_orchid_1':1.94, 'dandelion_2':2.18, 'dandelion_1':1.46,
+             'raw_beef_1':1.31, 'sugar_2':1.59, 'cauldron_3':1.49}.get(key,1.18)
     camera = np.stack((right,-np.cross(eye,right),eye),axis=1)*SIZE*scale
     light = unit([-.36,.9,.67])
     dim=SIZE*2
@@ -91,9 +97,12 @@ def frame(family,key,elevation,height,pose,texture_frame=None):
         z=v[0,2]+s*axes[0,2]+t*axes[1,2]
         u,w,du,dw,eu,ew,idx,_=q[9:]
         pixels=textures[idx]
-        col=np.clip(((u+du*s+eu*t)*16).astype(int),0,15)
-        row=np.clip(((w+dw*s+ew*t)*16).astype(int),0,15)
-        rgba=pixels[row+16*(texture_frame or 0),col]
+        # quad() normalizes a 16-unit UV square. The cooking pot uses a
+        # 32-pixel atlas in that square. Preserve the earlier sample crops.
+        tile=pixels.shape[1] if family=='stove' else 16
+        col=np.clip(((u+du*s+eu*t)*tile).astype(int),0,tile-1)
+        row=np.clip(((w+dw*s+ew*t)*tile).astype(int),0,tile-1)
+        rgba=pixels[row+tile*(texture_frame or 0),col]
         use=(s>=0)&(s<1)&(t>=0)&(t<1)&(z>zbuf[box])&(rgba[:,:,3]>96)
         zbuf[box][use]=z[use]
         rgb[box][use]=np.clip(rgba[use,:3]*(.69+.43*max(0,n@light)),0,255)
@@ -127,3 +136,4 @@ if __name__=='__main__':
     preview(SHOTS, 106, "creek-preview.gif")
     preview(POND, 42, "pond-preview.gif")
     preview(BUTTERFLIES, 50, "butterfly-preview.gif", flipbook=True)
+    preview(STOVE, 61, "stove-preview.gif")

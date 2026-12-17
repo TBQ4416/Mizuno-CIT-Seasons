@@ -7,6 +7,7 @@ import gardenart
 import momentart
 import pondart
 import postart
+import stoveart
 from common import RP, bp, read
 from viewmesh import turn
 from wallcheck import DIR, GEO, TURN, components, rotate
@@ -16,6 +17,7 @@ FAMILIES = {
     'pond': pondart.HINTS,
     'post': postart.COUNTS,
     'show': momentart.COUNTS,
+    'stove': stoveart.HINTS,
 }
 
 

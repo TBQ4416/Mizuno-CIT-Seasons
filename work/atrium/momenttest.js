@@ -52,7 +52,10 @@ async function run(){
             p.isSneaking=false;
             await wait(2);
         }
-        check(at(2).typeId==="mzc:water_bucket_3","creek opener");
+        check(at(2).typeId==="mzc:cauldron_3","kitchen opener");
+        await tap(at(2).below(),next);
+        await wait(10);
+        check(at(2).typeId==="mzc:water_bucket_3","creek shelf");
         await tap(at(2).below(),next);
         await wait(15);
         inspect();

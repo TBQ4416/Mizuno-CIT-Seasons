@@ -51,6 +51,14 @@ def wall_addon():
   assert not set(ids).intersection(creek)
   creek.update(dict.fromkeys(ids,art))
  assert len(creek)==37 and creek.keys()<=read(WORK/'HINTS.json').keys()
+ import orchardart, stoveart, kitchenart
+ hints=read(WORK/'HINTS.json')
+ for art in (orchardart,stoveart,kitchenart):
+  art.generate(check=True)
+  assert not art.HINTS.keys() & creek.keys()
+  assert art.HINTS.items() <= hints.items()
+  creek.update(dict.fromkeys(art.HINTS,art))
+ assert len(creek)==37+35
  momentart.generate(check=True)
  posecheck.verify()
  leafart.generate(check=True)
@@ -109,7 +117,7 @@ def wall_addon():
      assert doc==baseline,name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.20.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.21.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -120,7 +128,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,20]:return wall_addon()
+ if version==[1,2,21]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

@@ -74,6 +74,9 @@ async function run(){
             if(!flowers.includes(i))check(state(b,pose(i))===0,"pose not reset "+keys[i]);
             check(!bag.getItem(8),"unexpected item");
         }
+        check(at(2).typeId==="mzc:cauldron_3","kitchen opener");
+        await tap(at(2).below(),next);
+        await wait(10);
         inspect();
         // Start with the former rewards. No casts, watering, letters or stamps yet.
         await visit(14,94);

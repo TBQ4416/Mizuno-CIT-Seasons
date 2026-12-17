@@ -5,6 +5,11 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const KITCHEN=[
+  "raw_beef_1","sugar_2","cauldron_3","cauldron_2","barrel_2",
+  "apple_1","golden_apple_1","sweet_berries_1","glow_berries_1","egg_0",
+  "honey_bottle_1","milk_bucket_7","heavy_weighted_pressure_plate_0","bowl_5c","milk_bucket_4"
+];
 const CREEK=[
   "blue_orchid_1","sunflower_0","water_bucket_3","pink_tulip_0a","dandelion_1",
   "bucket_of_tropical_fish_0","bucket_of_cod_0","fishing_rod_1","bucket_of_salmon_0","bucket_of_pufferfish_0",
@@ -15,6 +20,24 @@ const MOMENTS=[
   "potion_0","splash_potion_0","cauldron_0a","lingering_potion_0","enchanted_book_1",
   "gold_block_0","light_weighted_pressure_plate_0","book_and_quill_4","chest_0","gold_block_1"
 ];
+// The opening exhibits share a menu order, a viewing angle and a free hand.
+// "kitchen" is already the full cookware category in saved galleries.
+const SHOWCASES=[
+  {id:"kitchen_demo",keys:KITCHEN,title:"炉边小厨",subtitle:"果篮、汤锅与接煎蛋",icon:"egg",hints:[
+    "§6炉边小厨 §f· 空手点正前方的汤锅掀盖。沿两侧通道往里走，第二排有会画爱心的甜浆果篮。",
+    "§e接煎蛋 §f· 点第一排右数第二个单柄锅，看到绿色「§a接！§f」再点。连续接住三次过关，潜行点锅退出。",
+    "§6第三排 §f· 点厨房秤计时，点餐具的左、中、右听不同的音，点白瓷杯看游戏时间。"
+  ]},
+  {id:"creek",keys:CREEK,title:"花溪邮局",subtitle:"引蝶、跃鱼与书信",icon:"paper",hints:[
+    "§a花溪邮局 §f· 空手点任意一件就能玩。点花招蝶，点鱼桶看小鱼跃出水面。",
+    "§6第三排 §f· 翻书读诗、拆信读短笺，或点最右边的卷轴听《花溪小夜曲》。"
+  ]},
+  {id:"moments",keys:MOMENTS,title:"茶香与星光",subtitle:"茶会、炼金与回声琴",icon:"book_enchanted",hints:[
+    "§6茶香与星光 §f· 空手点茶具或滴滤壶，看看杯口的爱心。点坩埚能轮流欣赏七种星光。",
+    "§e第三排 §f· 点电脑开始回声琴，按亮灯顺序点左、中、右，潜行退出。"
+  ]}
+];
+const showcase=id=>SHOWCASES.find(g=>g.id===id);
 const SAMPLE_FLOWERS=["minecraft:poppy","minecraft:red_tulip","minecraft:cornflower"];
 const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","je_cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
 const CONNECT=["glass_blue","je_oak_fence","glass_cyan","je_oak_fence_gate","glass_yellow","glass_brown","glass_gray","glass_light_blue","glass_light_gray","glass_lime","glass_magenta","glass_orange","glass_pink","glass_purple","glass_red"];
@@ -291,8 +314,8 @@ function featured(){
   return {title:"馆藏精选",keys:["bed_1","birch_sapling_2","chest_10","oak_sapling_0_top","lantern_0","milk_bucket_3","cookie_0","painting_decor_30a","torch_3a","bread_6","spruce_sign_bakery","snow_block_1","barrel_0","rabbit_hide_1","water_bottle_2"]};
 }
 function listFor(ref){
-  if(ref.id==="creek")return {title:"花溪邮局",keys:CREEK};
-  if(ref.id==="moments")return {title:"茶香与星光",keys:MOMENTS};
+  const demo=showcase(ref.id);
+  if(demo)return demo;
   if(ref.id==="vases")return {title:"插花",keys:VASES};
   if(ref.id==="wall")return {title:"壁挂试转",keys:WALL};
   if(ref.id==="toys")return {title:"玩偶合奏",keys:TOYS};
@@ -316,7 +339,7 @@ function view(player,cafeView,shelf=""){
   const seat=player.getComponent("minecraft:riding")?.entityRidingOn;
   if(seat?.typeId==="mzc:wood_seat")seat.getComponent("minecraft:rideable")?.ejectRider(player);
   // Aim at the centre of the first counter.
-  if(!cafeView&&(shelf==="vases"||shelf==="moments"||shelf==="creek")){
+  if(!cafeView&&(shelf==="vases"||showcase(shelf))){
     player.teleport(point(.5,0,-5.95),{dimension:dim(),rotation:{x:7.5,y:180}});
     return;
   }
@@ -324,17 +347,10 @@ function view(player,cafeView,shelf=""){
   const focus=cafeView?point(.5,1.55,-1.6):point(.5,shelf==="wall"?2:1.85,-9.5);
   player.teleport(here,{dimension:dim(),facingLocation:focus});
 }
-function creekHint(player){
+function showcaseHint(player,group){
   const bag=player.getComponent("minecraft:inventory").container;
   if(!bag.getItem(8))player.selectedSlotIndex=8;
-  player.sendMessage("§a花溪邮局 §f· 空手点任意一件就能玩。点花招蝶，点鱼桶看小鱼跃出水面。");
-  player.sendMessage("§6第三排 §f· 翻书读诗、拆信读短笺，或点最右边的卷轴听《花溪小夜曲》。");
-}
-function momentHint(player){
-  const bag=player.getComponent("minecraft:inventory").container;
-  if(!bag.getItem(8))player.selectedSlotIndex=8;
-  player.sendMessage("§6茶香与星光 §f· 空手点茶具或滴滤壶，看看杯口的爱心。点坩埚能轮流欣赏七种星光。");
-  player.sendMessage("§e第三排 §f· 点电脑开始回声琴，按亮灯顺序点左、中、右，潜行退出。");
+  for(const hint of group.hints)player.sendMessage(hint);
 }
 function vaseHint(player){
   player.sendMessage("§6插花 §f· 手持虞美人点正前方的陶罐，换一朵花再点可换花，空手点可取回。用装饰旋转杖调整朝向。");
@@ -362,8 +378,7 @@ function showPage(player,ref,move=true){
   const n=failures;
   writeShelves(keys,ref.id);
   if(move)view(player,false,ref.id);
-  if(player&&ref.id==="creek")creekHint(player);
-  if(player&&ref.id==="moments")momentHint(player);
+  if(player&&group.hints)showcaseHint(player,group);
   if(player&&ref.id==="vases"){
     loadTools(player);
     vaseHint(player);
@@ -410,17 +425,17 @@ function showPage(player,ref,move=true){
     player.sendMessage("§6双扇百叶窗 §f· 第一排从左到右是白桦木、橡木、云杉木。空窗洞请点窗台上表面，装好玻璃后可点玻璃正面。双扇窗横跨多格，朝向在放置时确定。");
   }
   if(player&&ref.id==="review"&&index===0)player.sendMessage("§6复查提示 §f· 贴近后缓慢横移，再退远看文字、瓶身标签和灯底。双烛的烛火会按原贴图轮流明灭。");
-  if(player&&ref.id!=="moments"&&ref.id!=="creek"){
+  if(player&&!group.hints){
     player.sendMessage("§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+keys.length+" 件，沿左右通道向里查看。");
-    if(failures!==n)player.sendMessage("§e部分展品未放置成功，请检查资源包和行为包。");
   }
+  if(player&&failures!==n)player.sendMessage("§e部分展品未放置成功，请检查资源包和行为包。");
 }
 function turn(player,amount){
   const old=page||{id:"life",index:0};
   const last=Math.ceil(listFor(old).keys.length/pageSize(old.id))-1;
   let ref={...old,index:old.index+amount};
   if(old.id==="featured"||((ref.index<0||ref.index>last)&&old.id!=="query")){
-    const order=[{id:"creek",keys:CREEK},{id:"moments",keys:MOMENTS},{id:"vases",keys:VASES},{id:"wall",keys:WALL},{id:"life",keys:LIFE},{id:"toys",keys:TOYS},{id:"beds",keys:BEDS},{id:"links",keys:CONNECT},...G];
+    const order=[...SHOWCASES,{id:"vases",keys:VASES},{id:"wall",keys:WALL},{id:"life",keys:LIFE},{id:"toys",keys:TOYS},{id:"beds",keys:BEDS},{id:"links",keys:CONNECT},...G];
     const i=order.findIndex(g=>g.id===old.id);
     const g=order[(i<0?(amount>0?0:order.length-1):i+amount+order.length)%order.length];
     ref={id:g.id,index:amount>0?0:Math.ceil(g.keys.length/pageSize(g.id))-1};
@@ -497,10 +512,9 @@ async function directory(player){
   if(!location||busy)return;
   const current=page||{id:"life",index:0};
   const opts=new ActionFormData().title("暖木陈列馆 · "+ALL.length+" 件")
-    .body("分类每页最多三排，每排五件。空手点展品体验互动，潜行用指南针取样。合并款会发放基础物品。换展会清空展台、插花、床铺和框中物品。请先取回物品，在展台外自由搭建。")
-    .button("花溪邮局  ·  引蝶、跃鱼与书信","textures/items/paper")
-    .button("茶香与星光  ·  茶会、炼金与回声琴","textures/items/book_enchanted")
-    .button("插花  ·  "+VASES.length+" 款陶罐、花盆与编篮","textures/items/flower_pot")
+    .body("分类每页最多三排，每排五件。空手点展品体验互动，潜行用指南针取样。合并款会发放基础物品。换展会清空展台、插花、床铺和框中物品。请先取回物品，在展台外自由搭建。");
+  for(const g of SHOWCASES)opts.button(g.title+"  ·  "+g.subtitle,"textures/items/"+g.icon);
+  opts.button("插花  ·  "+VASES.length+" 款陶罐、花盆与编篮","textures/items/flower_pot")
     .button("壁挂试转  ·  "+WALL.length+" 款","textures/items/mzc_wall_rotator")
     .button("玩偶合奏  ·  "+TOYS.length+" 款玩偶与音符盒")
     .button("互动体验  ·  彩球、树叶与茶点","textures/items/cake")
@@ -521,7 +535,7 @@ async function directory(player){
   for(const g of G)opts.button((current.id===g.id?"◆ ":"")+g.title+"  ·  "+g.keys.length);
   const a=await opts.show(player);
   if(a.canceled)return;
-  const quick=["creek","moments","vases","wall","toys","life","beds","lightSwitch","links"];
+  const quick=[...SHOWCASES.map(g=>g.id),"vases","wall","toys","life","beds","lightSwitch","links"];
   const target=quick[a.selection];
   if(target==="lightSwitch"){toggleLight(player);return;}
   if(target){showPage(player,{id:target,index:0});return;}
@@ -558,8 +572,8 @@ function welcome(player){
   if(!player.hasTag("mzc_gallery_user"))player.addTag("mzc_gallery_user");
   loadTools(player);
   player.sendMessage("§6暖木陈列馆 · "+VERSION+" §f指南针打开目录或返回茶室，潜行用指南针取样。羽毛下一页，纸上一页。");
-  if(page?.id==="creek")creekHint(player);
-  else if(page?.id==="moments")momentHint(player);
+  const demo=showcase(page?.id);
+  if(demo)showcaseHint(player,demo);
   else if(page?.id==="vases")vaseHint(player);
   else wallHint(player);
   player.sendMessage("§e换页会清空展台、插花和框中物品。§f想保留作品，请在展台外搭建。");
@@ -592,8 +606,8 @@ function init(player,attempt=0){
     room();
     if(dim().getBlock(point(0,-1,6))?.typeId!=="minecraft:dark_oak_planks")throw Error("无法搭建地板");
     cafe();
-    page={id:"creek",index:0};
-    writeShelves(CREEK,"creek");
+    page={id:SHOWCASES[0].id,index:0};
+    writeShelves(SHOWCASES[0].keys,page.id);
     world.setDynamicProperty("mzc:catalog",JSON.stringify(page));
     cmd("setworldspawn "+pos(0,0,6),true);
     world.setDynamicProperty(stateKey,JSON.stringify(location));
@@ -622,6 +636,7 @@ function pauseHints(event){
   const key=event.block.typeId.slice(ID.length);
   if(event.block.typeId.startsWith(ID)&&(event.itemStack?.typeId==="mzc:wall_rotator"||HINTS[key])){
     const duration=key==="book_10"||key==="book_and_quill_4"?115:
+      key==="heavy_weighted_pressure_plate_0"?100:key==="cauldron_2"?85:
       key.startsWith("cauldron_4")||key==="water_bucket_3"||key.startsWith("book_and_quill_")?75:42;
     recentInteractions.set(event.player.id,system.currentTick+duration);
   }
@@ -681,7 +696,8 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   else if(message==="tools")loadTools(sourceEntity);
   else if(message==="shutters")showPage(sourceEntity,{id:"shutters",index:0});
   else if(message==="icons")takeIcons(sourceEntity);
-  else if(message==="creek"||message==="moments"||message==="vases"||message==="wall"||message==="life"||message==="links"||message==="beds"||message==="toys")showPage(sourceEntity,{id:message,index:0});
+  else if(message==="kitchen")showPage(sourceEntity,{id:"kitchen_demo",index:0});
+  else if(showcase(message)||message==="vases"||message==="wall"||message==="life"||message==="links"||message==="beds"||message==="toys")showPage(sourceEntity,{id:message,index:0});
   else if(message==="light")toggleLight(sourceEntity);
   else if(message==="depth")showPage(sourceEntity,{id:"depth",index:0});
   else if(message==="front")showPage(sourceEntity,{id:"front",index:0});
