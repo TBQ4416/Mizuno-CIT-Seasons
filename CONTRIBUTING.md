@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.27 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.28 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -62,11 +62,15 @@ python work/atrium/keepsakeart.py --check --preview
 python work/atrium/pockettest.py
 ```
 
+## 互动图案对照
+
+在根目录运行 `python -B work/atrium/interactionpreview.py`，读取 1.2.27 和 1.2.28 两个独立包的图集，用同一份画板落点和相同的图案尺寸生成对照图。旧版四芒星使用当时的颜色乘数。图中不模拟游戏光照。
+
 ## 小小创作室
 
 `room.js` 用 `STUDIO` 列出专题的 15 件，`STUDIO_ALL` 加入其余 11 件。用 `/scriptevent mzc:gallery studio` 回到创作室，或用 `/scriptevent mzc:gallery 创作` 进入两页搜索。换展会移除展位内的画板和盆景实体。已保存的个人画作、录音、阅读分支和结局按世界、玩家和款式隔离。
 
-- `chalk.js` 在输入事件发生时把视线投到画面上，触屏取点击位置。斜放或壁转时，五幅画使用较宽的选区。点击后的绘制、井字棋和熄灯逻辑共用一块画板。每行按五进制存为 0 到 15624 的整数。
+- `chalk.js` 在输入事件发生时把视线投到画面上，触屏取点击位置。斜放或壁转时，五幅画使用较宽的选区。点击后的绘制、井字棋和熄灯逻辑共用一块画板。每行按五进制存为 0 到 15624 的整数。木框、粉笔笔触和熄灯格共用 `mzc_chalk.png`，改图时保留 UV 和色号顺序，以兼容已有画作。
 - `topiary.js` 按玩家视角将三根枝条排为左、中、右。枝条高度存在原盆器上的独立实体中。两个模块都用[基岩版同步实体属性](https://learn.microsoft.com/en-us/minecraft/creator/documents/introductiontoentityproperties?view=minecraft-bedrock-stable)驱动模型，原方块排列数量不变。
 - `beat.js` 只记录同一件装饰上的音区和相邻点击间隔。回放在模拟刻上调度。单次误触不覆盖已保存的乐句。
 - `story.js` 用低两位保存分支，随后四位记录结局。离开书本再回来或停顿六秒后，先显示书签所在的选项，下一次点击才选择。
@@ -108,7 +112,7 @@ python -B work/atrium/fairpreview.py
 `work/atrium/room.js` 的 `TRAVEL` 数组定义旅人工坊的 15 件展品。目录名为 `travel_demo`，也可用 `/scriptevent mzc:gallery travel` 返回。空手入口同时处理原生方块组件及互动事件，测试时要检查一次点击只触发一次。
 
 - `handcraft.js` 和 `handcraftart.py` 负责 14 件木工、油漆和建筑装饰。铺地按两个端点的方块坐标算水平矩形。运行 `python -B work/atrium/travelpreview.py` 从包内模型和粒子图集生成动图。
-- `wayfinder.js` 和 `wayfinderart.py` 负责 12 件旅行用品。主世界出生点使用世界默认坐标。路标和秒表按玩家暂存，退出时清理。地图指针采用世界方向，星图面向读者。
+- `wayfinder.js` 和 `wayfinderart.py` 负责 12 件旅行用品。主世界出生点使用世界默认坐标。路标和秒表按玩家暂存，退出时清理。地图指针采用世界方向，星图面向读者。`mzc_chart.png` 的 19 帧依次绘制北斗七星、仙后座和猎户座，每两刻刷新一次。星图画完后再保持十次刷新，重复点击会停止上一张图的刷新。
 - `voyage.js` 和 `voyageart.py` 负责 13 件书信和宝箱。猜宝石按开局视角固定三条轨迹，用方块点击位置或视线投影判断选择。首次交互后 62 刻可以猜，等候 200 刻无人选择则结束。切换展品、拆除、退出均会终止回调。
 
 三个生成器均支持 `--check`。修改时同步 `work/atrium/build/HINTS.json`。在根目录运行以下检查。
@@ -118,6 +122,7 @@ node --experimental-vm-modules work/atrium/handcraftcheck.mjs
 node --experimental-vm-modules work/atrium/wayfindercheck.mjs
 node --experimental-vm-modules work/atrium/voyagecheck.mjs
 python -B work/atrium/traveltest.py
+python -B work/atrium/compasspreview.py
 ```
 
 服务器测试在成品小房间副本内检查 39 件展品的音效、粒子调用、提示顺序、换展与中断。客户端复核时，留意油漆绘图的逐帧变化、蓝宝石的位置和金贝壳交换时的轨迹。
@@ -130,7 +135,7 @@ python -B work/atrium/traveltest.py
 - `orchardart.py` 和 `orchard.js` 处理 11 件果蔬装饰。七张粒子贴图从 `inputs/original.mcpack` 原样提取，放在独立目录，不覆盖物品栏图标。
 - `kitchenart.py` 和 `kitchen.js` 处理其余 21 件。煎蛋的飞行时间与可接取窗口共用同一份时长。回放和计时只保留在当前游戏内，按维度与坐标隔离。三个生成器都支持 `--check`，修改提示后同步更新 `work/atrium/build/HINTS.json`。
 
-运行 `node --experimental-vm-modules work/atrium/kitchencheck.mjs` 测试接取时机、多人占用、计时、报时和 16 个方向的餐具演奏。打包后运行 `python -B work/atrium/kitchentest.py`，在小房间副本验证 35 件装饰的交互、姿势、换展与中断。脚本测试会记录粒子与声音调用。客户端还应实看汤锅掀开时的盖底、煎蛋落下和绿色提示的同步，以及手持旋转杖时是否能正常转动。
+运行 `python -B work/atrium/kitchenpreview.py` 生成五格厨房动图。运行 `node --experimental-vm-modules work/atrium/kitchencheck.mjs` 测试接取时机、多人占用、计时、报时和 16 个方向的餐具演奏。打包后运行 `python -B work/atrium/kitchentest.py`，在小房间副本验证 35 件装饰的交互、姿势、换展与中断。脚本测试会记录粒子与声音调用。客户端还应实看汤锅掀开时的盖底、煎蛋落下和绿色提示的同步，以及手持旋转杖时是否能正常转动。
 
 ## 花溪邮局
 
@@ -146,7 +151,15 @@ python -B work/atrium/traveltest.py
 
 ## 茶香与星光
 
-新展台入口在 `work/atrium/room.js` 的 `MOMENTS`。准星提示由 `work/atrium/build/HINTS.json` 提供。茶会、炼金、桌上机关分别由 `packs/BP/scripts` 下的 `teatime.js`、`alchemy.js`、`workshop.js` 控制。保留方块组件的 `onPlayerInteract`，有的空手操作只会经过该入口。粒子使用原包的纹理，声音 ID 可对照 [Mojang 原版声音定义](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/sounds/sound_definitions.json)。
+新展台入口在 `work/atrium/room.js` 的 `MOMENTS`。准星提示由 `work/atrium/build/HINTS.json` 提供。茶会、炼金、桌上机关分别由 `packs/BP/scripts` 下的 `teatime.js`、`alchemy.js`、`workshop.js` 控制。保留方块组件的 `onPlayerInteract`，有的空手操作只会经过该入口。声音 ID 可对照 [Mojang 原版声音定义](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/sounds/sound_definitions.json)。
+
+炼金粒子从 `mzc_alchemy.png` 读取七种宝石色四芒星。`variable.gem` 从 0 到 6，每格 16×16，取格内偏移 (3, 3) 的 9×9 区域。用下面的命令检查图集和 16 个角度下的粒子数量、铃声与轮换顺序，并按脚本调用记录生成动图。第一条去掉 `--check` 可重建图集。
+
+```powershell
+python -B work/atrium/alchemyart.py --check
+node --experimental-vm-modules work/atrium/alchemycheck.mjs
+python -B work/atrium/alchemypreview.py
+```
 
 改动原模型后运行 `python work/atrium/momentart.py`，可加 `--check` 只核对。5 款桌上机关使用 60 个派生姿势，静止时仍用原模型。非零姿势才开启[方块计时](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_tick?view=minecraft-bedrock-stable)，动画被卸载中断时可复位。
 

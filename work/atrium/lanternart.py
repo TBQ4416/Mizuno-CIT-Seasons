@@ -11,9 +11,10 @@ HINTS = {
     "painting_decor_20": "空手放映 · 落日缆车", "painting_decor_20a": "空手放映 · 月夜列车",
     "pumpkin_0": "空手轻点 · 南瓜夜游", "pumpkin_1": "空手轻点 · 小幽灵捉迷藏",
 }
-C = dict(k="352539", d="59324b", n="35466a", b="536f98", i="96c8d5", w="ffefcf",
-         y="fdcf68", o="ee8a37", a="c95737", r="a53447", p="e85462", h="ff9b89",
-         v="a47fb8", t="6ac4b5", g="4c837c", l="c3dd6a", f="fff9ea", m="815061")
+# Oxidized copper, spruce and amber. Keep hot highlights for the sparks.
+C = dict(k="31282a", d="58413c", n="304049", b="587683", i="a2c2ca", w="ffe8b0",
+         y="eec640", o="e09630", a="ac5824", r="823429", p="bf5442", h="e99775",
+         v="917986", t="97c7ab", g="446552", l="c4cf71", f="fff7dd", m="896447")
 C = {k: "#" + s for k,s in C.items()}
 
 
@@ -94,7 +95,7 @@ def film(night,step):
         h=13+abs((x+step//4)%16-8)
         draw.line((x,h,x,29),C["b" if night else "m"])
         if h<17:
-            draw.point((x,h),C["i" if night else "w"])
+            draw.line((x,h,x,h+int(h<15 or (x+step//4)%3==0)),C["i" if night else "w"])
         draw.line((x,22-abs((x+step//2)%11-5)//2,x,30),C["n" if night else "d"])
     if night:
         draw.line((1,24,30,24),C["k"])
@@ -113,10 +114,14 @@ def film(night,step):
     for x in range(4):
         sprite(im,((x*13+step*2)%44)-8,20+x%3,["   w","  wwg","  ggg"," wiigg"," ggggg","wiiiggg","ggggggg","   k"])
     for i in range(2):
-        draw.rectangle((i,i,31-i,31-i),outline=C["k" if not i else "y" if not night else "i"])
+        draw.rectangle((i,i,31-i,31-i),outline=C["k" if not i else "m"])
+    draw.line((2,1,29,1),C["i" if night else "w"])
+    draw.line((1,2,1,29),C["b" if night else "o"])
     for x in (1,30):
         for y in (1,30):
             draw.point((x,y),C["w"])
+            draw.point((x,2 if y==1 else 29),C["y"])
+            draw.point((2 if x==1 else 29,y),C["y"])
     return im
 
 
@@ -125,9 +130,15 @@ def atlas():
     for row in range(8):
         for step in range(8):
             sheet.paste(actor(row,step),(8+step*32,8+row*32))
-    for col,c in enumerate("yhit"):
-        spark=["   c","   c","  cwc","ccwfwcc","  cwc","   c","   c"]
-        sprite(sheet,12+32*col,268,[line.replace("c",c) for line in spark])
+    # Each colour has its own silhouette, even on the smaller finale sparks.
+    sparks=[
+        ["   o","   y","  ywy","oywfwyo","  ywy","   y","   o"],
+        ["  h h"," hhhhh"," hpwph","  wfw"," hpwph","  hhh","   p"],
+        ["   i"," i i i","  iwi","iiwfwii","  iwi"," i i i","   b"],
+        ["   l","  tlt"," tlwlt","glwfwlg"," tlwlt","  tlt","   g"],
+    ]
+    for col,spark in enumerate(sparks):
+        sprite(sheet,12+32*col,268,spark)
     for row in range(2):
         for step in range(16):
             sheet.paste(film(row,step),(8+48*(step%8),296+48*(row*2+step//8)))

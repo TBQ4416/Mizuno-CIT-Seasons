@@ -11,7 +11,7 @@ texture = Image.open(RP/"textures/entity/mzc_chalk.png").convert("RGBA")
 nearest = Image.Resampling.NEAREST
 
 
-def board(grid, suffix):
+def board(grid, suffix, texture=texture):
     game = len(grid) == 9
     n = 3 if game else 6
     x = 58 if game else 2

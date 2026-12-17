@@ -47,20 +47,20 @@
           "texture_width": 64,
           "texture_height": 64,
           "uv": [
-            56,
-            56
+            54,
+            54
           ],
           "uv_size": [
-            1,
-            1
+            4,
+            4
           ]
         }
       },
       "minecraft:particle_appearance_tinting": {
         "color": [
-          0.49,
-          0.92,
-          1,
+          0.65,
+          0.81,
+          0.79,
           "math.min(1,5*(variable.particle_lifetime-variable.particle_age))"
         ]
       }

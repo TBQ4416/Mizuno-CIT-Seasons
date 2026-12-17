@@ -17,41 +17,57 @@ HINTS = {
        for part in ("0","1","2","2a","3","3a","4","4a","4b","5","5a","5b","5c")},
 }
 
-# Original 16-pixel particle sprites. These use their own small atlas so no
-# block, item, flipbook, or resource-pack override is required.
+# Honey wings use the pale cream of Mizuno's bee entity. Egg whites follow
+# items/egg and CIT egg_0. The notes use the gold ingot's stepped reflection.
+# The last three blue-grey shades and glint are shared with ui/bubble.
+PALETTE = {
+    "k":"271818", "d":"371d11", "b":"4b2813", "t":"7c490c", "o":"a56211",
+    "a":"dcac29", "y":"eac255", "l":"ffe9a6", "i":"f8f0ce",
+    "s":"6c6143", "c":"8a7f5e", "e":"bdb18e", "r":"dbcda6", "u":"ecdeb9",
+    "w":"f2e7cb", "p":"fff3df", "h":"b48a4f", "v":"efdaad",
+    "g":"db9c36", "j":"eec640", "f":"fff0a4", "n":"b47624", "m":"986924",
+    "x":"4d686c", "q":"799aa0", "B":"a8c9cf", "W":"f6fdff", "G":"d5d5ce",
+    ".":"a8c9cf24", "+":"a8c9cf68", ":":"a8c9cfb0",
+}
 EGG = [
-    "      dddd", "    ddcccadd", "   dcaaawwacd", "  dcaaawwaaabd",
-    " dcaaagggaaaabd", " dcaaoyyygoaabd", "dbaagyywwygoaabd", "dcaagyyywyyoaabd",
-    "dbaagyyyyyyoaabd", "dbaaogygyygoaabd", " dbaaoogggoaabd", " dbaaaaoooabbbd",
-    "  dbbaaaaabbbd", "   dbbaaabbbd", "    ddbbbbdd", "      dddd"
+    "      ccc",        "   cccruuccc",    "  ceuwwwwuruc",   " cruwwuwwwuurrc",
+    " crwwujjjguurrec", "cuwpujfyyjgurrhc", "cwwpufyffyjgrvec", "crwwwjyfyajgruuc",
+    "ceuuujyaagnurrc",  " cruugjagnnvrec",  " cruuvgnnhvrerh",  "  ceuuvvvurreeh",
+    "   heruuurreeh",   "    heerreehh",    "      chhhc",
 ]
+# The body, legs and feelers stay on the same pixels through each wingbeat.
 BODY = [
-    "   k  k", "    kk", "  kkkkkkkkk", " kggggkggkgk",
-    "koggggkggkggk", "kggkggkggkggkkk", "kggrggkggkggkk",
-    " kggggkggkgok", "  koookookok", "   kkkkkkkk", "    k   k"
+    "  k  b  lyt",   "   dd  lyt",     "  ddbbddbbdd",   " kdbbtkyykagdk",
+    " kdottkyykaybd", "kdklatkaakgabdk", "kdkkotkaakgobdk"," ktagtbootttbd",
+    "  bttbbtbdbdb",  "   dddkddkkk",    "    k k  k",
 ]
-BEE = ["          ss", "         swws", "        swsws", "       swwss", "      swwss"] + BODY
-LOW = ["", "", "", "          ssss", "        sswwwss"] + BODY
-NOTE = ["", "         kkk", "       kkyyk", "     kkyyyyk", "    kgyyyggk",
-        "    kygkkkyk", "    kyk  kyk", "    kyk  kyk", "    kyk kyyk",
-        "    kykkgyyk", "  kkkykkggk", " kgyyyk kk", " kgyygk", "  kggk", "   kk"]
-BUBBLE = ["     ssssss", "   ss      ss", "  sw         s", " sw   w       s",
-          " s  ww        s", "s  w           s", "s  w           s", "s              s",
-          "s              s", "s              s", "s            w s", " s          w s",
-          " s           ws", "  s        w s", "   ss      ss", "     ssssss"]
-PALETTE = dict(d="b58b61", c="fff8d9", a="fff4d0", w="fffef4", b="e6c898",
-               o="c47527", g="f3af31", y="ffdc57", k="563729", s="bde9f2", r="f38a52")
+BEE = ["        yy", "      ylilly", "      liiilyll", "      yliylily", "       lyllyy"] + BODY
+LOW = ["", "", "            yy", "          yliily", "        yliilly"] + BODY
+NOTE = [
+    "", "         bbbb", "      bbbgjjb", "   bbbgjffggb", "   bgjffggnnb",
+    "   bjgnnmmgjb", "   bjb    bjb", "   bjb    bjb", "   bjb  bbfjb",
+    "   bjb bgjfgb", "  bffb bjjgnb", " bjfjb bgnmb", " bjagb  bbb", " bgnmb", "  bbb",
+]
+BUBBLE = [
+    "     qqqqBB",    "   qBGG++++BB",  "  qWWW+.....+B",   " qWW+........+B",
+    " B+..W........q", "qG+...........+q","qW+...........+q", "B+............+x",
+    "B.............:x","B.............:x","q+...........G:x", " q..........WBx",
+    " q+........WBqx", "  q:++....:Bqx", "   xq:++::Bqx",    "     xqBBqx",
+]
+DROP = [" qq","qGBq","qWBq","qBBx","qBqx"," xx"]
 
 
 def atlas():
-    image = Image.new("RGBA", (32,64))
-    for i, rows in enumerate((EGG, BEE, NOTE, LOW, BUBBLE)):
-        assert len(rows) <= 16 and max(map(len, rows)) <= 16
+    image = Image.new("RGBA",(32,64))
+    for i,rows in enumerate((EGG, BEE, NOTE, LOW, BUBBLE, DROP)):
+        w,h=(4,6) if rows is DROP else (16,16)
+        assert len(rows)<=h and max(map(len,rows))<=w,(i,max(map(len,rows)))
         for y,row in enumerate(rows):
             for x,p in enumerate(row):
                 if p != ' ':
-                    image.putpixel((16*(i%2)+x,16*(i//2)+y),tuple(bytes.fromhex(PALETTE[p]))+(255,))
-    image.putpixel((24,40),(255,255,255,255))
+                    rgb=bytes.fromhex(PALETTE[p])
+                    image.putpixel((16*(i%2)+(16-w)//2+x,16*(i//2)+(16-h)//2+y),
+                                   tuple(rgb if len(rgb)==4 else rgb+b"\xff"))
     buf = io.BytesIO()
     image.save(buf, "PNG")
     return buf.getvalue()
@@ -70,7 +86,7 @@ def particle(name, uv, size, life, velocity, acceleration, tint=None, spin=None)
         "minecraft:particle_appearance_billboard": {
             "size": size, "facing_camera_mode": "lookat_xyz",
             "uv": {"texture_width": 32, "texture_height": 64, "uv": uv,
-                   "uv_size": [1,1] if name=="water" else [16,16]},
+                   "uv_size": [4,6] if name=="water" else [16,16]},
         },
     }
     if spin:
@@ -100,11 +116,11 @@ def effects():
                          ["variable.side*.24",.95,0],[0,-.8,0],
                          [1,1,1,"math.min(1,5*(.65-variable.particle_age))"],
                          {"rotation":"variable.side*12","rotation_rate":"-variable.side*36"}),
-        "water": particle("water", [24,40], [.027,.039], .25,
-                          [0,-.08,0],[0,-4.36,0],[.42,.77,1,.86]),
+        "water": particle("water", [22,37], [.027,.039], .25,
+                          [0,-.08,0],[0,-4.36,0],[1,1,1,.86]),
         "foam": particle("foam", [0,32], [.076,.076], 1.25,
                          [".24*math.sin(variable.phase)",.52,".24*math.cos(variable.phase)"],[0,.40,0],
-                         [".79+.21*math.cos(variable.phase)",".85+.15*math.sin(variable.phase)",1,
+                         [".96+.04*math.cos(variable.phase)",".97+.03*math.sin(variable.phase)",1,
                           "math.min(1,4*(1.25-variable.particle_age))"]),
     }
 

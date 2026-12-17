@@ -34,6 +34,8 @@ def check(lines, keys, extras):
     count("gold_ingot_0","craft_coin",5)
     count("painting_decor_16a","route_fish",1)
     count("painting_decor_16","route_splash",2)
+    count("cartography_table_0","route_hub",1)
+    count("book_13","route_chart",17)  # Seven stars, then hold the finished chart.
     for k,words in {
         "cartography_table_0":["红针指北"], "cartography_table_0a":["出生点"],
         "leather_1":["已记下","水平距离","已清除"], "book_7":["区块"], "book_8":["下界"],

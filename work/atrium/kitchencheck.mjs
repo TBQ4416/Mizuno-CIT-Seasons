@@ -259,4 +259,26 @@ for(const [tick,time,tea] of [[0,"06∶00","晨光"],[6000,"12∶00","午后"],[
 }
 advance(600);
 assert.equal(jobs.size,0);
-console.log("Kitchen: 16 plate orientations, 12-note rhythmic replay, 3 egg catches, timing edges, exit, ownership, replacement, 4 timer settings and 6 tea times OK");
+if(process.argv.includes("--preview")){
+    // Feed the offline renderer the same positions, phases and launch times
+    // the actual component emits. Capture one unassisted flip and one phrase.
+    const trace={};
+    for(const key of [pan,"honey_bottle_1","cauldron_6",plate,"barrel_2"]){
+        const b=stand(key,0), start=system.currentTick+1;
+        particles.length=0;
+        if(key===plate){
+            for(const x of [.1,.5,.9,.5,.1,.9,.5,.9]){
+                tap(b,{hit:{x,y:.25,z:.5}});
+                advance(5);
+            }
+        }else tap(b);
+        advance(60);
+        trace[key]=particles.filter(e=>e.id.startsWith("mzc:kitchen_")).map(e=>({
+            name:e.id.slice("mzc:kitchen_".length),tick:e.tick-start,
+            origin:[e.pos.x-.5,e.pos.y-64,e.pos.z+6.5],params:e.vars??{}
+        }));
+        remove(b);
+    }
+    assert.deepEqual(Object.values(trace).map(events=>events.length),[1,2,16,8,28]);
+    console.log(JSON.stringify(trace));
+}else console.log("Kitchen: 16 plate orientations, 12-note rhythmic replay, 3 egg catches, timing edges, exit, ownership, replacement, 4 timer settings and 6 tea times OK");

@@ -22,9 +22,9 @@ HINTS = {
 # A private 4 x 4 sheet. Use dark outlines on the game pieces so the
 # silhouettes remain readable against both plaster and dark wooden walls.
 PALETTE = {
-    "k":"55332e", "b":"945038", "o":"de8640", "g":"f6b952", "s":"ffdc83",
-    "w":"fff6d8", "c":"e3ca95", "t":"af8766", "p":"7c4241", "r":"b64330",
-    "d":"253556", "n":"344b99", "a":"237bc2", "l":"48c7e1", "i":"aefff4",
+    "k":"403225", "b":"956222", "o":"c98d22", "g":"eec640", "s":"fff0a4",
+    "w":"eeeac9", "c":"d2c1a1", "t":"a08b67", "p":"742626", "r":"c43d32",
+    "d":"172e44", "n":"23486c", "a":"346b91", "l":"68acbb", "i":"cce9d9",
 }
 def mirror(*rows):
     return [half+half[::-1] for half in rows]
@@ -35,8 +35,8 @@ SHELL = mirror(
     "kobsobgs", " kbogbos", "  koboog", "   kkobg", "     kbo", "    kbgg", "    kkkk"
 )
 GEM = mirror(
-    "     ddd", "   ddlii", "  dliwwl", " dliiwai", " diiaall", "dllllaii", "daaaalll", " dnnaall",
-    "  dnnaal", "   dnnal", "    dnna", "     dna", "      dn", "       d"
+    "     ddd", "   ddlii", "  dliwwl", " dliiwai", " daiiail", "daalllai", "dnnnaall", " dnaalna",
+    "  dnaaia", "   dnnal", "    dnaa", "     dna", "      dn", "       d"
 )
 BOAT = [
     "       k", "      wk", "     wwk", "    wwwk r", "   wwwwk rr", "  wwwwwk rrr",
@@ -71,7 +71,8 @@ def atlas():
             for x in range(16):
                 edge = min(x,y,15-x,15-y,x+y-1,29-x-y,14+x-y,14+y-x)
                 if edge>=0:
-                    put(8+i,x,y,"k" if edge==0 else "t" if y>=13 else "c" if x>=13 else "w")
+                    put(8+i,x,y,"k" if edge==0 else "t" if y>=13 else "c" if x>=13
+                        or (x,y) in {(3,1),(8,1),(12,12),(1,11),(2,11),(7,12)} else "w")
         for center in centers:
             for y in range(2):
                 for x in range(2):

@@ -46,7 +46,7 @@ const dim={id:"minecraft:overworld",isChunkLoaded:()=>true,getBlock:()=>b,
         assert(Object.values(at).every(Number.isFinite));
         const def=JSON.parse(read("RP/particles/"+id.slice(4)+".json")).particle_effect;
         assert.equal(def.description.identifier,id);
-        dots.push({id,at,vars});
+        dots.push({id,at,vars,t:system.currentTick});
     }};
 const b={x:0,y:0,z:0,location:{x:0,y:0,z:0},dimension:dim,center:()=>({x:.5,y:.5,z:.5})};
 function player(id){
@@ -72,7 +72,7 @@ function use(key,{visitor=p,sneak=false,face=0,turn=0,native=false}={}){
         assert(e.cancel,key);
     }
     action.onPlayerInteract(e);
-    tick(22);
+    tick(key==="book_13"?36:22);
     assert.equal(visitor.msgs.length,before+1,key);
     assert(dots.length&&sounds.length,key);
     assert.equal(jobs.size,0);
@@ -82,9 +82,11 @@ function use(key,{visitor=p,sneak=false,face=0,turn=0,native=false}={}){
 for(let face=0;face<4;face++)for(let turn=0;turn<4;turn++){
     assert.match(use("cartography_table_0",{face,turn,native:turn===1}),/面朝 南/);
     const tip=dots.find(d=>d.at.z===.125);
-    assert(tip?.at.x===.5&&tip.vars.red===1);
+    assert(tip?.at.x===.5&&tip.vars.red>.8&&tip.vars.green<.25);
+    assert(dots.find(d=>d.at.z===.875)?.vars.blue>.8);
+    assert.equal(dots[0].id,"mzc:route_hub");
     assert.match(use("cartography_table_0a",{face,turn}),/东南.*5 格/);
-    assert(dots.some(d=>Math.abs(d.at.x-.725)<1e-8&&Math.abs(d.at.z-.8)<1e-8));
+    assert(dots.some(d=>Math.abs(d.at.x-.725)<1e-8&&Math.abs(d.at.z-.8)<1e-8&&d.vars.green>.7));
     use("shield_0",{face,turn});
     assert.equal(sounds[0],"item.shield.block");
     assert.equal(dots.length,19);
@@ -119,10 +121,24 @@ for(const [t,label] of [[0,"06∶00"],[6000,"12∶00"],[18000,"00∶00"],[23999,
     time=t;
     assert(use("book_12").includes(label));
 }
-for(const [name,n] of [["北斗七星",7],["仙后座",5],["猎户座",7],["北斗七星",7]]){
+const tile=dot=>dot.vars.u/64+dot.vars.v/48*4;
+for(const [name,n,start] of [["北斗七星",7,0],["仙后座",5,7],["猎户座",7,12],["北斗七星",7,0]]){
     assert(use("book_13").includes(name));
-    assert.equal(dots.length,n);
+    assert.equal(dots.length,n+10);
+    assert.equal(sounds.filter(id=>id==="note.chime").length,Math.ceil(n/2));
+    dots.forEach((dot,i)=>{
+        assert.equal(dot.id,"mzc:route_chart");
+        assert.equal(tile(dot),start+Math.min(i,n-1));
+        assert.equal(dot.t-dots[0].t,2*i);
+        assert(dot.at.y-.5>14.25/16);
+    });
 }
+setup("book_13");
+hooks.tap({player:p,block:b});
+tick(6);
+hooks.tap({player:p,block:b});
+tick(36);
+assert.deepEqual(dots.map(tile),[7,8,9,12,13,14,15,16,17,...Array(11).fill(18)]);
 use("painting_decor_16");
 assert.equal(dots.filter(d=>d.id==="mzc:route_splash").length,2);
 use("painting_decor_16a");
@@ -143,4 +159,16 @@ for(const stop of [()=>action.onBreak({block:b}),()=>b.typeId="minecraft:stone",
 }
 assert.match(use("leather_1"),/已记下/);
 assert.match(use("book_13"),/北斗七星/);
+if(process.argv.includes("--preview")){
+    const traces={};
+    home={x:3,y:0,z:4};
+    p.location={x:.5,y:0,z:.5};
+    for(const key of ["cartography_table_0","cartography_table_0a","painting_decor_16a","book_13","book_13","book_13"]){
+        const t=system.currentTick+1;
+        const name=use(key);
+        traces[key==="book_13"?name.split("§f")[1].split(" ")[0]:key]=dots.map(event=>({...event,t:event.t-t}));
+    }
+    console.log(JSON.stringify(traces));
+    process.exit(0);
+}
 console.log("Wayfinder: 12 tools, 16 yaws, 8 moon phases, 3 charts, compass, markers, timers, double events and cancellation OK");

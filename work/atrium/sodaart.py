@@ -20,10 +20,12 @@ HINTS = {
     "water_bottle_7a": "空手轻点 · 蜜桃苏打",
     "water_bottle_7b": "空手轻点 · 蓝莓苏打",
 }
-COLORS = dict(d="573627", m="9c5733", c="cf8553", t="edc186", f="fff3cc",
-              w="fffdf4", o="dc7621", a="ffa338", y="ffda67", b="306483",
-              i="67b8d3", s="b9f2f3", g="48662e", l="80a343", n="c5dc66",
-              p="b0475b", r="ec7572", h="ffb696", v="4c345c", u="81609b", j="be90c3")
+# Match amber to cit_water_bottle_7, the porcelain shadows to cit_sugar_6.
+COLORS = dict(d="391e0c", m="805035", c="a8754d", t="d7b791", f="f2e3cf",
+              w="fff7e3", o="ac581a", a="e09630", y="ffd387", b="3e5965",
+              i="75a0b8", s="c0d8d5", g="435623", l="879529", n="c3c776",
+              p="993d49", r="d28a7d", h="f4b7a2", v="3f315a", u="746495", j="ad9cce",
+              q="eec640", z="fff0a4", k="63544b", e="a69e8f", x="b97c2b")
 # Draw the foam from the far edge of the cup towards the handle.
 FOAM = [
     ["  ww  ww", " wwwfwwww", "wwwwwwwwww", "fwwwwwwwwf", " fwwwwwwf",
@@ -33,8 +35,8 @@ FOAM = [
     ["    ww", "  w ww w", "  fwwwwf", " w  ww  w", "  ffwwff",
      " w  ww  w", "  ffwwff", "    ww", "    ff"],
 ]
-ORANGE = ["   ooooo", " oofffffoo", " ofaafaafo", "ofayafayafo", "ofaayfayafo",
-          "offfffffffo", "ofaayfayafo", "ofayafayafo", " ofaafaafo", " oofffffoo", "   ooooo"]
+ORANGE = ["   ooooo", " oayyyyyao", " oyffyffyo", "oyfyafaayyo", "oyayafayayo",
+          "oyyyfffyyyo", "oyaayfayayo", "oyayafaaaao", " oyaafaayo", " oayyyyyao","   ooooo"]
 GRAPE = ["      dgggg","     dgllg","   vvdlgg","  vjjvvv"," vjuuvjuv","  vvvvuuv",
          " vjuuvvv"," vuuuvuv","  vvvuv","   vjv","    v"]
 FRUIT = [
@@ -48,18 +50,18 @@ FRUIT = [
     ["   ooo","  oyyyo","  oywyo"," oayyyyo"," oayyyyo","oayyyyyao","ooayayaoo","   ooo"],
 ]
 ICONS = [
-    ["   bbbbbb","  bwwsssib"," bwswwwsib","bwwssssbbb","bwsiiiibib","bsissssbib","bsisswsbib",
-     "bsiswssbib","bsissssbb","biiiiibb"," bbbbbb"],
-    ["  mmffffffffmm"," moyyyyyyyyyyom","myy          yym"]+
-    ["my            ym"]*10+["myy          yym"," moyyyyyyyyyyom","  mmyyyyyyyymm"],
-    ["  wwww"," wwfffw","wfffttw","wfffttw","wfffttw","wttttw"," wwww"],
-    ["   iii","  iwwsi"," iws  si","iw     i","is     i"," i    i","  iiii"],
-    ["   ttt","  twwft","  twwft"," ttffftt","twwfffwft"," ttttttt"],
-    ["  tt      tt","  tht    tht","  twwttttwwt"," twwwwwwwwwwt"," twdwwwwwwdwt",
-     "twwdwwhhwwdwwt","twhhwwddwwhhwt"," twwwwwwwwwwt","  tfffffffft","   tttttttt"],
-    ["      dd","     dyydd","    dyyayd","    daayad","    dad dd","    dad",
-     "  dddad"," dyyyad","dyyyaad","daaaad"," dddd"],
-    ["   y","   w","  ywy","ywwwwwy","  ywy","   w","   y"],
+    ["   bbbbbb","  bwwsssib"," bwswwwwsib","bwwssssibbb","bsbbbbbiib","bisssssiib","biswsssiib",
+     "biwsssiiib","bisssiibb","biiiiiib"," bbbbbb"],
+    ["  xxzzzzqqqqxx"," xqqzzqqqqqqqqx","xqz          qqx"]+
+    ["xz            qx"]*3+["xq            qx"]*7+["xqq          qqx"," xqqqqqqqqqqqqx","  xxqqqqqqqqxx"],
+    ["  eeeee"," ewffffe","ewwwwwwte","effffftee","etffftete"," etfftee","  eeeee"],
+    ["   bbbb","  bwsisb"," bw   sib","bw     ib","bs     sb"," is   ib","  bisib","   bib"],
+    ["   eee","  ewwfe","  ewffe"," etfffet","twwwtwwwt"," eetttee"],
+    ["  ee      ee","  ehe    ehe","  ewwteeeffe"," ettwwwwwwtfe"," ewdwwwwwwdfe",
+     "ewwdwwhhwwdwfe","ewhhwwddwwhhfe"," ewwffwwwwwfe","  effffffffte","   eeeeeeee"],
+    ["      dd","     dyydd","    dyyyyd","    dxayad","    dad dd","    dad",
+     "  dddad"," dyyqad","dyyyaad","daaaad"," dddd"],
+    ["   x","   y","  ywy","xywwwyx","  yfy","   x","   x"],
 ]
 
 
@@ -82,7 +84,10 @@ def atlas():
                 line=""
                 for x in range(16):
                     value=(x-7)**2+(y-7.5)**2
-                    color=" " if value>54 else "d" if value>44 else "t" if value>35 else "m"
+                    lit=x+y<15
+                    color=(" " if value>54 else ("e" if lit else "k") if value>44 else
+                           ("w" if lit else "t") if value>35 else
+                           ("c" if lit else "d") if value>26 else "m")
                     if x>=13 and 5<=y<=10:
                         color="t" if y in (5,10) or x==15 else color
                     sy,sx=y-4,x-3

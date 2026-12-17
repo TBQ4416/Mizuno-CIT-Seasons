@@ -12,45 +12,90 @@ HINTS={
 }
 
 
+# Palette anchors: Mizuno's cyan terracotta, dark prismarine, oxidized
+# copper, pink dye, paper and the brass on the CIT gift boxes.
+CHALKS=(
+    "aa9a78 cdc3a5 e9e2d6 f3e7c0", # moon white
+    "8d4142 b95c60 d17372 f2abab", # coral
+    "316553 498b72 6bb093 adceb1", # pine green
+    "97612c c18a3d e0b65e f5d88f", # wheat
+)
+
+
+def stamp(tex,u,v,rows,inks):
+    colors=inks.split()
+    assert len(rows)==8 and all(len(row)==8 for row in rows)
+    for y,row in enumerate(rows):
+        for x,ch in enumerate(row):
+            if ch!=".":
+                tex.putpixel((u+x,v+y),(*bytes.fromhex(colors[int(ch)]),255))
+
+
+def slate(game):
+    # The 42-pixel playable square has a 3.5-pixel reveal on either side.
+    # Key the hairline guides to the hit-test positions, leaving the plate
+    # uninterrupted under them (no holes when the board is wall-rotated).
+    board=Image.new("RGBA",(49,49),"#241e1e")
+    pen=ImageDraw.Draw(board)
+    timber=("#563e2a","#695036","#765634","#88643e","#936e42","#a78250")
+    for i in range(1,48):
+        k=(i//4+i//7)%3
+        for edge in range(3):
+            pen.point((i,edge),timber[2-edge+k])
+            pen.point((i,48-edge),timber[edge+k])
+            pen.point((edge,i),timber[2-edge+(i//5)%3])
+            pen.point((48-edge,i),timber[edge+(i//3+i//11)%3])
+    pen.rectangle((2,2,46,46),outline="#342519")
+    # Low-contrast mineral bands and interrupted chalk streaks, still
+    # distinguishable from a filled square at a shallow angle.
+    grain=("#2d4443","#304847","#344b48","#374d4b","#394e4c","#3d514f")
+    for y in range(3,46):
+        for x in range(3,46):
+            fade=min(2,min(x-3,y-3,45-x,45-y))
+            band=((x//5+2*(y//3)+y//9)%3)
+            flick=(x+7*y)%17==0
+            pen.point((x,y),grain[fade+band+flick])
+    step=14 if game else 7
+    for t in range(3+step,46-step+1,step):
+        for j in range(4,45):
+            ink="#60716a" if (j+t)%9<3 else "#52655f"
+            pen.point((t,j),ink)
+            pen.point((j,t),ink)
+        for j in range(3+step,46-step+1,step):
+            pen.point((t,j),"#899080" if game else "#697870")
+    # Bent brass corners with a light top edge, a rivet and one dark fold.
+    for u,s in ((0,1),(48,-1)):
+        for v,t in ((0,1),(48,-1)):
+            for j,row in enumerate(("32221","2410","210","20","1")):
+                for i,shade in enumerate(row):
+                    pen.point((u+s*i,v+t*j),("#563e2a","#87602c","#bc923e","#d9b348","#f3e7c0")[int(shade)])
+    return board
+
+
 def atlas():
-    # Tile size 8 with a one-pixel transparent gutter on all sides.
     tex=Image.new("RGBA",(128,64))
-    draw=ImageDraw.Draw(tex)
-    for i,(base,lit,dim) in enumerate([
-        ("ebe1bb","fffae1","cfba91"), ("dc736b","fb9e82","ab4a4a"),
-        ("69ad9a","abe1bb","45847b"), ("e9b957","ffdf92","be7738")
-    ]):
-        x=2+12*i
-        draw.rectangle((x,2,x+7,9),"#"+base)
-        draw.line((x,2,x+7,2),"#"+lit)
-        draw.line((x,9,x+7,9),"#"+dim)
-        draw.point((x+1,3),"#"+lit)
-    for col,shape in enumerate([
-        ["........",".xx..xx.",".xxxxxx.","..xxxx..","..xxxx..",".xxxxxx.",".xx..xx.","........"],
-        ["........","..xxxx..",".xxxxxx.",".xx..xx.",".xx..xx.",".xxxxxx.","..xxxx..","........"],
-        ["...xx...","..xxxx..",".xxxxxx.","xxxxxxxx","xxxxxxxx",".xxxxxx.","..xxxx..","...xx..."]
-    ]):
-        for y,row in enumerate(shape):
-            for x,c in enumerate(row):
-                if c=='x':
-                    color=("#f59885","#83d6bd","#ffda7c")[col]
-                    if col==2 and 2<=x<=5 and 2<=y<=5:
-                        color="#fff3be"
-                    draw.point((56+col*12+x,2+y),color)
-    # Backing tiles have the same 42px inner dimensions on both boards.
-    for n in (0,1):
-        x=2+n*56
-        draw.rectangle((x,14,x+48,62),"#392c29" if n else "#4a392f")
-        draw.rectangle((x+1,15,x+47,61),outline="#e1b86b")
-        draw.rectangle((x+2,16,x+46,60),fill="#233536")
-        w=14 if n else 7
-        for i in range(42//w):
-            for j in range(42//w):
-                u=x+3+i*w
-                v=17+j*w
-                draw.rectangle((u,v,u+w-2,v+w-2),["#395756","#354f4c"][(i+j)%2])
-        for a,b in ((1,1),(46,46),(46,1),(1,46)):
-            draw.rectangle((x+a,14+b,x+a+1,15+b),"#fae0a3")
+    # A continuous core lets adjacent painted cells read as a single petal.
+    for i,colors in enumerate(CHALKS):
+        stamp(tex,2+12*i,2,[
+            ".122223.","12223332","23332221","22222212",
+            "22221222","21222221","22222111",".111101.",
+        ],colors)
+    # The player uses burnt coral chalk, the cat uses a celadon ring.
+    stamp(tex,56,2,[
+        "........",".31..23.",".231231.","..2321..",
+        "..1221..",".231221.",".21..12.","........",
+    ],CHALKS[1])
+    stamp(tex,68,2,[
+        "........","..2332..",".32..22.",".2....2.",
+        ".2....1.",".22..21.","..1211..","........",
+    ],CHALKS[2])
+    # A lit cell is a fluted brass lantern with a milk-glass centre.
+    stamp(tex,80,2,[
+        "...11...","..2321..",".134432.",".234543.",
+        ".134443.",".123321.","..1110..","...00...",
+    ],"68432a 996132 cb8e39 eec640 fbe098 fff3d7")
+    for game in (0,1):
+        tex.paste(slate(game),(2+56*game,14))
     return tex
 
 

@@ -58,8 +58,8 @@
       },
       "minecraft:particle_appearance_tinting": {
         "color": [
-          ".79+.21*math.cos(variable.phase)",
-          ".85+.15*math.sin(variable.phase)",
+          ".96+.04*math.cos(variable.phase)",
+          ".97+.03*math.sin(variable.phase)",
           1,
           "math.min(1,4*(1.25-variable.particle_age))"
         ]

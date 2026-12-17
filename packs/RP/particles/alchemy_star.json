@@ -5,7 +5,7 @@
       "identifier": "mzc:alchemy_star",
       "basic_render_parameters": {
         "material": "particles_alpha",
-        "texture": "textures/blocks/mzc/cit_enchanted_book_1"
+        "texture": "textures/particle/mzc_alchemy"
       }
     },
     "components": {
@@ -21,10 +21,11 @@
           "variable.mzc_size * math.sin(30 + 150 * variable.particle_age / variable.particle_lifetime)"
         ],
         "facing_camera_mode": "lookat_xyz",
-        "uv": { "texture_width": 16, "texture_height": 96, "uv": [8, 4], "uv_size": [5, 5] }
-      },
-      "minecraft:particle_appearance_tinting": {
-        "color": ["variable.mzc_r", "variable.mzc_g", "variable.mzc_b", 1]
+        "uv": {
+          "texture_width": 64, "texture_height": 32,
+          "uv": ["3+16*math.mod(variable.gem,4)", "3+16*math.floor(variable.gem/4)"],
+          "uv_size": [9,9]
+        }
       }
     }
   }

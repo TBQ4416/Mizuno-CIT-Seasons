@@ -6,7 +6,6 @@ import {feedback} from "./feedback.js";
 const bottles = new Map([["mzc:potion_0",1],["mzc:splash_potion_0",2],["mzc:lingering_potion_0",4]]);
 const pot="mzc:cauldron_0a", book="mzc:enchanted_book_1";
 const spells=["","§b月潮","§c烟花","§d双星","§a萤火虫","§3水莲","§6金麦穗","§d极光"];
-const colors=[[1,1,1],[.40,.87,1],[1,.39,.29],[1,.54,.87],[.57,1,.38],[.32,1,.83],[1,.79,.25],[.69,.5,1]];
 const chord=[0,4,7,12,16,19,24];
 const tau=2*Math.PI;
 const nextSpell=new Map(), busy=new Map();
@@ -27,16 +26,15 @@ function play(b,p){
         nextSpell.set(key,spell%7+1);
     }
     if(spell)feedback(p,spells[spell]);
-    // Use the original five-pixel star, just above the lip of each vessel.
+    // Preserve the book's four-point stars and paths. Each stone now has
+    // its own shaded sprite, including a small untinted highlight.
     const center=b.center(), steps=12, base=id===pot?1:.69;
     function note(i){
         d.playSound("note.chime",center,{volume:.35,pitch:.5*2**(chord[i]/12)});
     }
     function star(a,r,y,c,s=.067){
-        const [red,green,blue]=colors[c],v=new MolangVariableMap();
-        v.setFloat("variable.mzc_r",red);
-        v.setFloat("variable.mzc_g",green);
-        v.setFloat("variable.mzc_b",blue);
+        const v=new MolangVariableMap();
+        v.setFloat("variable.gem",c-1);
         v.setFloat("variable.mzc_size",s);
         d.spawnParticle("mzc:alchemy_star",{x:center.x+r*Math.cos(a),y:l.y+y,z:center.z+r*Math.sin(a)},v);
     }

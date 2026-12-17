@@ -1,4 +1,4 @@
-"""Bind the winter ornaments and build their 16-pixel particle animations."""
+"""Build 16-pixel winter ornaments and a little snowy scene inside glass."""
 import argparse
 from common import BP, RP, WORK, Image, io, json, read, save
 
@@ -23,10 +23,13 @@ HINTS = {
     "cookie_3": "空手轻点 · 姜饼碎屑烟花",
 }
 
-# Rows 0 and 1 hold individual sprites. Rows 2 and 3 are eight-frame loops.
-COLORS = dict(w="fff9e4", i="c2edf1", b="6da4be", n="344972", k="4a3029",
-              r="b93841", p="ff8773", e="df9048", o="a7542c", y="ffd066",
-              l="bcdb66", g="419775", d="195958", m="8c465a")
+# Colours from Mizuno's cookie_2 icing / crust, spruce planks, winter
+# sapling, snow, diamond and the gold of a lamp shining through a window.
+COLORS = dict(w="f4efe8", i="b7d0d2", b="6b90ab", n="384f61", k="342519",
+              r="ad382c", p="e98b67", e="cc833b", o="844620", y="f5c567",
+              l="9dad58", g="3c8072", d="1d3839", m="742626",
+              c="a05f31", t="563e2a", f="fff0a4", s="decec2", a="e6e8ea",
+              h="946334", v="326967", u="6a9e98")
 SPRITES = [
     ["   bbbb", "  biiwib", " biwwwiib", " biwwiiib", " biiiiiib", "  bibbbb", "   bbbb"],
     ["    b", "  b i b", "   wiw", " b www b", "iiwwwwwii", " b www b", "   wiw", "  b i b", "    b"],
@@ -35,7 +38,7 @@ SPRITES = [
     ["  r", " rpr", "rpwpr", " rpr", "  r"],
     ["  g", " glg", "glwlg", " glg", "  g"],
     ["   w    w","  rwr  rwr","w  rwrrwr  w","wrwwrrrrwwrw"," wrrrrrrrrw","wrwwrrrrwwrw","w  rwrrwr  w","  rwr  rwr","   w    w"],
-    [" ee", "eyoe", " oo"],
+    [" ce", "oyec", " tc"],
     ["   oo oo","  oyoyoyo","   oywyo"," oooooooo","oywwyyyyyo","oyyooyyyyo","oyyooyyyyo","oyyooyyyyo","oyyooyyyyo"," oooooooo","    yy"],
     ["   y","   w  y","  ywy","   w","  krrrk"," krprrrk"," krwwwwk"," kyyyyrk"," krwwwwk","  krrrk","   kk","   rr"],
     ["   m     m","  mwm   mwm","  mpprrrppm","   rrrrrrr","  rrwrrrwrr","  rwwrrrwwr","  rpwwkwwpr","   pwwwwwp","    mpppm"],
@@ -45,6 +48,53 @@ SPRITES = [
     ["  kk   kk", " keyk keyk","  keyyyek","kkkkkkkkkkk","krprryrrprk","kkkkkkkkkkk"," krpryrrrk"," krrryrrrk"," krrryrrrk"," kkkkkkkkk"],
     [" kk     kk","kekk   kkek"," kkekkkekk","   kyyyk","  kyywyyk"," kyyyyyyyk","koyyyyyyyok","kkkkkkkkkkk","    ee"],
 ]
+
+
+def globe(frame):
+    # One glass shell around an opaque diorama. A 24px viewport leaves
+    # four pixels of transparent gutter inside the original 32px cell.
+    image=Image.new("RGBA",(24,24))
+    def dot(x,y,tone,alpha=255):
+        image.putpixel((x,y),(*bytes.fromhex(COLORS[tone]),alpha))
+
+    def stamp(x,y,rows):
+        for j,row in enumerate(rows):
+            for i,ch in enumerate(row):
+                if ch!=" ":
+                    dot(x+i,y+j,ch)
+
+    for y in range(20):
+        for x in range(24):
+            r=(x-11.5)**2+(y-10.5)**2
+            if r>119:
+                continue
+            if r>100:
+                dot(x,y,"i" if x+y<17 else "b")
+            elif r>78:
+                dot(x,y,"u" if x<12 else "i",177)
+            else:
+                dot(x,y,"n" if y<9 else "v",177 if y<9 else 146)
+    # Eight snowflakes fall behind the roof, some swaying to the side.
+    for i,(x,phase) in enumerate([(4,6),(6,2),(9,7),(11,0),(15,3),(18,1),(19,7),(12,5)]):
+        y=3+(frame+phase)%8
+        x+=int((frame+i)%8 in (2,3,4))
+        if (x-11.5)**2+(y-10.5)**2<79:
+            dot(x,y,"a" if i%3 else "i")
+
+    stamp(3,15,["  aawwwwwaaiiaaa"," awwwaaiiiiaawwwa",
+                "  iaaaaaawwwaaai","   biiiaaaaaiib","    bbbiiibbbb"])
+    # Chimney, staggered snow on roof tiles, gabled spruce cabin.
+    stamp(8,6,["        ht","     w  ht","    waw ht","   waiiaat",
+               "  waormbiia"," waremrrmaba","  tomyymoht",
+               "  thckcchht","  tfytftkot","  tyetytkot","  ttttttttt"])
+    stamp(4,7,["   a","  wid","  vgd"," wiaag","  gvdd",
+               " wiivgg","   vgd","wiiaagvd"," gvvgdd","   t"])
+    stamp(2,2,["       iii","    wa","   aw","  wa","  w"," w"," w"])
+    stamp(18,11,["  w","  i"," a"," i"])
+    # Honey coloured inlay follows the edge of the carved wooden plinth.
+    stamp(2,19,["   kttttttttttttk","  kthhhhheehhhhttk",
+                " kchheeehyyehhhcctk"," kttthhttttttthhttk","kkkkkkkkkkkkkkkkkkkk"])
+    return image
 
 
 def atlas():
@@ -64,31 +114,23 @@ def atlas():
     for index, lines in enumerate(SPRITES):
         paint(index%8, index//8, lines)
     for frame in range(8):
-        # Falling snow behind a cabin. The windows keep their warm glow.
-        paint(frame,2,[
-            "     iiiiii", "   iinbnnbnii", "  iwnnnnnnnnnb", " iwinnnnnnnnnnb",
-            " iwnnnnnnnnnnnb", "ibnnnnnnnnnnnnnb", "ibnnnnnnnnnnnnnb",
-            "ibnnnnnnnnnnnnnb", "ibnnnnnnnnnnnnnb", "ibnnnnnnnnnnnnnb",
-            " bwwwwwwwwwwwwb", " biiiwwwwiiiibb", "  bbbbbbbbbbbb", "  koeeeeeeeook",
-            "  koyyyyyyyook", " kkkkkkkkkkkkkk"
-        ],0,0)
-        for start, height in [(5,1),(8,0),(11,2),(3,4),(13,4),(7,5),(10,7),(12,8)]:
-            y=2+(height+frame)%8
-            if y>3 or 4<=start<=11:
-                paint(frame,2,["w" if y%2 else "i"],start,y)
-        paint(frame,2,["   w  k","  wiw k"," wiriwk","wirrrwiw"," kyykkk"," koekkk"],6,5)
-        paint(frame,2,["  w"," wig","  i"," wggd","  i","wgggdd","  k"],2,5)
-        # The gingerbread dancer bends each elbow and kicks alternating feet.
-        u = [4,5,5,4,3,2,2,3][frame]
+        sheet.paste(globe(frame),(frame*32+4,68))
+        # Biscuit edges, chocolate eyes, icing cuffs and a red neck bow.
+        # The two feet take turns pointing outward on the beat.
+        u = [3,4,4,3,2,1,1,2][frame]
         y = [2,1,0,1,2,1,0,1][frame]
-        paint(frame,3,["  oooo"," oeyyyeo"," oeekeko"," oewwweo","  oeeeo",
-                       "  grrrg","  eeyeo","  eereo","  eeyeo","  oeeeo"],u,y)
+        paint(frame,3,["    toot","   oyyyeo","  oeyyeeet","  oekecket",
+                       "  occwwcct","   toeeot","   romrro","   eeyec",
+                       "   cewect","   oeyect","   oooooo"],u,y)
         for side in (0,1):
             lift = (frame+4*side)%8 < 4
-            x = u+(6 if side else 0)
-            paint(frame,3,["ew","ee","eo"] if lift else ["ee","ee","wo"],x,y+(4 if lift else 6))
-            x = u+(4 if side else 2)
-            paint(frame,3,["ee","ew","oo"] if lift else ["ee","ee","we","oo"],x,y+10)
+            sleeve=[" oc"," wo"," occe","  tc"] if lift else ["   e","  ec"," wo"," ot"]
+            toe=[" ee"," wo","too"] if lift else ["ec","ww","eo","ot"]
+            if side:
+                sleeve=[line.ljust(4)[::-1] for line in sleeve]
+                toe=[line.ljust(3)[::-1] for line in toe]
+            paint(frame,3,sleeve,u+(8 if side else 0),y+(5 if lift else 7))
+            paint(frame,3,toe,u+(6 if side else 3),y+10)
     return sheet
 
 
@@ -97,7 +139,7 @@ def effect(key, uv, life, radius, speed=(0,0,0), gravity=0, spin=0):
     size = f"({radius})*{tail}"
     return {"format_version":"1.10.0","particle_effect":{
         "description":{"identifier":"mzc:winter_"+key,"basic_render_parameters":{
-            "material":"particles_alpha","texture":"textures/particle/winter_fair"}},
+            "material":"particles_blend" if key=="globe" else "particles_alpha","texture":"textures/particle/winter_fair"}},
         "components":{
             "minecraft:emitter_lifetime_once":{"active_time":.05},
             "minecraft:emitter_rate_instant":{"num_particles":1},
@@ -107,22 +149,22 @@ def effect(key, uv, life, radius, speed=(0,0,0), gravity=0, spin=0):
             "minecraft:particle_initial_spin":{"rotation_rate":spin},
             "minecraft:particle_motion_dynamic":{"linear_acceleration":[0,gravity,0]},
             "minecraft:particle_appearance_billboard":{"size":[size,size],"facing_camera_mode":"lookat_xyz",
-                "uv":{"texture_width":256,"texture_height":128,"uv":uv,"uv_size":[16,16]}}
+                "uv":{"texture_width":256,"texture_height":128,"uv":uv,"uv_size":[24,24] if key=="globe" else [16,16]}}
         }
     }}
 
 
 def effects():
     col="8+32*variable.col"
-    frame="8+32*math.mod(math.floor(variable.particle_age*8),8)"
+    frame="32*math.mod(math.floor(variable.particle_age*8),8)"
     return {
         "ball":effect("ball",[8,8],.5,.235,["variable.vx","variable.vy","variable.vz"],-8,240),
         "light":effect("light",[col,8],.69,".19+.04*math.sin(480*variable.particle_age)"),
         "snow":effect("snow",[40,8],1.3,.14,["variable.vx",-.48,"variable.vz"],-.24,95),
         "burst":effect("burst",[col,8],.68,.175,["variable.vx","variable.vy","variable.vz"],-6,305),
         "gift":effect("gift",[col,40],1.4,.31,[0,1.1,0],-1.44),
-        "globe":effect("globe",[frame,72],2,.42,[0,.1,0]),
-        "dance":effect("dance",[frame,104],2,.41,[0,.02,0]),
+        "globe":effect("globe",["4+"+frame,68],2,.42,[0,.1,0]),
+        "dance":effect("dance",["8+"+frame,104],2,.41,[0,.02,0]),
     }
 
 

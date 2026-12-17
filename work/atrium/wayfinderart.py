@@ -1,7 +1,7 @@
 """Attach the travelling tools without consuming block permutations."""
 import argparse
 from copy import deepcopy
-from common import BP, RP, Image, io, json, math, read, save
+from common import BP, RP, Image, ImageDraw, io, json, math, read, save
 
 ACTION = "mzc:wayfinder"
 HINTS = {
@@ -19,9 +19,11 @@ HINTS = {
     "book_13": "空手点亮星图 · 三张轮换",
 }
 
-# A separate atlas for the moon phases, plus six small traveller's symbols.
-PALETTE = dict(k="493732", c="48818b", s="95e0df", w="fff7d6", y="ffd268",
-               d="bd643c", r="d94a39", n="444258", b="69647b", a="ddaf68")
+# Pick up the dark metal, brass and linen of cit_compass_0, cit_lifebuoy
+# and cit_book_11. Cool blue-green notes follow the tray in cit_barrel_0d.
+PALETTE = dict(k="292520", c="465854", s="91b6ad", w="f7edd0", y="eec640",
+               d="9e6920", r="c43d32", n="35403e", b="5b6f6a", a="b29a72",
+               o="77622d", g="a9914b", h="fff0a4")
 ICONS = [
     ["    kk", "   kyykkkkk", "   kykrrrrrkk", "   kkyyrrdddk", "   kkrrrkdkk",
      "   kkyykk", "   kkkk", "   ka", "   ka", "   ka", "   ka", "   ka", "  kkkk", " kkkkkk"],
@@ -64,8 +66,94 @@ def atlas():
             for x,c in enumerate(row):
                 if c!=" ":
                     dot(tile,x+(16-width)//2,y+(16-len(rows))//2,c)
-    dot(15,8,8,"w")
+    # Compass pin. Two shaded steps, inset screw and off-centre highlight.
+    for y,row in enumerate(("   kkkk   ","  kghhgk  "," kghhhggk "," kygkkggk ",
+                            " kggkwogk "," kggoowok "," kgoooook "," kgoooook ",
+                            "  kooook  ","   kkkk   ")):
+        for x,c in enumerate(row):
+            if c!=" ":
+                dot(14,3+x,3+y,c)
+    # A brushed metal grain on the needle and the ripples. Light is baked
+    # in greyscale so a single sprite can be stained with the script tints.
+    for y,row in enumerate(((174,215,215,174),(224,255,246,212),(193,224,212,170),(142,172,165,137))):
+        for x,value in enumerate(row):
+            image.putpixel((54+x,54+y),(value,)*3+(255,))
     return image
+
+
+# Preserve the three original constellations in their original order.
+CHARTS = [
+    [(-7,4),(-4,3),(-2,1),(1,0),(5,1),(4,-3),(1,-3)],
+    [(-7,3),(-4,-2),(0,1),(3,-3),(7,3)],
+    [(-5,5),(4,4),(2,1),(0,0),(-2,-1),(-4,-5),(5,-4)],
+]
+
+
+def chart_sheet():
+    # One camera-facing quad for parchment, stars and ink. The drawing
+    # remains registered even when the visitor circles the scroll.
+    sheet=Image.new("RGBA",(256,256))
+    ink,shadow,rim,shine="#534c35","#917d5b","#c3aa7f","#ebdbb7"
+    paper=Image.new("RGBA",(64,48))
+    d=ImageDraw.Draw(paper)
+    d.rectangle((4,3,59,44),ink)
+    d.rectangle((5,4,58,43),shadow)
+    # Colour clusters follow the mottled paper of the source scroll.
+    tones=["#d0be9d","#d2c1a1","#cdbc9b","#d4c6a5","#d2c2a0"]
+    for y in range(5,43):
+        for x in range(6,58):
+            grain=(x//3*11+y//2*7+(x+y)//4+x//7)%5
+            d.point((x,y),tones[grain])
+    for x in (3,57):
+        d.rectangle((x+1,2,x+2,45),ink)
+        d.rectangle((x,3,x+3,44),shadow)
+        d.rectangle((x-1,4,x+4,43),ink)
+        d.rectangle((x,4,x+3,43),rim)
+        d.line((x+1,4,x+1,43),shine)
+        d.line((x+3,4,x+3,43),shadow)
+        for y in (5,41):
+            d.rectangle((x,y,x+3,y+1),"#77622d")
+            d.line((x+1,y,x+2,y),"#efc844")
+    for y in (7,40):
+        for x in range(10,55,4):
+            d.line((x,y,x+1,y),shadow)
+    d.ellipse((50,36,56,42),"#a01b11",ink)
+    d.rectangle((52,37,54,39),"#cd451c")
+    d.point((53,38),"#fff0a4")
+    # Faded registration lines and a compass rose.
+    for u in range(12,55,5):
+        for v in range(11,38,5):
+            d.point((u,v),"#b29a72")
+    d.line((10,35,18,35),shadow)
+    d.line((14,30,14,38),shadow)
+    d.polygon(((14,30),(12,35),(16,35)),"#a01b11")
+    frame=0
+    for chart,points in enumerate(CHARTS):
+        tile=paper.copy()
+        pen=ImageDraw.Draw(tile)
+        stars=[(32+3*x,24-3*y) for x,y in points]
+        paths=([(0,1),(1,2),(2,3),(3,4),(4,5),(2,6)] if chart==2
+               else [(j,j+1) for j in range(len(points)-1)])
+        for i in range(len(stars)):
+            if i:
+                # Orion branches from either end of the belt. Complete the
+                # bowl of the Dipper without drawing a line to its handle.
+                a,b=paths[i-1]
+                pen.line((stars[a],stars[b]),"#77622d")
+                if chart==0 and i==len(stars)-1:
+                    pen.line((stars[3],stars[6]),"#77622d")
+            for u,v in stars[:i+1]:
+                pen.line((u-2,v,u+2,v),ink)
+                pen.line((u,v-2,u,v+2),ink)
+                pen.rectangle((u-1,v-1,u+1,v+1),"#2d5f5d")
+                pen.point((u,v),"#fff0a4")
+            # Keep neighbouring frames away from the top and bottom finials.
+            x0,y0,x1,y1=tile.getbbox()
+            assert min(x0,y0,64-x1,48-y1)>=2
+            sheet.paste(tile,(64*(frame%4),48*(frame//4)))
+            frame+=1
+    assert frame==19
+    return sheet
 
 
 def particle(name,uv,size,life,velocity,gravity,tint=None,count=1,spin=None):
@@ -79,7 +167,7 @@ def particle(name,uv,size,life,velocity,gravity,tint=None,count=1,spin=None):
         "minecraft:particle_appearance_billboard":{
             "facing_camera_mode":"lookat_xyz","size":[size,size],
             "uv":{"texture_width":64,"texture_height":64,"uv":uv,
-                  "uv_size":[1,1] if uv==[56,56] else [16,16]},
+                  "uv_size":[4,4] if uv==[54,54] else [16,16]},
         },
     }
     if tint:
@@ -95,15 +183,24 @@ def particle(name,uv,size,life,velocity,gravity,tint=None,count=1,spin=None):
 def effects():
     angle = "(360*variable.particle_random_1)"
     fade = "math.min(1,5*(variable.particle_lifetime-variable.particle_age))"
+    chart=particle("chart",[],.5,.106,[0,0,0],[0,0,0])
+    effect=chart["particle_effect"]
+    effect["description"]["basic_render_parameters"]["texture"]="textures/particle/mzc_chart"
+    panel=effect["components"]["minecraft:particle_appearance_billboard"]
+    panel["size"]=[2/3,.5]
+    panel["uv"]={"texture_width":256,"texture_height":256,
+                 "uv":["variable.u","variable.v"],"uv_size":[64,48]}
     return {
+        "chart":chart,
+        "hub":particle("hub",[32,48],.087,.96,[0,.035,0],[0,0,0],[1,1,1,fade]),
         "symbol":particle("symbol",["variable.u","variable.v"],.176,1.35,[0,.52,0],[0,-.54,0],[1,1,1,fade]),
-        "bead":particle("bead",[56,56],"variable.radius",.96,[0,.035,0],[0,0,0],
+        "bead":particle("bead",[54,54],"variable.radius",.96,[0,.035,0],[0,0,0],
                         ["variable.red","variable.green","variable.blue",fade]),
         "star":particle("star",[16,48],".063+.012*math.sin(720*variable.particle_age)",1.08,
                         [0,.035,0],[0,0,0],[1,1,1,fade]),
-        "splash":particle("splash",[56,56],.026,.44,
+        "splash":particle("splash",[54,54],.026,.44,
                           [".85*math.cos"+angle,"1.6+variable.particle_random_2",".85*math.sin"+angle],
-                          [0,-9.6,0],[.49,.92,1,fade],count=8),
+                          [0,-9.6,0],[.65,.81,.79,fade],count=8),
         # 16 ticks airborne, ends at the height of the ring.
         "fish":particle("fish",[32,32],.166,.8,[0,3.7,0],[0,-9.25,0],spin=(-70,175)),
     }
@@ -132,8 +229,12 @@ def generate(check=False):
             assert read(path)==doc,name
         else:
             save(path,(json.dumps(doc,indent=2)+"\n").encode())
-    path = RP/"textures/particle/mzc_route.png"
-    art = atlas()
+    for name,art in (("route",atlas()),("chart",chart_sheet())):
+        save_atlas(RP/f"textures/particle/mzc_{name}.png",art,check)
+    print(f"Wayfinder: {len(HINTS)} decorations, {len(effects())} particles, no new block states")
+
+
+def save_atlas(path,art,check):
     if check:
         with Image.open(path) as current:
             assert current.size == art.size and current.convert("RGBA").tobytes()==art.tobytes()
@@ -141,7 +242,6 @@ def generate(check=False):
         buf = io.BytesIO()
         art.save(buf,"PNG")
         save(path,buf.getvalue())
-    print(f"Wayfinder: {len(HINTS)} decorations, {len(effects())} particles, no new block states")
 
 
 if __name__=="__main__":

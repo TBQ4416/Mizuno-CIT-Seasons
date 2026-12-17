@@ -3,13 +3,11 @@ import {feedback} from "./feedback.js";
 
 const tools=new Set(["cartography_table_0","cartography_table_0a","leather_1","shield_0",
     "painting_decor_16","painting_decor_16a","book_7","book_8","book_9","book_11","book_12","book_13"]);
-const charts=[
-    ["北斗七星",[[-7,4],[-4,3],[-2,1],[1,0],[5,1],[4,-3],[1,-3]]],
-    ["仙后座",[[-7,3],[-4,-2],[0,1],[3,-3],[7,3]]],
-    ["猎户座",[[-5,5],[4,4],[2,1],[0,0],[-2,-1],[-4,-5],[5,-4]]]
-];
+// First tile and star count in the shared parchment sheet.
+const charts=[["北斗七星",0,7],["仙后座",7,5],["猎户座",12,7]];
 const moon=["满月","亏凸月","半月","残月","新月","蛾眉月","半月","盈凸月"];
-const gold=[1,.74,.32], red=[1,.27,.21], blue=[.35,.86,1], mint=[.41,1,.72];
+const gold=[.96,.78,.24], red=[.85,.22,.14], silver=[.89,.87,.81];
+const blue=[.46,.65,.65], mint=[.73,.84,.77], violet=[.72,.54,.7];
 const address=b=>[b.dimension.id,b.x,b.y,b.z].join("/");
 const empty=p=>!p.getComponent("minecraft:inventory")?.container?.getItem(p.selectedSlotIndex);
 const near=(p,b)=>p.isValid&&p.dimension.id===b.dimension.id&&
@@ -64,7 +62,7 @@ function scene(b,p){
         }
     };
     active.set(key,run);
-    system.runTimeout(run.stop,20);
+    system.runTimeout(run.stop,id==="mzc:book_13"?34:20);
     return run;
 }
 
@@ -90,9 +88,9 @@ function compass(b,p,r,feet,golden){
     }
     const ink=golden?gold:red;
     const dot=(along,across,color)=>bead(b,offset(b,x*along-z*across,4,z*along+x*across),color,.033);
-    dot(0,0,mint);
+    b.dimension.spawnParticle("mzc:route_hub",offset(b,0,4.2,0));
     for(let i=1;i<=6;i++)r.after(i*2,()=>{
-        dot(i,0,ink); dot(-i,0,blue);
+        dot(i,0,ink); dot(-i,0,silver);
         if(i>=4&&i<6){dot(i,i-6,ink);dot(i,6-i,ink);}
         if(i===6)r.sound("note.chime",1.37);
     });
@@ -151,7 +149,7 @@ function scroll(b,p,r,data,k,feet,sneak){
             dim==="minecraft:nether"?"§a主世界参考 X Z   §f"+x*8+"  "+z*8:"§7末地没有对应的下界坐标");
         for(let i=0;i<9;i++)r.after(i*2+1,()=>{
             const a=i*Math.PI/4;
-            for(const side of [-1,1])bead(b,r.panel(side*4*Math.sin(a),5+i),side===1?mint:[.91,.5,1],.037);
+            for(const side of [-1,1])bead(b,r.panel(side*4*Math.sin(a),5+i),side===1?mint:violet,.037);
         });
     }else if(k==="book_9"){
         symbol(b,r.panel(0,11),11);
@@ -184,13 +182,18 @@ function scroll(b,p,r,data,k,feet,sneak){
         });
         r.after(9,()=>symbol(b,r.panel(0,11),day?12:world.getMoonPhase()));
     }else{
-        const index=data.chart??0, [name,stars]=charts[index];
+        const index=data.chart??0, [name,first,count]=charts[index];
         data.chart=(index+1)%charts.length;
         feedback(p,"§b旅人星图  §f"+name+"   §7"+(index+1)+"/"+charts.length);
-        stars.forEach(([u,v],i)=>r.after(1+i*2,()=>{
-            r.star(r.panel(u,v+20));
-            if(i%2===0)r.sound("note.chime",.75*2**(i/6),.28);
-        }));
+        // Stars and ink share the sheet's camera-facing plane. Keep the
+        // original two-tick reveal and stop refreshing on the next tap.
+        for(let i=0;i<count+10;i++)r.after(1+i*2,()=>{
+            const tile=first+Math.min(i,count-1),vars=new MolangVariableMap();
+            vars.setFloat("variable.u",64*(tile%4));
+            vars.setFloat("variable.v",48*Math.floor(tile/4));
+            b.dimension.spawnParticle("mzc:route_chart",r.panel(0,22.5),vars);
+            if(i<count&&i%2===0)r.sound("note.chime",.75*2**(i/6),.28);
+        });
     }
 }
 

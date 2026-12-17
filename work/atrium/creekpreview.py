@@ -106,10 +106,13 @@ def frame(family,key,elevation,height,pose,texture_frame=None,zoom=None,overlay=
         pixels=textures[idx]
         # quad() normalizes a 16-unit UV square. The cooking pot uses a
         # 32-pixel atlas in that square. Preserve the earlier sample crops.
-        tile=pixels.shape[1] if family in ('stove','topiary','peek','pup') else 16
+        tile=pixels.shape[1] if family in ('stove','topiary','peek','pup','pocket') else 16
         col=np.clip(((u+du*s+eu*t)*tile).astype(int),0,tile-1)
         row=np.clip(((w+dw*s+ew*t)*tile).astype(int),0,tile-1)
-        rgba=pixels[row+tile*(texture_frame or 0),col]
+        # Animated overlays share a mesh with static materials (book pages,
+        # cauldron feet). Advance only the current texture's available tiles.
+        index=texture_frame % (pixels.shape[0]//tile) if texture_frame else 0
+        rgba=pixels[row+tile*index,col]
         use=(s>=0)&(s<1)&(t>=0)&(t<1)&(z>zbuf[box])&(rgba[:,:,3]>96)
         zbuf[box][use]=z[use]
         rgb[box][use]=np.clip(rgba[use,:3]*(.69+.43*max(0,n@light)),0,255)

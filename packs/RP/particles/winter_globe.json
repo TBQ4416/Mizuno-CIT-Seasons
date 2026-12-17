@@ -4,7 +4,7 @@
     "description": {
       "identifier": "mzc:winter_globe",
       "basic_render_parameters": {
-        "material": "particles_alpha",
+        "material": "particles_blend",
         "texture": "textures/particle/winter_fair"
       }
     },
@@ -50,12 +50,12 @@
           "texture_width": 256,
           "texture_height": 128,
           "uv": [
-            "8+32*math.mod(math.floor(variable.particle_age*8),8)",
-            72
+            "4+32*math.mod(math.floor(variable.particle_age*8),8)",
+            68
           ],
           "uv_size": [
-            16,
-            16
+            24,
+            24
           ]
         }
       }
