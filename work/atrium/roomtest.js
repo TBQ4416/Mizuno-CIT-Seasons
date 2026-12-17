@@ -32,7 +32,18 @@ async function run(){
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
         const first=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
-        assert(first?.block.typeId==="mzc:crafting_table_5","toolbox aim "+first?.block.typeId);
+        assert(first?.block.typeId==="mzc:spruce_sapling_1","white tree aim "+first?.block.typeId);
+        assert(at(0,1,-16).typeId==="mzc:water_bottle_2"&&at(0,1,-23).typeId==="mzc:gunpowder_0","fair display");
+        for(const [x,id] of [[-4,"mzc:snow_block_1"],[4,"mzc:snow_block_1a"]]){
+            for(const part of [0,1]){
+                const b=at(x,1+part,-9);
+                assert(b.typeId===id&&b.permutation.getState("minecraft:multi_block_part")===part,id+" part "+part);
+            }
+        }
+        await click(next,at(0,0,-9));
+        assert(at(-4,2,-9).isAir&&at(4,2,-9).isAir,"snowmen left behind");
+        const travel=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
+        assert(travel?.block.typeId==="mzc:crafting_table_5","toolbox aim "+travel?.block.typeId);
         assert(at(0,1,-16).typeId==="mzc:leather_1"&&at(0,1,-23).typeId==="mzc:chest_10","travel display");
         await click(next,at(0,0,-9));
         const kitchen=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});

@@ -5,6 +5,21 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const FAIR=[
+  "spruce_sapling_0","snow_block_1","spruce_sapling_1","snow_block_1a","bamboo_0",
+  "water_bottle_7","sugar_6","water_bottle_2","water_bottle_7a","water_bottle_6",
+  "glowstone_dust_0","redstone_0","gunpowder_0","blaze_powder_0","nether_wart_1"
+];
+// Keep the opening tour short. A search can loop through the entire market.
+const FAIR_EXTRAS=[
+  "spruce_leaves_3","spruce_leaves_2a","spruce_leaves_2","spruce_leaves_2b","spruce_leaves_3a",
+  "candy_cane","cookie_2","painting_decor_90","cookie_3","candy_cane_0",
+  "water_bottle_0","milk_bucket_1","snowball_0","sugar_7","water_bottle_7b",
+  "painting_decor_20","pumpkin_0","totem_of_undying_0","pumpkin_1","painting_decor_20a",
+  "nether_wart_0","cauldron_0","water_bottle_1","water_bottle_1a","water_bottle_1b",
+  "water_bottle_3","water_bottle_3a","water_bottle_4","water_bottle_5"
+];
+const FAIR_ALL=[...FAIR,...FAIR_EXTRAS];
 const TRAVEL=[
   "crafting_table_0","crafting_table_1a","crafting_table_5","crafting_table_7","crafting_table_6a",
   "cartography_table_0","cartography_table_0a","leather_1","painting_decor_16","shield_0",
@@ -28,6 +43,11 @@ const MOMENTS=[
 // The opening exhibits share a menu order, a viewing angle and a free hand.
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
+  {id:"fair_demo",keys:FAIR,title:"雪夜集市",subtitle:"打雪仗、接冰块与放烟花",icon:"snowball",hints:[
+    "§b雪夜集市 §f· 空手点正中的白树看雪景水晶球，点两旁的雪人打雪仗。沿左右通道去后排。",
+    "§6第二排 §f· 点咖啡豆罐看拉花。点正中的冰桶开局，冰块滑进金框时再点。潜行点冰桶退出。",
+    "§e第三排 §f· 空手点中间纸上的火药放烟花，连点三次看压轴烟花。用指南针搜索「雪夜」，翻看全部 "+FAIR_ALL.length+" 件。"
+  ]},
   {id:"travel_demo",keys:TRAVEL,title:"旅人工坊",subtitle:"画小鱼、记路标与猜宝石",icon:"diamond",hints:[
     "§6旅人工坊 §f· 空手点正中的工具箱估算铺地用料。右边的红蓝油漆罐画小鱼，粉色罐画樱花。",
     "§a第二排 §f· 点皮质背包记下路标，再点测距，潜行点背包清除。左右通道都能走到后排。",
@@ -339,7 +359,8 @@ function listFor(ref){
   if(ref.id==="review")return {title:"防闪烁复查",keys:REVIEW};
   if(ref.id==="featured")return featured();
   if(ref.id==="query"){
-    const q=ref.query.toLowerCase().trim().replace(/^mzc:/,"");
+    const q=(ref.query??"").toLowerCase().trim().replace(/^mzc:/,"");
+    if(q==="雪夜"||q==="雪夜集市")return {title:"雪夜集市 · 全部 "+FAIR_ALL.length+" 件",keys:FAIR_ALL,shelf:"fair_demo"};
     return {title:"搜索 · "+q,keys:ALL.filter(k=>(k+" "+CAT[k].zh+" "+CAT[k].en).toLowerCase().includes(q))};
   }
   return G.find(g=>g.id===ref.id)||featured();
@@ -357,10 +378,21 @@ function view(player,cafeView,shelf=""){
   const focus=cafeView?point(.5,1.55,-1.6):point(.5,shelf==="wall"?2:1.85,-9.5);
   player.teleport(here,{dimension:dim(),facingLocation:focus});
 }
-function showcaseHint(player,group){
+function selectFreeHand(player){
   const bag=player.getComponent("minecraft:inventory").container;
   if(!bag.getItem(8))player.selectedSlotIndex=8;
+}
+function showcaseHint(player,group){
+  selectFreeHand(player);
   for(const hint of group.hints)player.sendMessage(hint);
+}
+function pageHint(player,group,index,size){
+  const count=Math.ceil(group.keys.length/size);
+  const n=Math.min(size,group.keys.length-index*size);
+  if(n<=0)return;
+  const info="§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+n+" 件，";
+  if(group.shelf)selectFreeHand(player);
+  player.sendMessage(info+(group.shelf?"空手点展品，羽毛下一页，纸上一页。":"沿左右通道向里查看。"));
 }
 function vaseHint(player){
   player.sendMessage("§6插花 §f· 手持虞美人点正前方的陶罐，换一朵花再点可换花，空手点可取回。用装饰旋转杖调整朝向。");
@@ -373,12 +405,13 @@ function wallHint(player){
 }
 function showPage(player,ref,move=true){
   if(!location||busy)return;
+  const group=listFor(ref);
+  const shelf=group.shelf??ref.id;
   if(player&&(player.dimension.id!=="minecraft:overworld"||Math.abs(player.location.x-location.x)>32||Math.abs(player.location.z-location.z)>32)){
-    view(player,false,ref.id);
+    view(player,false,shelf);
     system.runTimeout(()=>showPage(player,ref,false),20);
     return;
   }
-  const group=listFor(ref);
   if(!group.keys.length){player?.sendMessage("§e没有找到匹配的装饰。请尝试更短的关键词。");return;}
   const size=pageSize(ref.id),count=Math.ceil(group.keys.length/size);
   const index=((ref.index||0)%count+count)%count;
@@ -387,7 +420,7 @@ function showPage(player,ref,move=true){
   const keys=group.keys.slice(index*size,index*size+size);
   const n=failures;
   writeShelves(keys,ref.id);
-  if(move)view(player,false,ref.id);
+  if(move)view(player,false,shelf);
   if(player&&group.hints)showcaseHint(player,group);
   if(player&&ref.id==="vases"){
     loadTools(player);
@@ -435,9 +468,7 @@ function showPage(player,ref,move=true){
     player.sendMessage("§6双扇百叶窗 §f· 第一排从左到右是白桦木、橡木、云杉木。空窗洞请点窗台上表面，装好玻璃后可点玻璃正面。双扇窗横跨多格，朝向在放置时确定。");
   }
   if(player&&ref.id==="review"&&index===0)player.sendMessage("§6复查提示 §f· 贴近后缓慢横移，再退远看文字、瓶身标签和灯底。双烛的烛火会按原贴图轮流明灭。");
-  if(player&&!group.hints){
-    player.sendMessage("§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+keys.length+" 件，沿左右通道向里查看。");
-  }
+  if(player&&!group.hints)pageHint(player,group,index,size);
   if(player&&failures!==n)player.sendMessage("§e部分展品未放置成功，请检查资源包和行为包。");
 }
 function turn(player,amount){
@@ -551,7 +582,7 @@ async function directory(player){
   if(target){showPage(player,{id:target,index:0});return;}
   const choice=a.selection-quick.length;
   if(choice===0){
-    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 茶具、oak、bed_1").submitButton("查看展品").show(player);
+    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 雪夜、茶具、oak、bed_1").submitButton("查看展品").show(player);
     if(!search.canceled)showPage(player,{id:"query",query:String(search.formValues?.[0]||"").slice(0,80),index:0});
   }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
   else if(choice===3)view(player,true);
@@ -584,6 +615,7 @@ function welcome(player){
   player.sendMessage("§6暖木陈列馆 · "+VERSION+" §f指南针打开目录或返回茶室，潜行用指南针取样。羽毛下一页，纸上一页。");
   const demo=showcase(page?.id);
   if(demo)showcaseHint(player,demo);
+  else if(page?.id==="query")pageHint(player,listFor(page),page.index??0,PAGE);
   else if(page?.id==="vases")vaseHint(player);
   else wallHint(player);
   player.sendMessage("§e换页会清空展台、插花和框中物品。§f想保留作品，请在展台外搭建。");
@@ -738,8 +770,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   else if(message==="tools")loadTools(sourceEntity);
   else if(message==="shutters")showPage(sourceEntity,{id:"shutters",index:0});
   else if(message==="icons")takeIcons(sourceEntity);
-  else if(message==="travel")showPage(sourceEntity,{id:"travel_demo",index:0});
-  else if(message==="kitchen")showPage(sourceEntity,{id:"kitchen_demo",index:0});
+  else if(showcase(message+"_demo"))showPage(sourceEntity,{id:message+"_demo",index:0});
   else if(showcase(message)||message==="vases"||message==="wall"||message==="life"||message==="links"||message==="beds"||message==="toys")showPage(sourceEntity,{id:message,index:0});
   else if(message==="light")toggleLight(sourceEntity);
   else if(message==="depth")showPage(sourceEntity,{id:"depth",index:0});

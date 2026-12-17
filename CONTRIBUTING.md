@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.23 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.24 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,9 +38,28 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 雪夜集市
+
+`room.js` 中的 `FAIR` 定义首页 15 件。查询「雪夜」会把 `FAIR_EXTRAS` 中的另外 29 件接在后面，形成独立翻页的结果。可用 `/scriptevent mzc:gallery fair` 回首页。普通专题的下一页仍是旅人工坊。
+
+- `winter.js` 按雪人下半格的位置去重，壁挂使用 `wallPose` 计算出发点。
+- `soda.js` 中的接冰判定和滑动位置共用一个时间轴。两次命中窗口分别为第 27–41 刻与第 71–85 刻，100 刻后结束。
+- `lantern.js` 的花火连击按玩家与方块记录。相邻点击至少间隔 4 刻，60 刻后重置。粒子舞台面向开始互动的玩家。两部短片各有 16 帧，每帧停留 3 刻。
+
+下列命令检查互动、生成素材的一致性与小房间成品。调整展品时一并更新 `build/HINTS.json`。三个生成器去掉 `--check` 后能重建组件和粒子。服务器测试先进入首页，再搜索「雪夜」并逐页操作全部 44 件。
+
+```powershell
+foreach ($name in "winter","soda","lantern") {
+    python -B "work/atrium/${name}art.py" --check
+    node --experimental-vm-modules "work/atrium/${name}check.mjs"
+}
+python -B work/atrium/fairtest.py
+python -B work/atrium/fairpreview.py
+```
+
 ## 旅人工坊
 
-`work/atrium/room.js` 的 `TRAVEL` 数组定义进门的 15 件展品。目录名为 `travel_demo`，也可用 `/scriptevent mzc:gallery travel` 返回。空手入口同时处理原生方块组件及互动事件，测试时要检查一次点击只触发一次。
+`work/atrium/room.js` 的 `TRAVEL` 数组定义旅人工坊的 15 件展品。目录名为 `travel_demo`，也可用 `/scriptevent mzc:gallery travel` 返回。空手入口同时处理原生方块组件及互动事件，测试时要检查一次点击只触发一次。
 
 - `handcraft.js` 和 `handcraftart.py` 负责 14 件木工、油漆和建筑装饰。铺地按两个端点的方块坐标算水平矩形。运行 `python -B work/atrium/travelpreview.py` 从包内模型和粒子图集生成动图。
 - `wayfinder.js` 和 `wayfinderart.py` 负责 12 件旅行用品。主世界出生点使用世界默认坐标。路标和秒表按玩家暂存，退出时清理。地图指针采用世界方向，星图面向读者。
@@ -59,7 +78,7 @@ python -B work/atrium/traveltest.py
 
 ## 炉边小厨
 
-第二页由 `work/atrium/room.js` 中的 `SHOWCASES` 和 `KITCHEN` 指定。专题目录名为 `kitchen_demo`，保留原来的 `kitchen` 分类。新装饰不要求其他展品配合。可用 `/scriptevent mzc:gallery kitchen` 回到专题页。
+炉边小厨的展品由 `work/atrium/room.js` 中的 `SHOWCASES` 和 `KITCHEN` 指定。专题目录名为 `kitchen_demo`，保留原来的 `kitchen` 分类。新装饰不要求其他展品配合。可用 `/scriptevent mzc:gallery kitchen` 回到专题页。
 
 - `stoveart.py` 和 `stove.js` 为三件厨具生成 12 个活动模型。每件仅增加一个取值 0 或 1 的姿势状态，共增加 48 个排列。立方体随原骨骼旋转，活动姿势定期检查是否需要复位。
 - `orchardart.py` 和 `orchard.js` 处理 11 件果蔬装饰。七张粒子贴图从 `inputs/original.mcpack` 原样提取，放在独立目录，不覆盖物品栏图标。
@@ -69,7 +88,7 @@ python -B work/atrium/traveltest.py
 
 ## 花溪邮局
 
-小房间第三页由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
+花溪邮局的展品由 `work/atrium/room.js` 的 `CREEK` 指定，羽毛翻到茶香与星光，纸返回。独立包的 `garden.js`、`pond.js`、`post.js` 分别处理花园、鱼桶与钓竿、书桌。每件装饰都能单独触发。四季小诗和四封来信各自按玩家临时轮换，退出后重置。1.2.18 的 `mzc:post_*` 属性保留在旧存档里，脚本已停止读写。
 
 `work/atrium/` 下的 `gardenart.py`、`pondart.py`、`postart.py` 从原有模型派生 64、72、64 个动作姿势，分别运行时可加 `--check` 只做比对。当前自定义方块排列总数为 65,530，距 65,536 仅余 6。下次增加状态前先运行 `python work/atrium/wallcheck.py` 复核。没有独立姿势的花卉共用粒子和音效逻辑。
 

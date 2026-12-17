@@ -61,7 +61,7 @@ def mesh(key, shape):
 
 
 @lru_cache(None)
-def frame(family,key,elevation,height,pose,texture_frame=None):
+def frame(family,key,elevation,height,pose,texture_frame=None,zoom=None):
     name = family+'_'+key if pose else key
     geo = read(MODELS/(name+'.geo.json'))['minecraft:geometry']
     shape = next(s for s in geo if s['description']['identifier'] ==
@@ -70,7 +70,7 @@ def frame(family,key,elevation,height,pose,texture_frame=None):
     right = unit(np.cross([0,1,0],eye))
     scale = {'blue_orchid_1':1.94, 'dandelion_2':2.18, 'dandelion_1':1.46,
              'raw_beef_1':1.31, 'sugar_2':1.59, 'cauldron_3':1.49}.get(key,1.18)
-    camera = np.stack((right,-np.cross(eye,right),eye),axis=1)*SIZE*scale
+    camera = np.stack((right,-np.cross(eye,right),eye),axis=1)*SIZE*(zoom or scale)
     light = unit([-.36,.9,.67])
     dim=SIZE*2
     yy,xx = np.mgrid[:dim,:dim]+.5
@@ -81,6 +81,9 @@ def frame(family,key,elevation,height,pose,texture_frame=None):
     shade=np.exp(-((xx-SIZE)/124)**2-((yy-ground)/43)**2)
     base = [191,213,199] if texture_frame is not None else [250,246,233]
     rgb = (np.array(base)-(yy[:,:,None]/dim)*[8,11,15]-shade[:,:,None]*[42,45,44]).astype('uint8')
+    if family=="fair":
+        sky=np.array([39,38,66])+(yy[:,:,None]/dim)*[56,64,72]
+        rgb=np.where((yy<ground-38)[:,:,None],sky,rgb).astype("uint8")
     for q in mesh(key,shape):
         pt,a,b = np.array(q[:9]).reshape(3,3)
         n=unit(np.cross(b,a))

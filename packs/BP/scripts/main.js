@@ -24,3 +24,6 @@ import "./kitchen.js";
 import "./handcraft.js";
 import "./wayfinder.js";
 import "./voyage.js";
+import "./winter.js";
+import "./soda.js";
+import "./lantern.js";

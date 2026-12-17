@@ -46,8 +46,11 @@ async function run(){
                 check(b.typeId==="mzc:"+k&&state(b,"turn")===0,"wrong stand "+k);
             }
         }
+        check(at(2).typeId==="mzc:spruce_sapling_1","fair opener");
+        await tap(at(2).below(),next);
+        await wait(10);
         inspect();
-        check(p.getBlockFromViewDirection({maxDistance:6,includePassableBlocks:true})?.block.typeId==="mzc:crafting_table_5","opening aim");
+        check(p.getBlockFromViewDirection({maxDistance:6,includePassableBlocks:true})?.block.typeId==="mzc:crafting_table_5","toolbox aim");
         for(const [i,k] of keys.entries()){
             await approach(i);
             const b=at(i);

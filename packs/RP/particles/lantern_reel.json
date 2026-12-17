@@ -1,0 +1,61 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "mzc:lantern_reel",
+      "basic_render_parameters": {
+        "material": "particles_alpha",
+        "texture": "textures/particle/mzc_lantern"
+      }
+    },
+    "components": {
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 1
+      },
+      "minecraft:emitter_shape_point": {
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": "variable.life"
+      },
+      "minecraft:particle_initial_speed": [
+        "variable.vx",
+        "variable.vy",
+        "variable.vz"
+      ],
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          0,
+          "variable.ay",
+          0
+        ]
+      },
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "variable.radius*math.min(1,8*(variable.particle_lifetime-variable.particle_age))",
+          "variable.radius*math.min(1,8*(variable.particle_lifetime-variable.particle_age))"
+        ],
+        "facing_camera_mode": "lookat_xyz",
+        "uv": {
+          "texture_width": 512,
+          "texture_height": 512,
+          "uv": [
+            "8+48*math.mod(math.min(15,math.floor(variable.particle_age*20/3)),8)",
+            "296+96*variable.col+48*math.floor(math.min(15,math.floor(variable.particle_age*20/3))/8)"
+          ],
+          "uv_size": [
+            32,
+            32
+          ]
+        }
+      }
+    }
+  }
+}

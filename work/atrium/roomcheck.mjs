@@ -54,7 +54,7 @@ function visitor(id){
 }
 const player=visitor('one'), viewers=[player];
 const sample=(key,x=0)=>({typeId:'mzc:'+key,dimension:dim,x,y:1,z:-11,location:{x,y:1,z:-11}});
-let time=6000, selection, buttons;
+let time=6000, selection, buttons, searchTerm='mzc:book_and_quill_3';
 const world = {...store,seed:23072016,getDimension:()=>dim,getTimeOfDay:()=>time,setTimeOfDay:t=>{time=t;},
   getPlayers:()=>viewers,
   beforeEvents:{playerInteractWithBlock:hook('click')},afterEvents:{playerInteractWithBlock:hook('afterClick'),playerLeave:hook('leave'),playerSpawn:hook('spawn')}};
@@ -65,7 +65,7 @@ class Form {
   title(){return this;} body(){return this;} button(label){this.labels.push(label);return this;}
   textField(){return this;} submitButton(){return this;}
   async show(){
-    if(!this.labels.length)return {formValues:['mzc:book_and_quill_3']};
+    if(!this.labels.length)return {formValues:[searchTerm]};
     buttons=this.labels;
     return selection===undefined?{canceled:true}:{selection};
   }
@@ -218,8 +218,24 @@ assert.equal(player.selectedSlotIndex,8);
 assert.deepEqual(slots.slice(5,8).map(v=>v.typeId),['minecraft:poppy','minecraft:red_tulip','minecraft:cornflower']);
 assert.deepEqual(slots.slice(9,14).map(v=>v.typeId),['minecraft:apple','minecraft:oak_sign','minecraft:oak_leaves','minecraft:clock','minecraft:shears']);
 assert.equal(slots[8],undefined);
-assert.equal(page().id,'travel_demo');
+assert.equal(page().id,'fair_demo');
 assert.ok(placed.some(v=>v.key==='painting_decor_32a'&&v.z===-3));
+const fair=placed.slice(-15).map(v=>v.key);
+assert.equal(new Set(fair).size,15);
+assert.deepEqual([fair[2],fair[7],fair[12]],['spruce_sapling_1','water_bottle_2','gunpowder_0']);
+assert.ok(messages.some(t=>t.includes('白树')&&t.includes('雪人')));
+assert.ok(messages.some(t=>t.includes('冰桶')&&t.includes('金框')&&t.includes('潜行')));
+assert.ok(messages.some(t=>t.includes('火药')&&t.includes('压轴烟花')));
+assert.ok(messages.some(t=>t.includes('搜索「雪夜」')&&t.includes('44 件')));
+for(const [i,{key,x,y,z}] of placed.slice(-15).entries()){
+  assert.equal(CAT[key].mount,'floor',key);
+  assert.deepEqual([x,y,z],[4*(i%5-2),1,-9-7*Math.floor(i/5)],key);
+  assert.equal(CAT[key].count,i===1||i===3?2:1,key);
+  if(CAT[key].count>1)assert.equal(CAT[key].direction,'up',key);
+  assert.match(catalog.namespace.HINTS[key],/空手/,key);
+}
+assert.ok(click('minecraft:feather'));
+assert.equal(page().id,'travel_demo');
 const travel=placed.slice(-15).map(v=>v.key);
 assert.equal(new Set(travel).size,15);
 assert.deepEqual([travel[2],travel[7],travel[12]],['crafting_table_5','leather_1','chest_10']);
@@ -251,11 +267,17 @@ for(const [key,duration] of [['cauldron_2',85],['heavy_weighted_pressure_plate_0
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'travel_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),travel);
-await choose(0,'travel_demo');
-assert.match(buttons[0],/旅人工坊/);
+assert.ok(click('minecraft:paper'));
+assert.equal(page().id,'fair_demo');
+assert.deepEqual(placed.slice(-15).map(v=>v.key),fair);
+await choose(0,'fair_demo');
+assert.match(buttons[0],/雪夜集市/);
+assert.deepEqual(placed.map(v=>v.key),fair);
+await choose(1,'travel_demo');
+assert.match(buttons[1],/旅人工坊/);
 assert.deepEqual(placed.map(v=>v.key),travel);
-await choose(1,'kitchen_demo');
-assert.match(buttons[1],/炉边小厨/);
+await choose(2,'kitchen_demo');
+assert.match(buttons[2],/炉边小厨/);
 assert.deepEqual(placed.map(v=>v.key),kitchen);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'creek');
@@ -266,8 +288,8 @@ for(const k of creek)assert.match(catalog.namespace.HINTS[k],/空手/);
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'kitchen_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),kitchen);
-await choose(2,'creek');
-assert.match(buttons[2],/花溪邮局/);
+await choose(3,'creek');
+assert.match(buttons[3],/花溪邮局/);
 assert.deepEqual(placed.map(v=>v.key),creek);
 await checkFeedback();
 assert.ok(click('minecraft:feather'));
@@ -280,8 +302,8 @@ for(const k of [...creek,...moments]){
   assert.doesNotMatch(catalog.namespace.HINTS[k],/先点|先烧|哨响后|再点|秒内|寄信地点|选料|邮戳/);
   if(k==="book_and_quill_4")assert.match(catalog.namespace.HINTS[k],/亮灯顺序.*潜行退出/);
 }
-await choose(3,'moments');
-assert.match(buttons[3],/茶香与星光/);
+await choose(4,'moments');
+assert.match(buttons[4],/茶香与星光/);
 assert.deepEqual(placed.map(v=>v.key),moments);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'vases');
@@ -290,7 +312,7 @@ assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>
 assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
 // Remaining actions follow the showcase buttons; categories start after 18 actions.
-const showcaseCount=4;
+const showcaseCount=5;
 const action=(i,id)=>choose(showcaseCount+i,id);
 await action(0,'vases');
 assert.match(buttons[showcaseCount],/插花/);
@@ -364,12 +386,52 @@ for(const [i,g] of G.entries()){
   assert.equal(placed[0].key,g.keys[0]);
 }
 // Shortcuts don't change the full category IDs (including "kitchen") in saves.
-for(const [message,keys] of [['travel',travel],['kitchen',kitchen]]){
+for(const [message,keys] of [['fair',fair],['travel',travel],['kitchen',kitchen]]){
   placed.length=0;
   events.script({id:'mzc:gallery',message,sourceEntity:player});
   assert.equal(page().id,message+'_demo');
   assert.deepEqual(placed.map(v=>v.key),keys);
 }
+// A market search loops over all three pages, independent of the opening tour.
+searchTerm=' 雪夜 ';
+player.selectedSlotIndex=0;
+await action(7,'query');
+assert.equal(player.selectedSlotIndex,8);
+assert.deepEqual(placed.map(v=>v.key),fair);
+const market=[...fair];
+for(const [i,size] of [[1,15],[2,14],[0,15]]){
+  placed.length=0;
+  assert.ok(click('minecraft:feather'));
+  assert.equal(page().id,'query');
+  assert.equal(page().index,i);
+  assert.equal(placed.length,size);
+  checkUpright();
+  if(i===0)assert.deepEqual(placed.map(v=>v.key),fair);
+  else for(const [j,{key,x,y,z}] of placed.entries()){
+    const m=CAT[key];
+    assert.equal(m.count,1,key);
+    const wall=m.mount==='wall';
+    assert.deepEqual([x,y,z],[4*(j%5-2),wall?2:1,(wall?-10:-9)-7*Math.floor(j/5)],key);
+    assert.match(catalog.namespace.HINTS[key],/空手/,key);
+    market.push(key);
+  }
+}
+assert.equal(new Set(market).size,44);
+assert.deepEqual([market[22],market[32]],['painting_decor_90','totem_of_undying_0']);
+placed.length=0;
+events.script({id:'mzc:gallery',message:'雪夜集市',sourceEntity:player});
+assert.deepEqual(placed.map(v=>v.key),fair);
+placed.length=0;
+assert.ok(click('minecraft:paper'));
+assert.deepEqual(placed.map(v=>v.key),market.slice(30));
+placed.length=messages.length=0;
+player.selectedSlotIndex=0;
+events.spawn({player,initialSpawn:true});
+assert.equal(placed.length,0);
+assert.equal(player.selectedSlotIndex,8);
+assert.ok(messages.some(t=>t.includes('雪夜集市')&&t.includes('3 / 3')&&t.includes('14 件')));
+assert.ok(click('minecraft:feather'));
+assert.deepEqual(placed.map(v=>v.key),fair);
 // The nine standard exhibits remain searchable and use the normal single-cell display.
 const single=['birch_sapling_4','fern_1','fern_2','fern_3','fern_4','painting_3','painting_3a','painting_3b','painting_3c'];
 for(const key of single){
@@ -383,13 +445,21 @@ for(const key of single){
   assert.deepEqual(placed.map(v=>v.key),[key]);
   assert.equal(placed[0].state,'["minecraft:cardinal_direction"="'+m.face+'"]',key);
 }
+// Existing saves retain their shelves and page ID even when the menu order changes.
+props.set('mzc:catalog',JSON.stringify({id:'travel_demo',index:0}));
+placed.length=messages.length=0;
+events.spawn({player,initialSpawn:true});
+assert.equal(placed.length,0);
+assert.ok(messages.some(t=>t.includes('旅人工坊')));
+assert.ok(click('minecraft:paper'));
+assert.deepEqual(placed.map(v=>v.key),fair);
 // An older save can resume on a retired page. Keep the shelves intact until the visitor changes pages.
 props.set('mzc:catalog',JSON.stringify({id:'full',index:0}));
 placed.length=0;
 events.spawn({player,initialSpawn:true});
 assert.equal(placed.length,0);
 assert.ok(click('minecraft:feather'));
-assert.deepEqual(placed.map(v=>v.key),travel);
+assert.deepEqual(placed.map(v=>v.key),fair);
 player.isSneaking=true;
 for(const key of Object.keys(CAT)){
   const expected='mzc:'+(TAKE[key]||key);
