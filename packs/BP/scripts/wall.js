@@ -1,5 +1,5 @@
 import {system, world} from "@minecraft/server";
-import {conceal,forms} from "./leaf_cover.js";
+import {conceal,forms,joined} from "./leaf_cover.js";
 import {views} from "./wall_data.js";
 
 // turn 0..3 are the original meshes. 4 delegates drawing to a non-colliding
@@ -108,7 +108,7 @@ export function clearWrap(b){
 }
 export function restoreWrap(b,base,roll){
     if(!forms.includes(base.type.id))throw Error("invalid leaf decoration");
-    if(!roll){b.setPermutation(base);return;}
+    if(!roll&&!joined(b)){b.setPermutation(base);return;}
     const dim=b.dimension,pos=b.location,key=tag(dim,pos);
     const pose={turn:base.getState(turn),roll};
     try{
@@ -141,7 +141,7 @@ export function rotateWall(b,sign,horizontal=false){
     try{
         if(info.native){
             setShelf(b,dirs[dir],t,r,key);
-        }else if(!r){
+        }else if(!r&&!(forms.includes(b.typeId)&&joined(b))){
             // Upright decorations use the original terrain materials, lighting,
             // flipbooks and hit boxes, including all horizontal sub-angles.
             change(group,dirs[dir],t);
@@ -163,6 +163,13 @@ function sync(dim,pos,key){
     const b=dim.getBlock(pos);
     if(!b)return;
     const info=b.typeId.startsWith("mzc:")&&local(b);
+    if(info&&forms.includes(b.typeId)&&b.permutation.getState(turn)!==4){
+        // Do not hide the native mesh until show() has succeeded. A zero
+        // step keeps the existing yaw, including the -22.5 degree sub-angle.
+        if(joined(b))rotateWall(b,0);
+        else if(active.has(key)||world.getDynamicProperty(key)!==undefined)remove(dim,pos,key);
+        return;
+    }
     if(!info||b.permutation.getState(turn)!==4||b.permutation.getState(part)>0){
         remove(dim,pos,key);return;
     }
@@ -172,7 +179,7 @@ function sync(dim,pos,key){
         setShelf(b,b.permutation.getState(facing),pose.turn,pose.roll,key);
         return;
     }
-    if(!pose.roll){
+    if(!pose.roll&&!(forms.includes(b.typeId)&&joined(b))){
         // Restore both halves together after the chunk has finished loading.
         const group=cells(dim,pos,info,b);
         if(!group)return;

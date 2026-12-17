@@ -8,7 +8,7 @@ SIDES = ('west','east','down','up','north','south')
 LAYER = 'minecraft:culling_layer.leaves'
 GEO = 'minecraft:geometry'
 HIDDEN = 'mzc:hidden'
-SHAPES = ('gold','ball','ball','petal','petal','petal','petal')
+TICK = {'interval_range':[10,20],'looping':True}
 
 def part(form, i, side):
     # A bauble is a single object. The three parallel blossom layers have pairs
@@ -29,24 +29,28 @@ def visibility(count):
     return [{'trim_'+str(i):f"math.mod(math.floor(q.property('mzc:hidden') / {1<<i}.0), 2.0) == 0.0"}
             for i in range(count)]
 
-def attach(b,k):
-    form=FORMS.index(k)
-    for c in [b['components']]+[p['components'] for p in b['permutations']]:
+def attach(b):
+    # Bedrock 26.71 can drop every custom draw in a subchunk if one of
+    # these out-of-cell models uses a terrain culling rule. Keep all four
+    # native meshes intact. Only joined or tilted wraps need per-part hiding.
+    base=b['components']
+    base['mzc:wall_view']={}
+    base['minecraft:tick']=TICK
+    for c in [base]+[p['components'] for p in b['permutations']]:
         if GEO not in c:continue
         raw=c[GEO]
         obj={'identifier':raw} if isinstance(raw,str) else raw
+        obj.pop('culling',None)
         obj['culling_layer']=LAYER
-        if 'bone_visibility' not in obj:
-            n=obj['identifier']
-            sub=int(n[-1]) if n.endswith(('_r1','_r2','_r3')) else 0
-            obj['culling']='mzc:leaf_'+SHAPES[form]+'_'+str(sub)
         c[GEO]=obj
 
 def strip(b):
+    assert b['components'].pop('mzc:wall_view')=={}
+    assert b['components'].pop('minecraft:tick')==TICK
     for c in [b['components']]+[p['components'] for p in b['permutations']]:
         if GEO in c:
             obj=c[GEO]
-            assert obj['culling_layer']==LAYER and obj['culling'].startswith('mzc:leaf_')
+            assert obj==dict(identifier=obj['identifier'],culling_layer=LAYER)
             c[GEO]=obj['identifier']
 
 def facing(center,yaw,roll):
@@ -142,22 +146,6 @@ def generate(check=False):
         model=read(RP/'models/blocks/mzc'/(k+'.geo.json'))[GEO][0]
         cubes=model['bones'][0]['cubes']
         tables.append(masks_for(j,cubes))
-        # Native directions rotate with minecraft:transformation. A sub-angle
-        # is baked into the model, so it needs its own cardinal lookup.
-        points=list(centres(j,cubes))
-        for sub,yaw in enumerate((0,1,2,15)):
-            rules=[]
-            for i,c in enumerate(cubes):
-                for side in c['uv']:
-                    bit=part(j,i,side)
-                    # Terrain assigns one culling direction per face.
-                    direct=facing(points[bit],yaw if j<3 else 4*((yaw+1)//4),0)
-                    assert tables[j][yaw][direct]&(1<<bit)
-                    rules.append(dict(condition='same_culling_layer',cull_against_full_and_opaque=True,
-                        direction=SIDES[direct],geometry_part=dict(bone='root',cube=i,face=side)))
-            short=f'leaf_{SHAPES[j]}_{sub}'
-            write(RP/'block_culling'/(short+'.json'),{'format_version':'1.26.70',
-                'minecraft:block_culling_rules':dict(description=dict(identifier='mzc:'+short),rules=rules)})
         mats=b['components']['minecraft:material_instances']
         for mat,m in mats.items():
             if mat=='*':continue

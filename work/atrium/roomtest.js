@@ -7,6 +7,7 @@ const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
 const shelves=["painting_decor_32","painting_decor_32a","painting_decor_32b"];
 const front=["torch_5_wall","spruce_leaves_2a","painting_2c","poppy_0_wall","red_tulip_0_wall"];
+const foliage=["oak_leaves_2","oak_leaves_2a","birch_leaves_2","birch_leaves_2a","vine_0","vine_1","vine_2","vine_3"];
 
 async function run(){
     const dim=world.getDimension("overworld");
@@ -99,7 +100,41 @@ async function run(){
             const p=e.location;
             return p.x===b.x+.5&&p.y===b.y&&p.z===b.z+.5;
         };
-        function inspectPage(n){
+        const tested=new Set();
+        async function checkFoliage(k,anchor){
+            const double=k==="vine_1"||k==="vine_2";
+            const cells=double?[anchor,anchor.below()]:[anchor];
+            assert(cells.length===CAT[k].count&&!tested.has(k),k+" unexpected display");
+            function check(turn){
+                for(const [part,b] of cells.entries()){
+                    const p=b.permutation;
+                    assert(b.typeId==="mzc:"+k&&p.getState("mzc:turn")===turn&&
+                        p.getState("minecraft:cardinal_direction")==="north"&&
+                        (!double||p.getState("minecraft:multi_block_part")===part)&&
+                        b.north().typeId==="minecraft:smooth_sandstone",k+" turn "+turn+" part "+part);
+                }
+                const list=helpers();
+                if(!turn){
+                    assert(!list.length,k+" leftover wall projection");
+                    return;
+                }
+                const e=list[0];
+                assert(list.length===1&&atAnchor(e,anchor)&&e.getProperty("mzc:pose")===0&&
+                    e.getProperty("mzc:roll")===1,k+" incorrect tilt");
+                if(k.includes("_leaves_"))assert(!(e.getProperty("mzc:hidden")&32),k+" hidden front");
+            }
+            check(0);
+            // Start from the lower part of long vines, then undo from the upper part.
+            const hit=cells[cells.length-1];
+            player.teleport({x:anchor.x+.5,y:base.y,z:anchor.z+3.5},{facingLocation:hit.center()});
+            await wait(4);
+            await click(wand,hit);
+            check(4);
+            await click(wand,anchor,true);
+            check(0);
+            tested.add(k);
+        }
+        function inspectPage(n,probes=[]){
             const keys=WALL.slice(n*15,(n+1)*15);
             const label="page "+(n+1);
             assert(helpers().length===0,label+" upright wall projection");
@@ -107,6 +142,7 @@ async function run(){
                 const m=CAT[k],x=(i%5-2)*4,z=-11-Math.floor(i/5)*7+(m.depth?2:1);
                 const y=m.count===1?2:m.direction==="down"?3:1;
                 const anchor=at(x,y,z);
+                if(foliage.includes(k))probes.push([k,anchor]);
                 if(shelves.includes(k))assert(anchor.permutation.getState("mzc:wall_roll")===0,label+" tilted shelf "+k);
                 if(k==="torch_5_wall")assert(anchor.permutation.getState("mzc:lit")===true,label+" unlit candelabrum");
                 for(let j=0;j<m.count;j++){
@@ -119,7 +155,16 @@ async function run(){
         }
         let count=0;
         for(let n=0;n<pages;n++){
-            count+=inspectPage(n);
+            const probes=[];
+            count+=inspectPage(n,probes);
+            if(probes.length){
+                const location=player.location,rotation=player.getRotation();
+                for(const [k,b] of probes)await checkFoliage(k,b);
+                player.teleport(location,{rotation});
+                await wait(4);
+                inspectPage(n);
+                log("foliage upright, one step and reset OK "+probes.map(([k])=>k).join(","));
+            }
             if(n===0||n===pages-1)log("checked page "+(n+1)+" art="+helpers().length);
             if(n===0){
                 // Test both removal paths: return to zero, then tilt again and change page.
@@ -137,10 +182,11 @@ async function run(){
             await click(next,at(0,0,-9));
             assert(helpers().length===0,"leftover wall art from page "+(n+1));
         }
+        assert(tested.size===foliage.length,"missing foliage tests "+[...tested]);
         assert(at(-8,2,-10).typeId==="mzc:item_frame_0","interaction page");
         await click(prev,at(0,0,-9));
         inspectPage(pages-1);
-        return {vases:VASES.length,flowers,pages,walls:count,slot:wand+1,art:helpers().length};
+        return {vases:VASES.length,flowers,pages,walls:count,foliage:tested.size,slot:wand+1,art:helpers().length};
     }finally{
         if(player.isValid)player.disconnect();
     }

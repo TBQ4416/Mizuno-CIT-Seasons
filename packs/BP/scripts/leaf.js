@@ -58,7 +58,7 @@ function fill(b,p,held,creative){
   restoreWrap(b,o.withState(T,step),roll);
   throw err;
  }
- if(roll)clearWrap(b);
+ if(o.getState(T)===4)clearWrap(b);
  return true;
 }
 function unfill(b,e,p,creative){

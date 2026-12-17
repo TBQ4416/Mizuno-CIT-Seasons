@@ -10,6 +10,7 @@ const leaves="minecraft:oak_leaves", other="minecraft:spruce_leaves";
 const trim="mzc:leaf_trim", art="mzc:wall_art", dirs=["north","east","south","west"];
 const facing="minecraft:cardinal_direction", turn="mzc:turn";
 const spot={x:8,y:66,z:8}, south={...spot,z:9}, side={...spot,x:6}, stand={x:8.5,y:64,z:11.5};
+const oak=5, birch=3, pair={...spot,x:10}, upper={...pair,y:67};
 const wait=n=>new Promise(done=>system.runTimeout(done,n));
 const log=s=>console.log("SEASONS "+s);
 const direction=yaw=>dirs[Math.floor((yaw+1)/4)%4];
@@ -41,12 +42,12 @@ async function run(phase){
             throw Error([phase,clicks,why,b.typeId,JSON.stringify(b.permutation.getAllStates()),
                 JSON.stringify(desc)].join(" "));
         }
-        async function until(test,why,at=spot){
-            for(let i=0;i<25;i++){
+        async function until(test,why,at=spot,ticks=50){
+            for(let i=0;i<ticks;i+=2){
                 if(test())return;
                 await wait(2);
             }
-            check(false,why,at);
+            check(test(),why,at);
         }
         async function filled(form,yaw,roll,leaf=leaves,at=spot){
             await until(()=>{
@@ -56,14 +57,15 @@ async function run(phase){
                     prop(e,"step")===yaw && prop(e,"roll")===roll;
             },["filled",form,yaw,roll,leaf].join(" "),at);
         }
-        async function bare(form,yaw,roll,at=spot){
+        async function bare(form,yaw,roll,at=spot,mask=0){
             await until(()=>{
                 const b=block(at), q=b.permutation, list=near(art,at);
                 if(b.typeId!==forms[form]||q.getState(facing)!==direction(yaw)||near(trim,at).length)return false;
-                if(!roll)return q.getState(turn)===yaw%4 && !list.length;
+                if(!roll&&!mask)return q.getState(turn)===yaw%4 && !list.length;
                 return q.getState(turn)===4 && list.length===1 &&
-                    prop(list[0],"pose")===yaw && prop(list[0],"roll")===roll;
-            },["bare",form,yaw,roll].join(" "),at);
+                    prop(list[0],"pose")===yaw && prop(list[0],"roll")===roll &&
+                    prop(list[0],"hidden")===mask;
+            },["bare",form,yaw,roll,mask].join(" "),at,roll?50:30);
         }
         async function fixture(form,yaw=0,at=spot){
             block(at).setPermutation(BlockPermutation.resolve(forms[form],{[facing]:direction(yaw),[turn]:yaw%4}));
@@ -84,6 +86,12 @@ async function run(phase){
             clicks++;
         }
         const hidden=(at=spot,type=trim)=>prop(near(type,at)[0],"hidden");
+        async function checkPair(){
+            // At any horizontal angle only the upper petals and lower bead touch.
+            await bare(oak,3,0,pair,8);
+            await bare(red,0,0,upper,64);
+            check(actors(art).length===2,"duplicate upright projections",pair);
+        }
         async function cover(type,form){
             const mask=[1023,127,127,63,63,63,63][form];
             const b=block(), around=[b.south(),b.north(),b.east(),b.west(),b.above(),b.below()];
@@ -120,6 +128,28 @@ async function run(phase){
 
             p.setGameMode(GameMode.Creative);
             await wait(5);
+            // A wall alone must leave the original, horizontally turned model active.
+            const above=block().above(), back=block().north();
+            back.setType("minecraft:smooth_sandstone");
+            await fixture(oak,2);
+            await wait(30);
+            await bare(oak,2,0);
+            back.setType("minecraft:air");
+            await fixture(birch,5,above.location);
+            await bare(oak,2,0,spot,8);
+            await bare(birch,5,0,above.location,4);
+            await click(spin);await bare(oak,3,0,spot,8);
+            await click(leaves);await filled(oak,3,0);
+            check(hidden()===8,"lost contact after filling");
+            await bare(birch,5,0,above.location,4);
+            await click(cut);await bare(oak,3,0,spot,8);
+            above.setPermutation(BlockPermutation.resolve(other).withState("persistent_bit",true));
+            await wait(30);
+            await bare(oak,3,0,spot,8);
+            check(!near(art,above.location).length,"removed flower left a projection");
+            above.setType("minecraft:air");
+            await bare(oak,3,0);
+            log("upright pair, horizontal turn, filling, shearing and native restoration OK");
             for(const [form,id] of forms.entries()){
                 bag.clearAll();
                 const yaw=(form*3)%16, next=(yaw+1)%16;
@@ -168,10 +198,18 @@ async function run(phase){
             await click(tilt,true,side);await filled(0,6,15,leaves,side);
             check(actors(trim).length===3 && !actors(art).length,"duplicate projection before save");
             log("adjacent red ornaments hide their shared decoration OK");
+            await fixture(oak,3,pair);
+            await fixture(red,0,upper);
+            await checkPair();
         }else{
             await filled(red,0,0);await filled(red,0,0,other,south);
             await filled(0,6,15,leaves,side);
             await until(()=>(hidden()&2)!==0,"contact mask after restart");
+            await checkPair();
+            block(upper).setType("minecraft:air");
+            await bare(oak,3,0,pair);
+            await until(()=>!actors(art).length,"upright pair did not clear after restart",pair,30);
+            log("upright flower and bauble restored contact and horizontal angle after restart OK");
             p.setGameMode(GameMode.Creative);
             await wait(5);
             await click(cut,false,side);await bare(0,6,15,side);

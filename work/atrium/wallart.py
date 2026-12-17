@@ -156,7 +156,7 @@ def compile_block(k):
     if abs(step)>1:d=8
     comps={GEO:{'identifier':'geometry.mzc.wall.anchor','bone_visibility':{'hidden':False}},
            SEL:{'origin':[-d,8-d,lo],'size':[d*2,d*2,min(8,hi)-lo]},'mzc:wall_view':{}}
-    if 'minecraft:tick' not in b['components']:
+    if k not in leafart.FORMS and 'minecraft:tick' not in b['components']:
         comps['minecraft:tick']={'interval_range':[40,60],'looping':True}
     if k in SHELVES:
         assert not (flipped or state or multi),k
@@ -164,7 +164,7 @@ def compile_block(k):
     # Keep turn 4 for previously rotated shelves until the script migrates them.
     test=ACTIVE+(" && q.block_state('mzc:piece') == 0" if 'mzc:piece' in props else '')
     b['permutations'].append(dict(condition=test,components=comps))
-    if k in leafart.FORMS:leafart.attach(b,k)
+    if k in leafart.FORMS:leafart.attach(b)
     output(path,doc)
 
 def frame_models(source,path):

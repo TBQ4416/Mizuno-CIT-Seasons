@@ -23,6 +23,8 @@ def wall_addon():
  from wallcheck import verify
  import vaseart, leafart, railcheck
  leafart.generate(check=True)
+ from leafcheck import verify as check_leaves
+ check_leaves()
  railcheck.generate()
  vaseart.generate(check=True)
  from vasecheck import verify as check_vases
@@ -61,7 +63,7 @@ def wall_addon():
      assert doc==json.loads(prev.read(name)),name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.14.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.15.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -72,7 +74,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,14]:return wall_addon()
+ if version==[1,2,15]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

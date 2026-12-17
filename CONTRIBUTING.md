@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.14 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.15 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -50,9 +50,11 @@ python tools/gallery.py
 
 ## 树叶装饰与栅栏
 
-在 `work/atrium` 下改动七款树叶装饰后，依次运行 `python leafart.py`、`python wallart.py`、`python leafcheck.py` 和 `python wallcheck.py`。保留 `FORMS` 顺序及每款的方块 ID。直立空装饰按 [Bedrock Wiki 的方块剔除规则](https://wiki.bedrock.dev/blocks/block-culling)指定每个 UV 面的方向，并沿用[原版树叶剔除层](https://learn.microsoft.com/en-us/minecraft/creator/documents/voxelshapes?view=minecraft-bedrock-stable)。装入原版树叶后由 `mzc:leaf_trim` 记录两种角度，倾斜空装饰则由 `mzc:wall_art` 显示。两者都用 [part_visibility](https://learn.microsoft.com/en-us/minecraft/creator/documents/animations/animationrendercontroller?view=minecraft-bedrock-stable) 隐藏贴合处的球或花片。方向表依次为西、东、下、上、北、南。显示实体按树叶、七款装饰和常用完整方块判断邻接，特殊方块的局部外形不在这张表内。
+在 `work/atrium` 下改动七款树叶装饰后，依次运行 `python leafart.py`、`python wallart.py`、`python leafcheck.py` 和 `python wallcheck.py`。保留 `FORMS` 顺序及每款的方块 ID。在 Windows 基岩版 26.71 的小房间中，给这些超出格边的模型指定 [方块剔除规则](https://wiki.bedrock.dev/blocks/block-culling) 会使附近藤蔓等装饰也消失。1.2.15 移除了这些模型的 `culling` 引用，保留树叶层和原有四套水平模型。单独直立的空装饰沿用原模型，普通墙面不会触发切换。
 
-`python leafpreview.py` 使用实际模型和纹理绘制接缝示例。`python leaftest.py` 用模拟玩家测试双杖、消耗和返还、遮挡与跨存档恢复。桌面客户端复核时，可以上下叠两格，再沿水平方向补一格，分别检查空装饰与填入树叶的效果。
+七款空装饰由 `mzc:wall_view` 在放置、状态变化及每 10 至 20 个游戏刻检查邻格。遇到树叶或其他花叶、彩球时复用 `mzc:wall_art`。此时 `mzc:turn=4` 也允许壁挂角为零。分开后，直立款按原水平角度恢复原模型，倾斜款保留显示实体。装叶后改由 `mzc:leaf_trim` 保存两种角度。两种显示实体均用 [part_visibility](https://learn.microsoft.com/en-us/minecraft/creator/documents/animations/animationrendercontroller?view=minecraft-bedrock-stable) 隐藏贴合处的球或花片。方向表依次为西、东、下、上、北、南。显示实体按树叶、七款装饰和常用完整方块判断邻接，特殊方块的局部外形不在这张表内。
+
+`python leafpreview.py` 使用实际模型和纹理绘制接缝示例。`python leaftest.py` 用模拟玩家测试双杖、消耗和返还、遮挡与跨存档恢复。`python roomtest.py` 在小房间对四款花叶和四款藤蔓逐件转一档再回正。服务端只能核对方块和显示实体的状态。请在客户端打开「壁挂试转」第 11 页，查看第三排白花橡叶、短藤蔓和相邻展品，再把花叶上下叠两格，沿水平方向补一格，检查拼接、装叶、剪叶和拆开后的显示。
 
 `python railcheck.py --write` 根据 1.2.8 的方块定义更新栅栏和门，保留原模型、ID 和已有状态。同名物品接管创造分类和放置。参见 [Bedrock Wiki 的自定义栅栏](https://wiki.bedrock.dev/blocks/custom-fences)、[方块放置物品](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_block_placer?view=minecraft-bedrock-stable)和 [26.70 更新说明](https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog)。门用稳定版 `@minecraft/server` 2.12.0 提供的 `onNeighborChanged` 更新接墙高度。`python railtest.py` 检查所有连接组合、放置、含水、红石、接墙和燃料。可另用 [Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 在独立副本中检查包结构。
 

@@ -1,4 +1,4 @@
-"""Check shipped wrap faces, native culling directions and all 64 neighbour patterns."""
+"""Check shipped wrap faces, upright terrain meshes and all 64 neighbour patterns."""
 from itertools import product
 from collections import Counter
 from functools import reduce
@@ -31,21 +31,14 @@ def verify():
         geometry=[c[GEO] for c in [block['components']]+[p['components'] for p in block['permutations']] if GEO in c]
         assert len(geometry)==5 and all(g['culling_layer']==LAYER for g in geometry)
         assert geometry[-1]['bone_visibility']=={'hidden':False}
-        for step,instance in zip((0,1,2,15),geometry[:4],strict=True):
-            model=read(RP/'models/blocks/mzc'/(instance['identifier'].removeprefix('geometry.mzc.')+'.geo.json'))[GEO][0]
-            cubes=model['bones'][-1]['cubes']
-            rules=read(RP/'block_culling'/(instance['culling'].removeprefix('mzc:')+'.json'))['minecraft:block_culling_rules']
-            assert rules['description']['identifier']==instance['culling']
-            remaining={(i,side) for i,c in enumerate(cubes) for side in c['uv']}
-            for rule in rules['rules']:
-                part=rule['geometry_part']
-                assert rule['condition']=='same_culling_layer' and rule['cull_against_full_and_opaque']
-                assert part['bone']==model['bones'][-1]['name']
-                i,side=part['cube'],part['face']
-                remaining.remove((i,side))
-                bit=i if j<3 else SIDES.index(side)
-                assert masks[j][step][SIDES.index(rule['direction'])] & (1<<bit)
-            assert not remaining
+        assert 'mzc:wall_view' in block['components']
+        assert block['components']['minecraft:tick']['looping']
+        for sub,instance in enumerate(geometry[:4]):
+            name=k+(f'_r{sub}' if sub else '')
+            assert instance==dict(identifier='geometry.mzc.'+name,culling_layer=LAYER),k
+            model=read(RP/'models/blocks/mzc'/(name+'.geo.json'))[GEO][0]
+            assert model['description']['identifier']==instance['identifier']
+            assert model['bones'][-1]['cubes']
         cubes=read(RP/'models/blocks/mzc'/(k+'.geo.json'))[GEO][0]['bones'][0]['cubes']
         count=len(cubes) if j<3 else 6
         expected=Counter()
