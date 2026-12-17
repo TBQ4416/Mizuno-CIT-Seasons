@@ -1,0 +1,59 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "mzc:post_spark",
+      "basic_render_parameters": {
+        "material": "particles_alpha",
+        "texture": "textures/blocks/mzc/cit_enchanted_book_1"
+      }
+    },
+    "components": {
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 1
+      },
+      "minecraft:emitter_shape_point": {
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      },
+      "minecraft:particle_initial_speed": 0.03,
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": 1.22
+      },
+      "minecraft:particle_motion_dynamic": {},
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "0.046 * math.sin(30 + 150 * variable.particle_age / variable.particle_lifetime)",
+          "0.046 * math.sin(30 + 150 * variable.particle_age / variable.particle_lifetime)"
+        ],
+        "facing_camera_mode": "lookat_xyz",
+        "uv": {
+          "texture_width": 16,
+          "texture_height": 96,
+          "uv": [
+            8,
+            4
+          ],
+          "uv_size": [
+            5,
+            5
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": [
+          1,
+          "0.55+0.4*variable.particle_random_1",
+          0.55,
+          1
+        ]
+      }
+    }
+  }
+}

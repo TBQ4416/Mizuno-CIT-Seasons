@@ -1,0 +1,46 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "mzc:garden_wing",
+      "basic_render_parameters": {
+        "material": "particles_alpha",
+        "texture": "textures/blocks/mzc/cit_butterfly_0"
+      }
+    },
+    "components": {
+      "minecraft:emitter_lifetime_once": { "active_time": 0.05 },
+      "minecraft:emitter_rate_instant": { "num_particles": 1 },
+      "minecraft:emitter_shape_point": {
+        "offset": ["0.56*math.cos(variable.phase)", 0.18, 0],
+        "direction": [0, 1, 0]
+      },
+      "minecraft:particle_initial_speed": [0, "0.18 + 1.05*math.cos(variable.phase)", "1.76*math.cos(variable.phase)"],
+      "minecraft:particle_initial_spin": { "rotation": "12*math.cos(variable.phase)" },
+      "minecraft:particle_lifetime_expression": { "max_lifetime": 2.5 },
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          "-7.88*math.cos(variable.phase+215*variable.particle_age)-7.14*math.sin(variable.phase+215*variable.particle_age)",
+          "0.612-7.88*math.sin(variable.phase+430*variable.particle_age)+3.57*math.cos(variable.phase+430*variable.particle_age)",
+          "-6.62*math.sin(variable.phase+215*variable.particle_age)+6*math.cos(variable.phase+215*variable.particle_age)"
+        ],
+        "linear_drag_coefficient": 3.4
+      },
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "variable.span*0.055*(0.64 + 0.36 * math.sin(variable.phase + 1050*variable.particle_age))",
+          "(variable.span + 1)*0.028"
+        ],
+        "facing_camera_mode": "lookat_xyz",
+        "uv": {
+          "texture_width": 16, "texture_height": 80,
+          "uv": ["variable.span*(3 - variable.hand)", "variable.row"],
+          "uv_size": ["2*variable.span*variable.hand","variable.span + 1"]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": [1, 1, 1, "math.min(1, 6 * math.min(variable.particle_age, 2.5-variable.particle_age))"]
+      }
+    }
+  }
+}

@@ -8,25 +8,25 @@ from collections import defaultdict
 from baker import D, BP, OUT, Session, manifest, nbt, newdir, read, save, unzip
 
 
-def trace_effects(scripts):
+def trace_effects(scripts, modules):
     # GameTest has no client. Record successful API calls in this copy only,
     # forwarding the original receiver, arguments and return value unchanged.
-    call = re.compile(r"(?<![\w$.])([\w$]+(?:\.[\w$]+)*)\.(playSound|spawnParticle|setActionBar)\(")
+    call = re.compile(r"(?<![\w$.])([\w$]+(?:\.[\w$]+)*)\.(playSound|spawnParticle|setActionBar|sendMessage|setDynamicProperty)\(")
     trace = """
 function recordMoment(receiver, method, ...args) {
     const result=receiver[method](...args);
-    console.log("MOMENT_EFFECT "+JSON.stringify([method,args[0]]));
+    console.log("MOMENT_EFFECT "+JSON.stringify([method,method==="setDynamicProperty"?args[0]+"="+args[1]:args[0]]));
     return result;
 }
 """
-    for name in ("teatime", "alchemy", "workshop"):
+    for name in modules:
         path = scripts / (name + ".js")
         body, count = call.subn(r'recordMoment(\1,"\2",', path.read_text("utf8"))
         assert count, f"No effect calls found in {path}"
         save(path, body + trace)
 
 
-def check_effects(lines, keys, extras):
+def recorded(lines):
     events = defaultdict(list)
     label = None
     for line in lines:
@@ -34,6 +34,11 @@ def check_effects(lines, keys, extras):
             label = line.split("MOMENT_AT ", 1)[1]
         if label and "MOMENT_EFFECT " in line:
             events[label].append(json.loads(line.split("MOMENT_EFFECT ", 1)[1]))
+    return events
+
+
+def check_effects(lines, keys, extras):
+    events = recorded(lines)
     for i, key in enumerate(keys+extras):
         methods = {kind for kind, _ in events[key]}
         assert "playSound" in methods, (key, events[key])
@@ -49,9 +54,10 @@ def check_effects(lines, keys, extras):
     return {key: len(events[key]) for key in keys+extras}
 
 
-def test():
+def test(name="moments", script="momenttest.js", modules=("teatime", "alchemy", "workshop"),
+         expected=19, verify=check_effects):
     version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    w = newdir("moments")
+    w = newdir(name)
     unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", w)
     (w/"db").mkdir(exist_ok=True)
     level = nbt(w/"level.dat")
@@ -60,30 +66,30 @@ def test():
     raw = io.BytesIO()
     level.write(raw, byteorder="little")
     save(w/"level.dat", struct.pack("<II", 10, len(raw.getvalue())) + raw.getvalue())
-    trace_effects(w/"behavior_packs/mzc/scripts")
+    trace_effects(w/"behavior_packs/mzc/scripts", modules)
     temp = w/"behavior_packs/test"
-    m = manifest("Interactive shelves test", "temporary/moments")
+    m = manifest("Interactive shelves test", "temporary/"+name)
     m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
     save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/"momenttest.js").read_bytes())
+    save(temp/"scripts/main.js", (D/script).read_bytes())
     stack = read(w/"world_behavior_packs.json")
     stack.append(dict(pack_id=m["header"]["uuid"], version=m["header"]["version"]))
     save(w/"world_behavior_packs.json", stack)
 
     def run(s):
-        s.command("tickingarea add -15 -60 -28 15 -54 10 moments true")
+        s.command("tickingarea add -15 -60 -28 15 -54 10 "+name+" true")
         time.sleep(2)
-        s.command("scriptevent seasons:moments start")
+        s.command("scriptevent seasons:"+name+" start")
         line = s.until("SEASONS SUCCESS ", 120)
         result = json.loads(line.split("SEASONS SUCCESS ", 1)[1])
         assert len(set(result["keys"])) == 15
-        assert len(set(result["keys"]+result["extras"])) == 19
-        result["effectCalls"] = check_effects(s.lines, result["keys"], result["extras"])
+        assert len(set(result["keys"]+result["extras"])) == expected
+        result["effectCalls"] = verify(s.lines, result["keys"], result["extras"])
         save(s.records/"result.json", result)
         s.command("tickingarea remove_all")
         time.sleep(.5)
 
-    issues = Session(w, "moments").run(run)
+    issues = Session(w, name).run(run)
     assert not issues, issues[:3]
 
 

@@ -15,3 +15,6 @@ import "./plush.js";
 import "./teatime.js";
 import "./alchemy.js";
 import "./workshop.js";
+import "./post.js";
+import "./garden.js";
+import "./pond.js";

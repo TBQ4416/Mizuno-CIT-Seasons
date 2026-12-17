@@ -52,6 +52,9 @@ async function run(){
             p.isSneaking=false;
             await wait(2);
         }
+        check(at(2).typeId==="mzc:water_bucket_3","creek opener");
+        await tap(at(2).below(),next);
+        await wait(15);
         inspect();
         // Keep one exhibition piece per row at 22.5° through its effect, then turn it back.
         // Boil water before making tea. Select all three colours before mixing them.

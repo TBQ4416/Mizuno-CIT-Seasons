@@ -32,7 +32,9 @@ async function run(){
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
         const first=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
-        assert(first?.block.typeId==="mzc:milk_bucket_3","tea set aim "+first?.block.typeId);
+        assert(first?.block.typeId==="mzc:water_bucket_3","watering can aim "+first?.block.typeId);
+        await click(next,at(0,0,-9));
+        assert(at(0,1,-9).typeId==="mzc:milk_bucket_3","tea set");
         await click(next,at(0,0,-9));
         const hit=player.getBlockFromViewDirection({maxDistance:5.5,includePassableBlocks:true});
         const pot=at(0,1,-9);
