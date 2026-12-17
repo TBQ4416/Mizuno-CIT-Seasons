@@ -619,8 +619,12 @@ function init(player,attempt=0){
     else {issue(e);player.sendMessage("§c陈列馆初始化失败，请检查世界内容日志。");}
   }finally{busy=false;}
 }
+const feedbackTag="mzc_gallery_feedback";
 world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
-  if(initialSpawn)system.runTimeout(()=>init(player),24);
+  if(!initialSpawn)return;
+  // A player may have left between sending a message and the next guide update.
+  if(player.hasTag(feedbackTag))player.removeTag(feedbackTag);
+  system.runTimeout(()=>init(player),24);
 });
 // A twelve-hour gallery day keeps the clocks moving and the skylight bright.
 // A visitor can still deliberately use /time set night to inspect lamp effects.
@@ -631,6 +635,9 @@ function maintainLight(){
 }
 system.runInterval(maintainLight,20);
 const recentInteractions=new Map();
+function focusKey(b){
+  if(b?.typeId.startsWith(ID))return [b.dimension.id,b.x,b.y,b.z,b.typeId].join("/");
+}
 world.afterEvents.playerLeave.subscribe(({playerId})=>recentInteractions.delete(playerId));
 function pauseHints(event){
   const key=event.block.typeId.slice(ID.length);
@@ -638,8 +645,33 @@ function pauseHints(event){
     const duration=key==="book_10"||key==="book_and_quill_4"?115:
       key==="heavy_weighted_pressure_plate_0"?100:key==="cauldron_2"?85:
       key.startsWith("cauldron_4")||key==="water_bucket_3"||key.startsWith("book_and_quill_")?75:42;
-    recentInteractions.set(event.player.id,system.currentTick+duration);
+    const state=recentInteractions.get(event.player.id)??{until:0};
+    state.until=Math.max(state.until,system.currentTick+duration);
+    state.clicked=focusKey(event.block);
+    recentInteractions.set(event.player.id,state);
   }
+}
+// Block events reserve the bar during an animation. The actual message can
+// arrive much later (or without a click), and renews protection for this viewer.
+function showingFeedback(player,block){
+  const state=recentInteractions.get(player.id);
+  const signal=player.hasTag(feedbackTag);
+  if(!state&&!signal)return false;
+  const focus=focusKey(block);
+  if(signal){
+    player.removeTag(feedbackTag);
+    const source=state?.clicked??focus;
+    recentInteractions.set(player.id,{
+      until:Math.max(state?.until??0,system.currentTick+80),
+      hidden:source===focus?focus:undefined
+    });
+    return true;
+  }
+  // Once the text fades, leave the same piece quiet until the visitor looks away.
+  if(state.hidden!==focus)state.hidden=undefined;
+  if(state.hidden||system.currentTick<state.until)return true;
+  recentInteractions.delete(player.id);
+  return false;
 }
 // Native empty-hand component actions can arrive without a cancellable item use.
 world.afterEvents.playerInteractWithBlock.subscribe(pauseHints);
@@ -669,10 +701,10 @@ system.runInterval(()=>{
   if(!location||busy)return;
   for(const player of world.getPlayers()){
     try{
-      if(system.currentTick<(recentInteractions.get(player.id)??0))continue;
+      const hit=player.getBlockFromViewDirection({maxDistance:8,includePassableBlocks:true});
+      if(showingFeedback(player,hit?.block))continue;
       const held=player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex)?.typeId;
       const wand=held==="mzc:rotator"||held==="mzc:wall_rotator";
-      const hit=player.getBlockFromViewDirection({maxDistance:8,includePassableBlocks:true});
       const id=hit?.block.typeId;
       if(id?.startsWith(ID)){
         const m=CAT[id.slice(ID.length)];

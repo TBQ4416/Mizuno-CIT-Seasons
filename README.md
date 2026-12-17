@@ -1,6 +1,6 @@
 # 水野四季馆 · 花时漫游
 
-[小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.21.mcworld) · [展馆 1.0.7](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) · [装饰 1.2.21](outputs/水野四季馆/Mizuno_CIT_1.2.21.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
+[小房间测试图](outputs/水野四季馆/Mizuno_Gallery_1.2.22.mcworld) · [展馆 1.0.7](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) · [装饰 1.2.22](outputs/水野四季馆/Mizuno_CIT_1.2.22.mcaddon) · [入馆指南](outputs/水野四季馆/入馆指南.txt) · [共同开发](CONTRIBUTING.md) · [验收记录](outputs/水野四季馆/验收记录.txt)
 
 ![水野四季馆钟楼与中庭的离线渲染](outputs/水野四季馆/Seasons_central.jpg)
 
@@ -12,16 +12,18 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Mizuno_Gallery_1.2.21.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.21.mcworld) | 暖木陈列馆，约 8 MB，进门直达「炉边小厨」 |
+| [Mizuno_Gallery_1.2.22.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.22.mcworld) | 暖木陈列馆，约 8 MB，进门直达「炉边小厨」 |
 | [Mizuno_Seasons_1.0.7.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) | 导入完整展馆 |
-| [Mizuno_CIT_1.2.21.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.21.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
+| [Mizuno_CIT_1.2.22.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.22.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.7 地图与配套导览、1.2.21 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对小房间、1.0.7 地图与配套导览、1.2.22 装饰包和原参观短片 |
 
 ## 暖木陈列馆 · 小房间测试图
 
-只想试装饰时，单独导入 [暖木陈列馆](outputs/水野四季馆/Mizuno_Gallery_1.2.21.mcworld) 即可。27 × 36 格的房间保留茶室和三排展台，内置装饰包 1.2.21 和小馆导览。第一次进入会自动搭建房间。大展馆的环境材质和配乐没有随小馆打包。
+只想试装饰时，单独导入 [暖木陈列馆](outputs/水野四季馆/Mizuno_Gallery_1.2.22.mcworld) 即可。27 × 36 格的房间保留茶室和三排展台，内置装饰包 1.2.22 和小馆导览。第一次进入会自动搭建房间。大展馆的环境材质和配乐没有随小馆打包。
+
+**1.2.22 改进了小房间的底部提示。** 翻书时可以一直看着书页读诗，装饰名称、编号和操作说明不会再盖住诗句。连续互动会立即显示新消息。想再看说明，等消息淡出后移开准星，再看回来即可。旧房间的导览随地图保存，请导入上面的新版小房间。
 
 1.2.17 移除了原尺寸特展，5 款绿植和 4 幅画仍可在原分类中找到。**旧世界若摆过多格拼装版，建议升级前先拆掉整组。** 直接升级后，每个分件都会变成一件常规装饰。
 
@@ -148,7 +150,7 @@
 
 ## 彩陶花窗馆
 
-下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.21](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.21.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
+下图是琉璃露台十五扇天窗的开发版预览。[装饰包 1.2.22](https://github.com/TBQ4416/Mizuno-CIT-Seasons/blob/develop/outputs/水野四季馆/Mizuno_CIT_1.2.22.mcaddon) 直接使用 Mizuno 原包的 95 张玻璃连接贴图。从 1.2.7 升级时，旧天窗无需拆除重铺。
 
 - 青色沿用 47 张原图，六个面都能向四周连接。
 - 另外 12 色的顶面和底面用同款竖窗的四张原图。单格用 `3`，两格用 `2、0`，三格用 `2、1、0`，再加一格就在中间多用一张 `1`。

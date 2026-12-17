@@ -78,11 +78,38 @@ async function run(){
         await tap(at(2).below(),next);
         await wait(10);
         inspect();
+        // Aim at the thin book itself (its selection box is only two pixels high).
+        const book=at(11), page={x:book.x+.5,y:book.y+.06,z:book.z+.5};
+        const reading=()=>p.getBlockFromViewDirection({maxDistance:8,includePassableBlocks:true})?.block.typeId==="mzc:book_1";
+        await approach(11);
+        p.selectedSlotIndex=8;
+        mark("beforeBook");
+        p.lookAtLocation(page);
+        await wait(14);
+        check(reading(),"missed the open book "+JSON.stringify([p.getHeadLocation(),p.getRotation()]));
+        mark("book_1");
+        for(let n=0;n<4;n++){
+            await tap(book);
+            check(state(book,"page")>0,"book did not turn");
+            await wait(12);
+            check(state(book,"page")===0&&reading()&&!bag.getItem(8),"lost book while turning");
+        }
+        for(let n=0;n<18;n++){
+            await wait(6);
+            check(reading(),"lost book while reading");
+        }
+        mark("away");
+        p.lookAtLocation({x:page.x,y:page.y+1.5,z:page.z});
+        await wait(12);
+        check(!reading(),"still looking at the book");
+        mark("backToBook");
+        p.lookAtLocation(page);
+        await wait(14);
+        check(reading(),"missed book after looking back");
         // Start with the former rewards. No casts, watering, letters or stamps yet.
         await visit(14,94);
         for(let n=0;n<4;n++)await visit(13,30);
         await visit(12,32);
-        for(let n=0;n<4;n++)await visit(11,12);
         await visit(10,26);
         // Try a fish before and after the rod. Both must leap on the first tap.
         for(const i of [8,7,6,5,9])await visit(i,16);

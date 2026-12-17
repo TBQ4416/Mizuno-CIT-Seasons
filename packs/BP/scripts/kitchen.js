@@ -1,4 +1,5 @@
 import {MolangVariableMap, system, world} from "@minecraft/server";
+import {feedback as tell} from "./feedback.js";
 
 const pan="mzc:cauldron_2", scale="mzc:heavy_weighted_pressure_plate_0";
 const dishes = new Map();
@@ -17,7 +18,6 @@ const sessions=new Map(), lastTap=new Map(), times=[10,30,60,180], flights=[36,3
 const address=b=>[b.dimension.id,b.x,b.y,b.z].join("/");
 const close=(p,b)=>p.isValid && p.dimension.id===b.dimension.id &&
     (p.location.x-b.x-.5)**2+(p.location.y-b.y-.5)**2+(p.location.z-b.z-.5)**2<=64;
-const tell=(p,text)=>p.onScreenDisplay.setActionBar(text);
 const sound=(b,id,pitch=1,volume=.42)=>b.dimension.playSound(id,b.center(),{pitch,volume});
 const label=s=>s<60?s+" 秒":s/60+" 分钟";
 const pad=i=>String(i).padStart(2,"0");

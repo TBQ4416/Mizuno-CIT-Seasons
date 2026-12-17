@@ -23,6 +23,15 @@ def check_creek(lines, keys, extras):
     assert len({v for k,v in letters if k == "sendMessage" and "来信" in v}) == 4
     verses = events["book_1"]
     assert len({v for k,v in verses if k == "setActionBar"}) == 4
+    hints = recorded(lines, "MOMENT_HINT ")
+    poems = recorded(lines, "MOMENT_BAR ")["book_1"]
+    assert len(poems) == 4 and all(season in text for season, (_, text) in zip("春夏秋冬", poems)), poems
+    for phase in ("beforeBook", "backToBook"):
+        assert any("mzc:book_1 " in text for _, text in hints[phase]), (phase, hints[phase])
+    assert hints["backToBook"][0][0] - poems[-1][0] > 100
+    # check_priority covers same-tick ordering. The book stays quiet even
+    # after the 80-tick grace period, as long as the player keeps looking.
+    assert not any(t > poems[0][0] for t, _ in hints["book_1"]), (poems, hints["book_1"])
     scroll = events["book_10"]
     assert scroll.count(["spawnParticle", "mzc:post_spark"]) == 48
     assert sum(v in {"note.harp", "note.flute"} for k,v in scroll if k == "playSound") == 16

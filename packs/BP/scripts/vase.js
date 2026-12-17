@@ -1,4 +1,5 @@
 import {world,system} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 import {VASES,FLOWERS} from "./vase_data.js";
 
 const kind="mzc:vase_flower",state="mzc:flowers",anchor="mzc:vase_anchor";
@@ -168,7 +169,7 @@ function interact(p,b,held,hit){
     const perm=b.permutation;
     const bit=mouth(p,b,hit);
     if(!bit){
-        system.run(()=>{if(p.isValid)p.onScreenDisplay.setActionBar("§e请对准其中一个小盆或花茎。");});
+        system.run(()=>{if(p.isValid)feedback(p,"§e请对准其中一个小盆或花茎。");});
         return;
     }
     locks.add(id);
@@ -184,11 +185,11 @@ function interact(p,b,held,hit){
             if(!target||target.typeId!==perm.type.id||stack?.typeId!==held?.typeId||
                stack?.amount!==held?.amount||Object.entries(perm.getAllStates()).some(([k,v])=>target.permutation.getState(k)!==v))return;
             const msg=exchange(target,p,bit,slot,stack,mode==="survival");
-            p.onScreenDisplay.setActionBar(msg);
+            feedback(p,msg);
             if(msg.startsWith("§a"))dim.playSound("dig.grass",target.center(),{volume:.5,pitch:stack?1.35:.95});
         }catch(err){
             console.warn("Vase interaction: "+err);
-            if(p.isValid)p.onScreenDisplay.setActionBar("§e暂时无法调整插花，请稍后再试。");
+            if(p.isValid)feedback(p,"§e暂时无法调整插花，请稍后再试。");
         }
     });
 }

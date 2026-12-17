@@ -1,4 +1,5 @@
 import {system,world} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 import {wallPose} from "./wall.js";
 
 const D="minecraft:cardinal_direction",T="mzc:turn",F="mzc:drape",H="mzc:lift",G="mzc:spin",W="mzc:swing";
@@ -10,7 +11,7 @@ function angle(p,r=p.getState(T)){
  return dirs.indexOf(p.getState(D))*90+(r===3?-1:r)*22.5;
 }
 function tell(player,s){
- try{player?.onScreenDisplay?.setActionBar(s);}catch{}
+ try{feedback(player,s);}catch{}
 }
 function sound(b,name,pitch=1){
  try{b.dimension.playSound(name,b.center(),{volume:.38,pitch});}catch{}

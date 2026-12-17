@@ -43,14 +43,20 @@ const dim = {id:'minecraft:overworld',
     }
     return {successCount:1};
   }};
-const player = {...store,id:'one',typeId:'minecraft:player',dimension:dim,location:{x:0,y:-2,z:0},
-  getComponent:k=>k==='minecraft:inventory'?{container:bag}:undefined,
-  hasTag:()=>true, sendMessage(text){messages.push(text);}, teleport(p){this.location=p;}};
-let time=6000, selection, buttons, hovered, hint;
-player.getBlockFromViewDirection=()=>({block:hovered});
-player.onScreenDisplay={setActionBar:text=>{hint=text;}};
+function visitor(id){
+  const tags=new Set(), bars=[];
+  return {...store,id,typeId:'minecraft:player',dimension:dim,location:{x:0,y:-2,z:0},isValid:true,
+    getComponent:k=>k==='minecraft:inventory'?{container:bag}:undefined,
+    hasTag:t=>tags.has(t), addTag(t){if(tags.has(t))return false; tags.add(t);return true;}, removeTag:t=>tags.delete(t),
+    bars,onScreenDisplay:{setActionBar:text=>bars.push(text)},
+    getBlockFromViewDirection(){return this.hovered?{block:this.hovered}:undefined;},
+    sendMessage(text){messages.push(text);}, teleport(p){this.location=p;}};
+}
+const player=visitor('one'), viewers=[player];
+const sample=(key,x=0)=>({typeId:'mzc:'+key,dimension:dim,x,y:1,z:-11,location:{x,y:1,z:-11}});
+let time=6000, selection, buttons;
 const world = {...store,seed:23072016,getDimension:()=>dim,getTimeOfDay:()=>time,setTimeOfDay:t=>{time=t;},
-  getPlayers:()=>[player],
+  getPlayers:()=>viewers,
   beforeEvents:{playerInteractWithBlock:hook('click')},afterEvents:{playerInteractWithBlock:hook('afterClick'),playerLeave:hook('leave'),playerSpawn:hook('spawn')}};
 const system = {currentTick:1,run:f=>f(),runTimeout:f=>f(),runInterval(fn,t){if(t===6)events.hints=fn;},afterEvents:{scriptEventReceive:hook('script')}};
 class ItemStack { constructor(typeId){this.typeId=typeId;} }
@@ -98,9 +104,113 @@ const choose = async (i,id) => {
   checkUpright();
 };
 function click(typeId,key='painting_2'){
-  const e={player,itemStack:{typeId},block:{typeId:'mzc:'+key},cancel:false,isFirstEvent:true};
+  const e={player,itemStack:{typeId},block:sample(key),cancel:false,isFirstEvent:true};
   events.click(e);
   return e.cancel;
+}
+
+async function checkFeedback(){
+  // Separate script contexts share only the simulated player, as the two packs do.
+  const bp=vm.createContext({});
+  const mod=name=>new vm.SourceTextModule(read('../../packs/BP/scripts/'+name+'.js'),{context:bp});
+  const signals=mod('feedback'), post=mod('post');
+  const server=new vm.SyntheticModule(['world','system'],function(){
+    this.setExport('world',{beforeEvents:{playerInteractWithBlock:hook('postClick')},afterEvents:{playerLeave:hook('postLeave')}});
+    this.setExport('system',{...system,beforeEvents:{startup:hook('postStartup')}});
+  },{context:bp});
+  await post.link(name=>name==='./feedback.js'?signals:server);
+  await post.evaluate();
+  const {feedback}=signals.namespace;
+  const components={};
+  events.postStartup({blockComponentRegistry:{registerCustomComponent:(k,v)=>{components[k]=v;}}});
+  const tag='mzc_gallery_feedback', other=visitor('two');
+  feedback(other,'独立装饰包');
+  assert.deepEqual(other.bars,['独立装饰包']);
+  assert.ok(!other.hasTag(tag));
+  viewers.push(other);
+  events.spawn({player:other,initialSpawn:true});
+  assert.ok(player.hasTag('mzc_gallery_user')&&other.hasTag('mzc_gallery_user'));
+  const polls=n=>{for(let i=0;i<n;i++){system.currentTick+=6; events.hints();}};
+  const book=sample('book_1');
+  player.hovered=other.hovered=book;
+  polls(1);
+  assert.match(player.bars.at(-1),/mzc:book_1.*空手翻页/);
+  player.bars.length=other.bars.length=0;
+
+  // Empty-hand component callback without before/after click events in the guide.
+  const previous=player.location;
+  player.location=book.location;
+  player.getGameMode=()=>'creative';
+  book.dimension={id:dim.id,getBlock:()=>book,isChunkLoaded:()=>true,playSound(){},spawnParticle(){}};
+  book.center=()=>({x:book.x+.5,y:book.y+.5,z:book.z+.5});
+  const pose=page=>({getState:k=>({'minecraft:cardinal_direction':'north','mzc:page':page,'mzc:turn':0})[k],
+    withState:(k,v)=>pose(v)});
+  book.permutation=pose(0);
+  book.setPermutation=v=>{book.permutation=v;};
+  components['mzc:post'].onPlayerInteract({block:book,player});
+  assert.match(player.bars[0],/燕子衔泥过/);
+  assert.ok(player.hasTag(tag));
+  polls(1);
+  assert.ok(!player.hasTag(tag));
+  assert.match(other.bars.at(-1),/mzc:book_1/);
+  player.hovered=sample('book_1'); // New block wrapper, same sample.
+  polls(24);
+  assert.equal(player.bars.length,1,'guide overwrote the verse while still aiming');
+  player.hovered=undefined;
+  polls(1);
+  player.hovered=book;
+  polls(1);
+  assert.match(player.bars.at(-1),/mzc:book_1/);
+
+  // A quick turn before the next poll must not silence the newly targeted book.
+  const click={player,block:book,isFirstEvent:true,cancel:false};
+  events.click(click);
+  events.postClick(click);
+  player.location=previous;
+  assert.match(player.bars.at(-1),/荷叶藏新雨/);
+  player.hovered=sample('book_1',4);
+  polls(14);
+  assert.match(player.bars.at(-1),/荷叶藏新雨/);
+  polls(1);
+  assert.match(player.bars.at(-1),/mzc:book_1/);
+
+  // Delayed result, then rapid updates. A shorter click cooldown must not cut it off.
+  player.hovered=book;
+  events.afterClick({player,block:book});
+  polls(10);
+  player.bars.length=0;
+  feedback(player,'第一条');
+  polls(10);
+  feedback(player,'第二条');
+  feedback(player,'最后一条');
+  assert.deepEqual(player.bars,['第一条','第二条','最后一条']);
+  polls(1);
+  assert.ok(!player.hasTag(tag));
+  events.afterClick({player,block:book});
+  player.hovered=sample('book_1',4);
+  polls(13); // 78 ticks after the latest signal was consumed.
+  assert.equal(player.bars.length,3,'feedback window did not restart');
+  polls(1);
+  assert.match(player.bars.at(-1),/mzc:book_1/,'same decoration at a different position');
+  feedback(player,'换展品');
+  polls(1);
+  player.hovered=sample('book_and_quill_1',4);
+  polls(14);
+  assert.match(player.bars.at(-1),/mzc:book_and_quill_1/,'replacement at the same position');
+  // On rejoin both an active hold and a newer, unconsumed tag must be gone.
+  feedback(player,'离开前');
+  polls(1);
+  feedback(player,'离开前的最后一条');
+  events.spawn({player,initialSpawn:false});
+  assert.ok(player.hasTag(tag));
+  events.postLeave({playerId:player.id});
+  events.leave({playerId:player.id});
+  events.spawn({player,initialSpawn:true});
+  assert.ok(!player.hasTag(tag));
+  polls(1);
+  assert.match(player.bars.at(-1),/mzc:book_and_quill_1/,'feedback survived rejoining');
+  events.leave({playerId:other.id});
+  viewers.pop();
 }
 
 events.spawn({player,initialSpawn:true});
@@ -116,15 +226,15 @@ assert.deepEqual([kitchen[2],kitchen[7],kitchen[3],kitchen[12]],['cauldron_3','s
 assert.ok(messages.some(t=>t.includes('接煎蛋')&&t.includes('潜行')));
 for(const k of kitchen)assert.match(catalog.namespace.HINTS[k],/空手/);
 for(const [key,duration] of [['cauldron_2',85],['heavy_weighted_pressure_plate_0',100]]){
-  hovered={typeId:'mzc:'+key};
-  events.afterClick({block:hovered,player});
-  hint=undefined;
+  player.hovered=sample(key);
+  events.afterClick({block:player.hovered,player});
+  player.bars.length=0;
   system.currentTick+=duration-1;
   events.hints();
-  assert.equal(hint,undefined,'timer or game prompt overwritten');
+  assert.equal(player.bars.length,0,'timer or game prompt overwritten');
   system.currentTick++;
   events.hints();
-  assert.ok(hint.includes(hovered.typeId));
+  assert.ok(player.bars.at(-1).includes(player.hovered.typeId));
 }
 await choose(0,'kitchen_demo');
 assert.match(buttons[0],/炉边小厨/);
@@ -141,6 +251,7 @@ assert.deepEqual(placed.slice(-15).map(v=>v.key),kitchen);
 await choose(1,'creek');
 assert.match(buttons[1],/花溪邮局/);
 assert.deepEqual(placed.map(v=>v.key),creek);
+await checkFeedback();
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'moments');
 const moments=placed.slice(-15).map(v=>v.key);

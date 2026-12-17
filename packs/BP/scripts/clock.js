@@ -1,4 +1,5 @@
 import {system,world} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // The actual angle is encoded in two native block states so the hands survive
 // unloading, multiplayer and rotation. Only paused clocks store a marker.
@@ -35,7 +36,7 @@ function toggle(b,player,step=0){
     const hh=String(Math.floor(reading/dialCount)||12).padStart(2,"0");
     const mm=String(reading%dialCount*5).padStart(2,"0");
     try{b.dimension.playSound("random.click",b.center(),{pitch:hold?.86:1.28,volume:.5});}catch{}
-    try{player.onScreenDisplay.setActionBar((hold?"§6已暂停  ":"§a自动走时  ")+"§f"+hh+":"+mm+(hold?"   §7· 再按恢复":""));}catch{}
+    try{feedback(player,(hold?"§6已暂停  ":"§a自动走时  ")+"§f"+hh+":"+mm+(hold?"   §7· 再按恢复":""));}catch{}
 }
 system.beforeEvents.startup.subscribe(({blockComponentRegistry:registry})=>{
     registry.registerCustomComponent("mzc:clock",{
@@ -70,6 +71,6 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
             if(!current||current.typeId!==type||
                 (a.x-pos.x-.5)**2+(a.y-pos.y-.5)**2+(a.z-pos.z-.5)**2>64)return;
             toggle(current,player,step);
-        }catch{try{player.onScreenDisplay.setActionBar("§e请重新点击时钟。");}catch{}}
+        }catch{try{feedback(player,"§e请重新点击时钟。");}catch{}}
     });
 });

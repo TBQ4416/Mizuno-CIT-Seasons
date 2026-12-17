@@ -1,4 +1,5 @@
 import {MolangVariableMap, system, world} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // A bottle plays its own effect. Each cauldron cycles independently, with
 // no ingredients, inventory changes or progress stored on the player.
@@ -25,7 +26,7 @@ function play(b,p){
         if(nextSpell.size>=128)nextSpell.delete(nextSpell.keys().next().value);
         nextSpell.set(key,spell%7+1);
     }
-    if(spell)p.onScreenDisplay.setActionBar(spells[spell]);
+    if(spell)feedback(p,spells[spell]);
     // Use the original five-pixel star, just above the lip of each vessel.
     const center=b.center(), steps=12, base=id===pot?1:.69;
     function note(i){

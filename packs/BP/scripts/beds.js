@@ -1,4 +1,5 @@
 import {world, system, BlockPermutation, ItemStack} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // The installed bed consists of the two *native* blocks. A persistent, non-solid
 // entity renders the original woodwork. Normal use is never cancelled for sleep.
@@ -13,7 +14,7 @@ const frameId=r=>"mzc:bed_"+r.form;
 const key=(d,r)=>[d.id,r.x,r.y,r.z].join("/");
 const bag=u=>u?.getComponent("minecraft:inventory")?.container;
 const shift=(r,f,n)=>({x:r.x+dx[f]*n,y:r.y,z:r.z+dz[f]*n});
-function say(p,s){try{p.onScreenDisplay.setActionBar(s);}catch{}}
+function say(p,s){try{feedback(p,s);}catch{}}
 function sound(b,add){try{b.dimension.playSound(add?"use.wood":"dig.wood",b.center(),{volume:.6,pitch:add?1.12:.94});}catch{}}
 function colorOf(s){
  if(s?.typeId===straw)return 16;

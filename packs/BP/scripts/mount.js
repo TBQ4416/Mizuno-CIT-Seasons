@@ -1,4 +1,5 @@
 import { system, BlockPermutation } from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // Source states already account for the models facing +Z instead of -Z.
 // The two-block string is the exception: its cardinal state indicates the
@@ -42,7 +43,7 @@ function extraCells(origin,perm) {
 function deny(e) {
     e.cancel=true;
     const player=e.player;
-    if (player) system.run(()=>{try{player.onScreenDisplay.setActionBar("§e装饰需要额外空间，请先腾出相邻的格子。");}catch{}});
+    if (player) system.run(()=>{try{feedback(player,"§e装饰需要额外空间，请先腾出相邻的格子。");}catch{}});
 }
 // Normally the engine creates every part. If the player held a single
 // block and the redirected hanging variant has more parts, reconcile

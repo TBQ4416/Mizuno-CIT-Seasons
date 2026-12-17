@@ -34,6 +34,7 @@ const api={system,world,MolangVariableMap};
 const context=vm.createContext({});
 const script=new vm.SourceTextModule(read("BP/scripts/kitchen.js"),{context});
 await script.link(name=>{
+    if(name==="./feedback.js")return new vm.SourceTextModule(read("BP/scripts/feedback.js"),{context});
     assert.equal(name,"@minecraft/server");
     return new vm.SyntheticModule(Object.keys(api),function(){
         for(const [k,v] of Object.entries(api))this.setExport(k,v);

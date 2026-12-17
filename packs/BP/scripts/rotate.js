@@ -1,4 +1,5 @@
 import {system, world, BlockPermutation} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 import {syncFlowers} from "./vase.js";
 import {rotateWall} from "./wall.js";
 
@@ -112,10 +113,10 @@ export function onInteract(e) {
             const b=dim.getBlock(at);
             if(!b || !equal(b.permutation,original))return;
             const r=held===wallTool?rotateWall(b,sign):turnBlock(b,sign);
-            player.onScreenDisplay.setActionBar(r.error?"§e"+r.error:
+            feedback(player,r.error?"§e"+r.error:
                 (held===wallTool?"§b壁挂 · ":"")+"§6"+(sign>0?"顺时针":"逆时针")+" §f"+r.angle+"°  §7·  "+(r.step*22.5)+"° / 次");
         } catch {
-            try{player.onScreenDisplay.setActionBar("§e无法访问全部分件，请走近后再试。");}catch{}
+            try{feedback(player,"§e无法访问全部分件，请走近后再试。");}catch{}
         }
     });
 }

@@ -1,4 +1,5 @@
 import {world,system,BlockPermutation,ItemStack} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 import {wallPose,clearWrap,restoreWrap} from "./wall.js";
 import {forms,leaves,conceal} from "./leaf_cover.js";
 const trim="mzc:leaf_trim",kind="mzc:form",spin="mzc:step",tilt="mzc:roll";
@@ -40,7 +41,7 @@ function fill(b,p,held,creative){
  if(stack?.typeId!==held)return false;
  // Never consume or recreate an item with user metadata.
  if(!creative&&!stack.isStackableWith(new ItemStack(held,1))){
-  p.onScreenDisplay?.setActionBar("§e请使用普通树叶，带有自定义数据的物品已保留。");return false;
+  feedback(p,"§e请使用普通树叶，带有自定义数据的物品已保留。");return false;
  }
  const {turn:step,roll}=wallPose(b);
  const code=(dirs.indexOf(o.getState(A))*4+(step===3?-1:step)+16)%16;
@@ -125,7 +126,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
    const bag=p.getComponent("minecraft:inventory")?.container;
    if(bag?.getItem(p.selectedSlotIndex)?.typeId!==held)return;
    if(put){
-    if(fill(b,p,held,mode==="creative"))p.onScreenDisplay.setActionBar("§a已装入树叶。两把旋转杖均可用，手持剪刀取出。");
+    if(fill(b,p,held,mode==="creative"))feedback(p,"§a已装入树叶。两把旋转杖均可用，手持剪刀取出。");
     else return;
    }else{
     const ent=active(b);
@@ -137,10 +138,10 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
       changed.set(ent,system.currentTick);
       conceal(b,ent,ent.getProperty(kind),axis===spin?next:ent.getProperty(spin),
               axis===tilt?next:ent.getProperty(tilt),true);
-      p.onScreenDisplay.setActionBar((axis===tilt?"§b壁挂":"§6水平")+"  §f"+next*22.5+"°");
+      feedback(p,(axis===tilt?"§b壁挂":"§6水平")+"  §f"+next*22.5+"°");
     }else if(!unfill(b,ent,p,mode==="creative"))return;
    }
    dim.playSound("dig.grass",b.center(),{volume:.6,pitch:1.3});
-  }catch{try{p.onScreenDisplay.setActionBar("§e请靠近并重新操作。");}catch{}}
+  }catch{try{feedback(p,"§e请靠近并重新操作。");}catch{}}
  });
 });

@@ -32,6 +32,7 @@ math.random=()=>[.03,.03,.97,.81,.27][seed++%5];
 const context=vm.createContext({Math:math});
 const app=new vm.SourceTextModule(read("BP/scripts/workshop.js"),{context});
 await app.link(name=>{
+    if(name==="./feedback.js")return new vm.SourceTextModule(read("BP/scripts/feedback.js"),{context});
     assert.equal(name,"@minecraft/server");
     return new vm.SyntheticModule(["system","world"],function(){
         this.setExport("world",world);this.setExport("system",system);

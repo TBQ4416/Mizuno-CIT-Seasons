@@ -1,4 +1,5 @@
 import { system } from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // The cardinal state points into the wall. Local +X is the viewer's right.
 const D = "minecraft:cardinal_direction", L = "mzc:panel";
@@ -30,7 +31,7 @@ function prepare(e) {
     const {d,opening}=aim(e);
     if (!e.block.isAir || !free(pair(e.block,d,opening))) {
         e.cancel=true;
-        if (e.player) system.run(()=>{try {e.player.onScreenDisplay.setActionBar("§e请给窗洞左右两扇百叶窗各留一个空位。");}catch {}});
+        if (e.player) system.run(()=>{try {feedback(e.player,"§e请给窗洞左右两扇百叶窗各留一个空位。");}catch {}});
         return;
     }
     e.permutationToPlace=e.permutationToPlace.withState(D,d).withState(L,opening?3:0);

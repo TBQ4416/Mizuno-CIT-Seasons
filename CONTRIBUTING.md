@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.21 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.22 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -32,7 +32,9 @@ python tools/gallery.py
 
 在根目录运行 `python tools/gallery.py` 即可在 `dist` 建立独立的测试地图。加 `--check` 核对当前交付文件，加 `--output` 写入成品目录。此路径使用 1.2.5 暖木陈列馆的平坦世界模板和分类顺序、当前装饰包与 `work/atrium/room.js`。保留空的 `db/`，首次进入时用脚本生成房间。
 
-使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样和展台清理。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位，以及 5 款绿植和 4 幅画的单格摆放与旋转。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。交付文件不含测试脚本和实验开关。
+新增装饰的底部消息统一调用 `packs/BP/scripts/feedback.js` 的 `feedback(player, text)`。消息直接显示，小馆玩家还会收到一次性标签 `mzc_gallery_feedback`。导览每 6 刻检查并移除标签，为该玩家保留至少 80 刻的阅读时间。连续消息会重新计时。持续瞄准同一维度、位置和类型的展品时，导览会一直等到准星移开。
+
+使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样、展台清理、双人消息隔离和准星提示恢复。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位，以及 5 款绿植和 4 幅画的单格摆放与旋转。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。交付文件不含测试脚本和实验开关。
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
@@ -56,7 +58,7 @@ python tools/gallery.py
 
 桶内静态鲑鱼仅含前半身。跳跃时 `pondart.py` 用挂鱼的后身、同一张原贴图上的完整尾鳍和镜像胸鳍补全模型。运行 `python -B work/atrium/pondcheck.py` 检查 5 款鱼在 3 个姿势、16 个朝向下的几何、桶口间隙和鲑鱼衔接处。
 
-更新小房间后运行 `python -B work/atrium/creektest.py`。它在临时副本里用模拟玩家检查 37 件展品，先试卷轴和信件，再检查鱼桶、钓竿、花卉、换展和拆除。再运行 `python -B work/atrium/momenttest.py` 检查茶香与星光的互动。运行 `python -B work/atrium/creekpreview.py` 可从包内姿势重绘 README 的动图，不含客户端粒子和光照。
+更新小房间后运行 `python -B work/atrium/creektest.py`。它在临时副本里用模拟玩家检查 37 件展品，先核对翻页时四首诗的顺序、持续瞄准时的消息和移开再看时的提示，再检查卷轴、信件、鱼桶、钓竿、花卉、换展和拆除。再运行 `python -B work/atrium/momenttest.py` 检查茶香与星光的互动。运行 `python -B work/atrium/creekpreview.py` 可从包内姿势重绘 README 的动图，不含客户端粒子和光照。
 
 ## 茶香与星光
 

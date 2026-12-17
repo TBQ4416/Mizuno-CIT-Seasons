@@ -1,4 +1,5 @@
 import {system,world} from "@minecraft/server";
+import {feedback as say} from "./feedback.js";
 
 const verses=[
     "§a春 §f· 燕子衔泥过，桃花落满溪。",
@@ -16,7 +17,6 @@ const PAGE="mzc:page", active=new Map();
 const address=b=>[b.dimension.id,b.x,b.y,b.z].join("/");
 const stay= (p,d,l)=>p.isValid&&p.dimension.id===d.id&&
     (p.location.x-l.x-.5)**2+(p.location.y-l.y-.5)**2+(p.location.z-l.z-.5)**2<64;
-const say=(p,line)=>p.onScreenDisplay.setActionBar(line);
 function play(b,id,pitch=1,volume=.46){
     b.dimension.playSound(id,b.center(),{volume,pitch});
 }

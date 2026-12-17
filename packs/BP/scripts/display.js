@@ -1,4 +1,5 @@
 import {world,system,ItemStack,BlockPermutation,BlockTypes,ItemTypes} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 import {wallPose} from "./wall.js";
 
 // The real stack lives in one non-siphonable slot. The hand is render-only:
@@ -14,7 +15,7 @@ const distance=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
 const itemName=id=>id?.startsWith("minecraft:")&&id.endsWith("_sign")&&!id.endsWith("_hanging_sign");
 const signName=id=>id==="minecraft:oak_sign"?"minecraft:wall_sign":id.replace("dark_oak","darkoak").replace(/_sign$/,"_wall_sign");
 const native=id=>id==="minecraft:wall_sign"||id.endsWith("_wall_sign");
-function tell(p,msg){try{p.onScreenDisplay.setActionBar(msg);}catch{}}
+function tell(p,msg){try{feedback(p,msg);}catch{}}
 function sound(b,pitch=1){try{b.dimension.playSound("random.click",b.center(),{pitch,volume:.45});}catch{}}
 function pose(b){
     const p=b.permutation,n=directions.indexOf(p.getState(wall)),step=p.getState(stage)||0;

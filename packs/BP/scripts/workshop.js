@@ -1,4 +1,5 @@
 import {system,world} from "@minecraft/server";
+import {feedback} from "./feedback.js";
 
 // Poses are native block meshes. No display entities, inventories or loot.
 const show="mzc:show", laptop="mzc:book_and_quill_4", scale="mzc:light_weighted_pressure_plate_0";
@@ -130,7 +131,7 @@ function chest(b){
 }
 
 function tell(p,msg){
-    if(p.isValid)p.onScreenDisplay.setActionBar(msg);
+    if(p.isValid)feedback(p,msg);
 }
 function flash(b,n){
     if(n)sound(b,"note.harp",notes[n]);
