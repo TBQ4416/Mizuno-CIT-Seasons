@@ -74,7 +74,11 @@ async function run(){
             if(!flowers.includes(i))check(state(b,pose(i))===0,"pose not reset "+keys[i]);
             check(!bag.getItem(8),"unexpected item");
         }
-        check(at(2).typeId==="mzc:spruce_sapling_1","fair opener");
+        const canvas=at(2).above().north();
+        check(canvas.typeId==="mzc:painting_0","studio opener");
+        await tap(canvas,next);
+        await wait(10);
+        check(at(2).typeId==="mzc:spruce_sapling_1","fair display");
         await tap(at(2).below(),next);
         await wait(10);
         check(at(2).typeId==="mzc:crafting_table_5","travel display");

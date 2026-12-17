@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.24 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.25 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,15 +38,37 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 小小创作室
+
+`room.js` 以 `STUDIO` 的 15 件开场，`STUDIO_ALL` 加入其余 11 件。用 `/scriptevent mzc:gallery studio` 回到入口，或用 `/scriptevent mzc:gallery 创作` 进入两页搜索。换展会移除展位内的画板和盆景实体。已保存的个人画作、录音、阅读分支和结局按世界、玩家和款式隔离。
+
+- `chalk.js` 在输入事件发生时把视线投到画面上，触屏取点击位置。斜放或壁转时，五幅画使用较宽的选区。点击后的绘制、井字棋和熄灯逻辑共用一块画板。每行按五进制存为 0 到 15624 的整数。
+- `topiary.js` 按玩家视角将三根枝条排为左、中、右。枝条高度存在原盆器上的独立实体中。两个模块都用[基岩版同步实体属性](https://learn.microsoft.com/en-us/minecraft/creator/documents/introductiontoentityproperties?view=minecraft-bedrock-stable)驱动模型，原方块排列数量不变。
+- `beat.js` 只记录同一件装饰上的音区和相邻点击间隔。回放在模拟刻上调度。单次误触不覆盖已保存的乐句。
+- `story.js` 用低两位保存分支，随后四位记录结局。离开书本再回来或停顿六秒后，先显示书签所在的选项，下一次点击才选择。
+
+修改后同步 `build/HINTS.json`。四个生成器去掉 `--check` 可更新组件和对应资源。两个预览脚本按包内素材生成动图。以下两项服务器测试需要已打包的小房间，分别检查全部 26 件和跨重启状态。
+
+```powershell
+foreach ($part in "chalk","topiary","beat","story") {
+    python "work/atrium/${part}art.py" --check
+    node --experimental-vm-modules "work/atrium/${part}check.mjs"
+}
+python work/atrium/chalkpreview.py
+python work/atrium/topiarypreview.py
+python work/atrium/studiotest.py
+python work/atrium/studioreload.py
+```
+
 ## 雪夜集市
 
-`room.js` 中的 `FAIR` 定义首页 15 件。查询「雪夜」会把 `FAIR_EXTRAS` 中的另外 29 件接在后面，形成独立翻页的结果。可用 `/scriptevent mzc:gallery fair` 回首页。普通专题的下一页仍是旅人工坊。
+`room.js` 中的 `FAIR` 定义集市的 15 件展品。查询「雪夜」会把 `FAIR_EXTRAS` 中的另外 29 件接在后面，形成独立翻页的结果。可用 `/scriptevent mzc:gallery fair` 回集市。普通专题的下一页仍是旅人工坊。
 
 - `winter.js` 按雪人下半格的位置去重，壁挂使用 `wallPose` 计算出发点。
 - `soda.js` 中的接冰判定和滑动位置共用一个时间轴。两次命中窗口分别为第 27–41 刻与第 71–85 刻，100 刻后结束。
 - `lantern.js` 的花火连击按玩家与方块记录。相邻点击至少间隔 4 刻，60 刻后重置。粒子舞台面向开始互动的玩家。两部短片各有 16 帧，每帧停留 3 刻。
 
-下列命令检查互动、生成素材的一致性与小房间成品。调整展品时一并更新 `build/HINTS.json`。三个生成器去掉 `--check` 后能重建组件和粒子。服务器测试先进入首页，再搜索「雪夜」并逐页操作全部 44 件。
+下列命令检查互动、生成素材的一致性与小房间成品。调整展品时一并更新 `build/HINTS.json`。三个生成器去掉 `--check` 后能重建组件和粒子。服务器测试先从创作室翻到集市，再搜索「雪夜」并逐页操作全部 44 件。
 
 ```powershell
 foreach ($name in "winter","soda","lantern") {

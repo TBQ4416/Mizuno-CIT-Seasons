@@ -74,6 +74,13 @@ def wall_addon():
   assert art.HINTS.items() <= hints.items()
   market.update(dict.fromkeys(art.HINTS,art))
  assert len(market)==44
+ import chalkart, topiaryart, beatart, storyart
+ for art in (chalkart,topiaryart,beatart,storyart):
+  art.generate(check=True)
+  assert art.HINTS.keys().isdisjoint(creek.keys() | market.keys())
+  assert art.HINTS.items() <= hints.items()
+  market.update(dict.fromkeys(art.HINTS,art))
+ assert len(market)==44+26
  momentart.generate(check=True)
  posecheck.verify()
  leafart.generate(check=True)
@@ -108,7 +115,7 @@ def wall_addon():
      if name.startswith('blocks/je_') and name.endswith(('_fence.json','_fence_gate.json')):
       assert railcheck.upgrade(json.loads(prev.read(name)))==doc,name
       continue
-     # Winter includes wall decorations. Remove just the interaction before
+     # Winter and the studio include wall decorations. Remove just the interaction before
      # comparing with the 1.2.8 baseline and checking the wall transforms.
      if Path(name).stem in market:
       doc=market[Path(name).stem].strip(doc)
@@ -137,7 +144,7 @@ def wall_addon():
      assert doc==baseline,name
      changed.append(name)
  assert len(changed)==438,len(changed)
- f=OUT/'Mizuno_CIT_1.2.24.mcaddon'
+ f=OUT/'Mizuno_CIT_1.2.25.mcaddon'
  temp=WORK/'wall-addon.tmp'
  project.make_addon(packs,temp)
  project.verify(packs,temp,None)
@@ -148,7 +155,7 @@ def wall_addon():
 def addon():
  OUT.mkdir(parents=True,exist_ok=True)
  version=read(BP/'manifest.json')['header']['version']
- if version==[1,2,24]:return wall_addon()
+ if version==[1,2,25]:return wall_addon()
  assert version==[1,2,8],version
  members=[];data={}
  # All files unrelated to planar glass must be byte-identical to the user's existing 1.2.5.

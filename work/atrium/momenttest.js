@@ -52,7 +52,11 @@ async function run(){
             p.isSneaking=false;
             await wait(2);
         }
-        check(at(2).typeId==="mzc:spruce_sapling_1","fair opener");
+        const canvas=at(2).above().north();
+        check(canvas.typeId==="mzc:painting_0","studio opener");
+        await tap(canvas,next);
+        await wait(10);
+        check(at(2).typeId==="mzc:spruce_sapling_1","fair display");
         await tap(at(2).below(),next);
         await wait(10);
         check(at(2).typeId==="mzc:crafting_table_5","travel display");

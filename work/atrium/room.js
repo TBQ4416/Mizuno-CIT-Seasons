@@ -5,6 +5,16 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const STUDIO=[
+  "painting_0d","painting_0a","painting_0","painting_0c","painting_0b",
+  "oak_sapling_4","oak_sapling_5","oak_sapling_6","oak_sapling_7","oak_sapling_8",
+  "sugar_1a","sugar_3","book_3","book_3a","book_4"
+];
+const STUDIO_ALL=[...STUDIO,
+  "sugar_1","sugar_1b","sugar_5","sugar_5a","bucket_0",
+  "milk_bucket_2","book_4a","book_5","book_5a","book_6","book_6a"
+];
+const studioSave="§e换展会清空台上的盆景、画板和棋局。§f画作、书签、已存的录音按人和款式保留。潜行点未打开的同款画框恢复上次画作。";
 const FAIR=[
   "spruce_sapling_0","snow_block_1","spruce_sapling_1","snow_block_1a","bamboo_0",
   "water_bottle_7","sugar_6","water_bottle_2","water_bottle_7a","water_bottle_6",
@@ -43,6 +53,12 @@ const MOMENTS=[
 // The opening exhibits share a menu order, a viewing angle and a free hand.
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
+  {id:"studio_demo",keys:STUDIO,title:"小小创作室",subtitle:"画画、修盆景、录节奏与选剧情",icon:"painting",hints:[
+    "§6小小创作室 §f· 空手点正中黑板，再点格子上色，重复点换色。潜行点格子擦除，潜行点边框收起。",
+    "§b第一排 §f· 左起为左右镜像画、井字棋、6×6 画板、熄灯谜题、四向对称画。第二排点盆景左、中、右枝开花，潜行修剪。",
+    "§a第三排 §f· 在同一件罐子上敲左、中、右，潜行点保存或回放。点书的两侧选剧情。搜索「创作」可翻看全部 "+STUDIO_ALL.length+" 件。",
+    studioSave
+  ]},
   {id:"fair_demo",keys:FAIR,title:"雪夜集市",subtitle:"打雪仗、接冰块与放烟花",icon:"snowball",hints:[
     "§b雪夜集市 §f· 空手点正中的白树看雪景水晶球，点两旁的雪人打雪仗。沿左右通道去后排。",
     "§6第二排 §f· 点咖啡豆罐看拉花。点正中的冰桶开局，冰块滑进金框时再点。潜行点冰桶退出。",
@@ -271,7 +287,7 @@ function exhibitCell(v){
 }
 function overlays(){
   const collection=[];
-  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower"]){
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary"]){
     for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
       if(e.isValid&&exhibitCell(e.location))collection.push(e);
     }
@@ -360,18 +376,20 @@ function listFor(ref){
   if(ref.id==="featured")return featured();
   if(ref.id==="query"){
     const q=(ref.query??"").toLowerCase().trim().replace(/^mzc:/,"");
+    if(q==="创作"||q==="小小创作室")return {title:"小小创作室 · 全部 "+STUDIO_ALL.length+" 件",keys:STUDIO_ALL,shelf:"studio_demo"};
     if(q==="雪夜"||q==="雪夜集市")return {title:"雪夜集市 · 全部 "+FAIR_ALL.length+" 件",keys:FAIR_ALL,shelf:"fair_demo"};
     return {title:"搜索 · "+q,keys:ALL.filter(k=>(k+" "+CAT[k].zh+" "+CAT[k].en).toLowerCase().includes(q))};
   }
   return G.find(g=>g.id===ref.id)||featured();
 }
-function view(player,cafeView,shelf=""){
+function view(player,cafeView,shelf="",index=0){
   if(!player)return;
   const seat=player.getComponent("minecraft:riding")?.entityRidingOn;
   if(seat?.typeId==="mzc:wood_seat")seat.getComponent("minecraft:rideable")?.ejectRider(player);
   // Aim at the centre of the first counter.
   if(!cafeView&&(shelf==="vases"||showcase(shelf))){
-    player.teleport(point(.5,0,-5.95),{dimension:dim(),rotation:{x:7.5,y:180}});
+    const pitch=shelf==="studio_demo"&&index===0?-12.5:7.5;
+    player.teleport(point(.5,0,-5.95),{dimension:dim(),rotation:{x:pitch,y:180}});
     return;
   }
   const here=cafeView?point(.5,0,6.4):point(.5,0,shelf==="wall"?-5.95:-5.05);
@@ -393,6 +411,7 @@ function pageHint(player,group,index,size){
   const info="§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+n+" 件，";
   if(group.shelf)selectFreeHand(player);
   player.sendMessage(info+(group.shelf?"空手点展品，羽毛下一页，纸上一页。":"沿左右通道向里查看。"));
+  if(group.shelf==="studio_demo")player.sendMessage(studioSave);
 }
 function vaseHint(player){
   player.sendMessage("§6插花 §f· 手持虞美人点正前方的陶罐，换一朵花再点可换花，空手点可取回。用装饰旋转杖调整朝向。");
@@ -420,7 +439,7 @@ function showPage(player,ref,move=true){
   const keys=group.keys.slice(index*size,index*size+size);
   const n=failures;
   writeShelves(keys,ref.id);
-  if(move)view(player,false,shelf);
+  if(move)view(player,false,shelf,index);
   if(player&&group.hints)showcaseHint(player,group);
   if(player&&ref.id==="vases"){
     loadTools(player);
@@ -473,7 +492,8 @@ function showPage(player,ref,move=true){
 }
 function turn(player,amount){
   const old=page||{id:"life",index:0};
-  const last=Math.ceil(listFor(old).keys.length/pageSize(old.id))-1;
+  const from=listFor(old);
+  const last=Math.ceil(from.keys.length/pageSize(old.id))-1;
   let ref={...old,index:old.index+amount};
   if(old.id==="featured"||((ref.index<0||ref.index>last)&&old.id!=="query")){
     const order=[...SHOWCASES,{id:"vases",keys:VASES},{id:"wall",keys:WALL},{id:"life",keys:LIFE},{id:"toys",keys:TOYS},{id:"beds",keys:BEDS},{id:"links",keys:CONNECT},...G];
@@ -483,7 +503,10 @@ function turn(player,amount){
   }
   const p=player.location;
   const inAisles=player.dimension.id==="minecraft:overworld"&&p.z<location.z-4&&p.z>location.z-26&&Math.abs(p.x-location.x)<12;
-  showPage(player,ref,!inAisles);
+  // Only change aim at the entrance. Keep visitors beside a shelf in place.
+  const atEntrance=Math.abs(p.x-location.x-.5)<.08&&Math.abs(p.y-location.y)<.08&&Math.abs(p.z-location.z+5.95)<.08;
+  const studio=old.id==="studio_demo"||ref.id==="studio_demo"||from.shelf==="studio_demo";
+  showPage(player,ref,!inAisles||(atEntrance&&studio));
 }
 const ICONS=["snow_block_0", "rabbit_hide_1", "creeper_head_0", "bone_2", "white_wool_0", "oak_sign_bakery"];
 // Keep slot nine free for taking flowers out without rearranging visitors' items.
@@ -582,7 +605,7 @@ async function directory(player){
   if(target){showPage(player,{id:target,index:0});return;}
   const choice=a.selection-quick.length;
   if(choice===0){
-    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 雪夜、茶具、oak、bed_1").submitButton("查看展品").show(player);
+    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 创作、雪夜、茶具、bed_1").submitButton("查看展品").show(player);
     if(!search.canceled)showPage(player,{id:"query",query:String(search.formValues?.[0]||"").slice(0,80),index:0});
   }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
   else if(choice===3)view(player,true);

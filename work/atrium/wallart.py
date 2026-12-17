@@ -164,6 +164,9 @@ def compile_block(k):
     # Keep turn 4 for previously rotated shelves until the script migrates them.
     b['permutations'].append(dict(condition=ACTIVE,components=comps))
     if k in leafart.FORMS:leafart.attach(b)
+    if 'mzc:chalk' in b['components']:
+        import chalkart
+        chalkart.selection(b)
     output(path,doc)
 
 def frame_models(source,path):

@@ -1,0 +1,1 @@
+{"format_version":"1.8.0","animations":{"animation.mzc.topiary":{"loop":true,"bones":{"trunk":{"rotation":[0,"180.0 - q.body_y_rotation + 22.5 * q.property('mzc:pose')",0],"scale":[1,"1.0 - 0.30 * q.property('mzc:compact')",1]}}}}}

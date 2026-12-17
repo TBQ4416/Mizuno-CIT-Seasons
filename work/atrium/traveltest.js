@@ -46,7 +46,11 @@ async function run(){
                 check(b.typeId==="mzc:"+k&&state(b,"turn")===0,"wrong stand "+k);
             }
         }
-        check(at(2).typeId==="mzc:spruce_sapling_1","fair opener");
+        const canvas=at(2).above().north();
+        check(canvas.typeId==="mzc:painting_0","studio opener");
+        await tap(canvas,next);
+        await wait(10);
+        check(at(2).typeId==="mzc:spruce_sapling_1","fair display");
         await tap(at(2).below(),next);
         await wait(10);
         inspect();

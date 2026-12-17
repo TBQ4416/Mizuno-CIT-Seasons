@@ -36,7 +36,10 @@ async function run(){
             await wait(2);
         }
         check(p.selectedSlotIndex===8&&feather<8&&wand<8,"tools");
-        check(stand(2)?.typeId==="mzc:spruce_sapling_1","first shelf");
+        check(stand(2)?.typeId==="mzc:painting_0","studio opener");
+        await tap(stand(2),feather);
+        await wait(10);
+        check(stand(2)?.typeId==="mzc:spruce_sapling_1","fair display");
         for(let page=0;page<3;page++){
             if(page){
                 mark("search");

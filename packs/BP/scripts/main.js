@@ -27,3 +27,7 @@ import "./voyage.js";
 import "./winter.js";
 import "./soda.js";
 import "./lantern.js";
+import "./chalk.js";
+import "./topiary.js";
+import "./beat.js";
+import "./story.js";
