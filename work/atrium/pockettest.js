@@ -33,6 +33,8 @@ async function run(){
         }
         check(p.selectedSlotIndex===8&&feather<8&&wand<8,"tools");
         const animal=(b,type)=>d.getEntities({type:"mzc:"+type,location:b.center(),maxDistance:.75})[0];
+        p.runCommand("scriptevent mzc:gallery pocket");
+        await wait(12);
         check(table(2).typeId==="mzc:barrel_0","fair entrance");
         for(let page=0;page<3;page++){
             if(page){

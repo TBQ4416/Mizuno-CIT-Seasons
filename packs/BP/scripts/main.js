@@ -35,3 +35,7 @@ import "./peek.js";
 import "./pup.js";
 import "./bubbles.js";
 import "./keepsake.js";
+import "./drawer.js";
+import "./home.js";
+import "./canvas.js";
+import "./shop.js";

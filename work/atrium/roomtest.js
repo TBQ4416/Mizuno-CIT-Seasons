@@ -31,6 +31,8 @@ async function run(){
         const chest=at(8,0,-6).getComponent("minecraft:inventory").container;
         assert(chest.getItem(25)?.typeId==="mzc:wall_rotator","supply chest");
         assert(at(7,1,2).typeId==="mzc:skeleton_skull_0","cafe light");
+        assert(at(0,2,-10).typeId==="mzc:painting_3b","windmill entrance");
+        await click(next,at(0,2,-10));
         assert(at(0,1,-9).typeId==="mzc:barrel_0","pocket fair opening");
         await click(next,at(0,1,-9));
         assert(at(0,1,-9).typeId==="mzc:bone_0","dog bone");

@@ -5,6 +5,11 @@ import {CAT,G,TAKE,HINTS,WALL,VASES,VERSION} from "./catalog.js";
 const ID="mzc:", PAGE=15, ROWS=[-11,-18,-25], COLS=[-8,-4,0,4,8];
 // Centre each row independently: five tabletop pieces, four tubs, three tall vases.
 const VASE_CELLS=[0,1,2,3,4,5,6,8,9,11,12,13];
+const STREET=[
+  "painting_2c","painting_3c","painting_3b","painting_5c","painting_8",
+  "painting_decor_51a","painting_decor_10","painting_decor_51","painting_decor_51e","painting_decor_91",
+  "oak_sign_bakery","green_carpet_0a","egg_3","spruce_sign_coffee","oak_sign_2"
+];
 const POCKET=[
   "bone_1","barrel_0d","barrel_0","barrel_1b","bone_1a",
   "glass_bottle_0","glass_bottle_4","glass_bottle_5","glass_bottle_8","glass_bottle_10",
@@ -62,6 +67,11 @@ const MOMENTS=[
 // The opening exhibits share a menu order, a viewing angle and a free hand.
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
+  {id:"home_demo",keys:STREET,title:"画里的小街",subtitle:"会动的画、双层抽屉、便笺与店铺",icon:"painting",hints:[
+    "§6画里的小街 §f· 空手点正中的风车。五幅画各有一段小故事，潜行点画可停下。",
+    "§b第二排 §f· 试着把花存入抽屉上层或下层，空手点同一层取回。便笺只给你看，右边还有一窝小蝙蝠。",
+    "§a第三排 §f· 翻招牌、收起遮阳篷，点风向标看天色。§e换页前请取空展台抽屉。"
+  ]},
   {id:"pocket_demo",keys:POCKET,title:"口袋游园会",subtitle:"捉迷藏、小狗、泡泡和建筑小工具",icon:"bone",hints:[
     "§6口袋游园会 §f· 空手点正中果桶开局。看花栗鼠从哪边探头，就点它下方的桶。每局五回合，潜行点退出。",
     "§b第一排 §f· 鱼桶里有小海獭，半桶是快手模式。点两侧狗碗叫小狗，再点看表演，潜行点送它回家。",
@@ -302,7 +312,7 @@ function exhibitCell(v){
 }
 function overlays(){
   const collection=[];
-  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek"]){
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek","mzc:canvas","mzc:drawer_slide"]){
     for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
       if(e.isValid&&exhibitCell(e.location))collection.push(e);
     }
@@ -391,6 +401,7 @@ function listFor(ref){
   if(ref.id==="featured")return featured();
   if(ref.id==="query"){
     const q=(ref.query??"").toLowerCase().trim().replace(/^mzc:/,"");
+    if(q==="小街"||q==="画里的小街")return {title:"画里的小街",keys:STREET,shelf:"home_demo"};
     if(q==="游园"||q==="游园会"||q==="口袋游园会")return {title:"口袋游园会 · 全部 "+POCKET.length+" 件",keys:POCKET,shelf:"pocket_demo"};
     if(q==="创作"||q==="小小创作室")return {title:"小小创作室 · 全部 "+STUDIO_ALL.length+" 件",keys:STUDIO_ALL,shelf:"studio_demo"};
     if(q==="雪夜"||q==="雪夜集市")return {title:"雪夜集市 · 全部 "+FAIR_ALL.length+" 件",keys:FAIR_ALL,shelf:"fair_demo"};
@@ -404,7 +415,7 @@ function view(player,cafeView,shelf="",index=0){
   if(seat?.typeId==="mzc:wood_seat")seat.getComponent("minecraft:rideable")?.ejectRider(player);
   // Aim at the centre of the first counter.
   if(!cafeView&&(shelf==="vases"||showcase(shelf))){
-    const pitch=shelf==="studio_demo"&&index===0?-12.5:7.5;
+    const pitch=(shelf==="studio_demo"||shelf==="home_demo")&&index===0?-12.5:7.5;
     player.teleport(point(.5,0,-5.95),{dimension:dim(),rotation:{x:pitch,y:180}});
     return;
   }
@@ -453,6 +464,14 @@ function showPage(player,ref,move=true){
     return;
   }
   if(!group.keys.length){player?.sendMessage("§e没有找到匹配的装饰。请尝试更短的关键词。");return;}
+  // Drawer contents belong to players. Never clear the shelf underneath a live inventory.
+  const drawers=dim().getEntities({type:"mzc:drawer_store",location:point(0,2,-16),maxDistance:18});
+  const full=drawers.find(e=>e.isValid&&exhibitCell(e.location));
+  if(full){
+    const {x,y,z}=full.location;
+    player?.sendMessage("§e展台抽屉还有物品，请先空手取回再换页。位置 "+[x,y,z].map(Math.floor).join(" "));
+    return;
+  }
   const size=pageSize(ref.id),count=Math.ceil(group.keys.length/size);
   const index=((ref.index||0)%count+count)%count;
   page={...ref,index};
@@ -526,8 +545,8 @@ function turn(player,amount){
   const inAisles=player.dimension.id==="minecraft:overworld"&&p.z<location.z-4&&p.z>location.z-26&&Math.abs(p.x-location.x)<12;
   // Only change aim at the entrance. Keep visitors beside a shelf in place.
   const atEntrance=Math.abs(p.x-location.x-.5)<.08&&Math.abs(p.y-location.y)<.08&&Math.abs(p.z-location.z+5.95)<.08;
-  const studio=old.id==="studio_demo"||ref.id==="studio_demo"||from.shelf==="studio_demo";
-  showPage(player,ref,!inAisles||(atEntrance&&studio));
+  const paintings=[old.id,ref.id,from.shelf].some(id=>id==="studio_demo"||id==="home_demo");
+  showPage(player,ref,!inAisles||(atEntrance&&paintings));
 }
 const ICONS=["snow_block_0", "rabbit_hide_1", "creeper_head_0", "bone_2", "white_wool_0", "oak_sign_bakery"];
 // Keep slot nine free for taking flowers out without rearranging visitors' items.
@@ -812,6 +831,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   if(message==="home"){view(sourceEntity,true);welcome(sourceEntity);}
   else if(message==="next"||message==="prev")turn(sourceEntity,message==="next"?1:-1);
   else if(message==="tools")loadTools(sourceEntity);
+  else if(message==="street")showPage(sourceEntity,{id:"home_demo",index:0});
   else if(message==="shutters")showPage(sourceEntity,{id:"shutters",index:0});
   else if(message==="icons")takeIcons(sourceEntity);
   else if(showcase(message+"_demo"))showPage(sourceEntity,{id:message+"_demo",index:0});

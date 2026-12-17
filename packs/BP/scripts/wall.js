@@ -31,9 +31,9 @@ function cells(dim,pos,info,b){
 function readPose(b,key){
     const s=world.getDynamicProperty(key);
     if(typeof s!=="string")return;
-    const [id,t,r]=s.split("/");
+    const [id,t,r,fold]=s.split("/");
     if(id!==b.typeId||!Number.isInteger(+t)||!Number.isInteger(+r)||!(+t>=0&&+t<=3&&+r>=0&&+r<16))return;
-    return {turn:+t,roll:+r};
+    return fold==="1"&&isAwning(id)?{turn:+t,roll:+r,fold:true}:{turn:+t,roll:+r};
 }
 export function wallPose(b){
     const info=local(b),t=b.permutation.getState(turn);
@@ -64,6 +64,7 @@ function show(b,info,pos,key,pose,dir){
     if(spawn)e=dim.spawnEntity(art,center(pos),{initialRotation:0});
     try{
         const data={view,roll:pose.roll,pose:yaw,reverse:info.reverse?1:0,time};
+        if(isAwning(b.typeId))data.fold=folding.get(key)?.step??(pose.fold?8:0);
         for(const [name,value] of Object.entries(data)){
             const prop="mzc:"+name;
             if(spawn||e.getProperty(prop)!==value)e.setProperty(prop,value);
@@ -120,7 +121,39 @@ export function restoreWrap(b,base,roll){
         throw err;
     }
 }
-export function rotateWall(b,sign,horizontal=false){
+// Retracted awnings use the same pose record as a wall turn. Old three-field
+// records still open flat. No additional block permutations are required.
+const folding=new Map();
+const isAwning=id=>/^mzc:[a-z_]+_carpet_0a?$/.test(id);
+export function toggleAwning(b){
+    const dim=b.dimension,pos=b.location,key=tag(dim,pos),id=b.typeId;
+    if(!isAwning(id)||folding.has(key))return;
+    const closing=!wallPose(b).fold;
+    const motion={step:closing?0:8};
+    folding.set(key,motion);
+    if(closing&&rotateWall(b,0,false,true).error){folding.delete(key);return;}
+    const actor=active.get(key)?.entity;
+    function advance(){
+        if(folding.get(key)!==motion)return;
+        try{
+            if(!dim.isChunkLoaded(pos)||!actor?.isValid||active.get(key)?.entity!==actor){
+                folding.delete(key);queue(dim,pos);return;
+            }
+            const target=dim.getBlock(pos);
+            if(target?.typeId!==id||target.permutation.getState(turn)!==4){
+                folding.delete(key);return;
+            }
+            motion.step+=closing?1:-1;
+            actor.setProperty("mzc:fold",motion.step);
+            if(motion.step>0&&motion.step<8){system.runTimeout(advance,1);return;}
+            folding.delete(key);
+            if(!closing&&rotateWall(target,0,false,false).error)queue(dim,pos);
+        }catch{folding.delete(key);queue(dim,pos);}
+    }
+    system.runTimeout(advance,1);
+    return closing;
+}
+export function rotateWall(b,sign,horizontal=false,folded){
     const info=local(b),p=b.permutation,dim=b.dimension;
     if(!info){
         if(p.getState("mzc:panel")!==undefined||p.getState(part)!==undefined)
@@ -130,7 +163,7 @@ export function rotateWall(b,sign,horizontal=false){
     const pos=anchor(b,info),key=tag(dim,pos),group=cells(dim,pos,info,b);
     if(!group)return {error:"装饰不完整，请先补齐所有分件。"};
     if(group.some(({target})=>target.isWaterlogged))return {error:"请先排出装饰中的水。"};
-    const old=wallPose(b);
+    const old=wallPose(b),fold=folded??old.fold;
     let dir=dirs.indexOf(p.getState(facing)),t=old.turn,r=old.roll;
     if(horizontal){
         const next=(dir*4+(t===3?-1:t)+16+sign)%16;
@@ -141,14 +174,14 @@ export function rotateWall(b,sign,horizontal=false){
     try{
         if(info.native){
             setShelf(b,dirs[dir],t,r,key);
-        }else if(!r&&!(forms.includes(b.typeId)&&joined(b))){
+        }else if(!r&&!fold&&!(forms.includes(b.typeId)&&joined(b))){
             // Upright decorations use the original terrain materials, lighting,
             // flipbooks and hit boxes, including all horizontal sub-angles.
             change(group,dirs[dir],t);
             remove(dim,pos,key);
         }else{
-            show(b,info,pos,key,{turn:t,roll:r},dir);
-            world.setDynamicProperty(key,[b.typeId,t,r].join("/"));
+            show(b,info,pos,key,{turn:t,roll:r,fold},dir);
+            world.setDynamicProperty(key,[b.typeId,t,r].join("/")+(fold?"/1":""));
             change(group,dirs[dir],4);
         }
     }catch(err){
@@ -179,7 +212,7 @@ function sync(dim,pos,key){
         setShelf(b,b.permutation.getState(facing),pose.turn,pose.roll,key);
         return;
     }
-    if(!pose.roll&&!(forms.includes(b.typeId)&&joined(b))){
+    if(!pose.roll&&!pose.fold&&!(forms.includes(b.typeId)&&joined(b))){
         // Restore both halves together after the chunk has finished loading.
         const group=cells(dim,pos,info,b);
         if(!group)return;

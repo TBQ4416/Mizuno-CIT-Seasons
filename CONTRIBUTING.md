@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.28 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内的 1.2.29 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,9 +38,18 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 画里的小街
+
+首展 `STREET` 摆出 15 件样品。指南针搜索「小街」或运行 `/scriptevent mzc:gallery street` 回到此页。保留原来的 `home` 命令返回茶室。
+
+- 用 `canvasart.py`、`drawerart.py`、`shopart.py`、`homeart.py` 的 `--check` 核对素材和 196 件装饰的组件。`street.py` 在带 `mzc:wall_view` 的排列里也写入互动组件，以便收起或转过角度后仍可点击。未新增方块状态。
+- `mzc:drawer_store` 只在有存货时保留，两个物品格通过 [Container.swapItems](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable#swapitems) 与手中物品交换。换展前先检查展台存货，切勿将存储实体加入临时动画清理列表。`mzc:drawer_slide` 仅负责显示。
+- 在项目根目录使用 `node --experimental-vm-modules work/atrium/homecheck.mjs` 检查便笺和篷布。用同样方式运行 `canvascheck.mjs`、`drawerviewcheck.mjs`、`shopcheck.mjs` 检查其余互动。四张离线动图分别通过 `canvaspreview.py`、`drawerpreview.py`、`awningpreview.py`、`shoppreview.py` 生成。
+- 用 `python -B work/atrium/hometest.py` 与 `python -B work/atrium/drawertest.py` 在临时小馆副本检查展品、存取和换展。`python -B work/atrium/drawerreload.py` 用同一份临时存档启停两次服务端，核对两个物品格的持久性。模拟玩家没有表单界面。客户端复查时，用两名玩家分别编辑便笺，并测试重新进世界后能否取回抽屉物品。
+
 ## 口袋游园会
 
-新版首展 `POCKET` 为 33 件。首次搭建只摆出第一页，随后按 15、15、3 件顺序翻页。`/scriptevent mzc:gallery pocket` 回到首展，`/scriptevent mzc:gallery 游园` 则在三页内循环。保留旧专题 ID 和已有存档的翻页位置。
+游园会 `POCKET` 共 33 件。从小街翻一页到达，随后按 15、15、3 件顺序翻页。`/scriptevent mzc:gallery pocket` 回到游园会第一页，`/scriptevent mzc:gallery 游园` 则在三页内循环。保留旧专题 ID 和已有存档的翻页位置。
 
 - `peek.js` 在每轮开始时按玩家方位选择左、中、右，点击时从准星或触屏落点判断。每只桶最多一个显示实体，每人同时只能玩一局。成绩写入玩家的对应款式记录。切到其他互动、退出或换展时会清理。
 - `pup.js` 用一个短时存在的无碰撞实体播放摇尾和三种表演。 `bubbles.js` 让金边和命中判定共用第 14 至 30 刻，超时前一刻的点击先于自动结束结算。

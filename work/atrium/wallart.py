@@ -3,6 +3,7 @@ A fifth mzc:turn value avoids multiplying every existing yaw, clock and curtain 
 Only the three spice shelves use native roll permutations to preserve their block lighting.
 Run after editing wall models. --check compares the would-be resources without writing.
 """
+from street import project_interaction
 from common import *
 from copy import deepcopy
 import leafart
@@ -163,8 +164,9 @@ def compile_block(k):
         compile_shelf(k,b,comps[SEL])
     # Keep turn 4 for previously rotated shelves until the script migrates them.
     b['permutations'].append(dict(condition=ACTIVE,components=comps))
+    project_interaction(b)
     if k in leafart.FORMS:leafart.attach(b)
-    if 'mzc:chalk' in b['components']:
+    if 'mzc:chalk' in b['components'] or 'mzc:drawer' in b['components']:
         import chalkart
         chalkart.selection(b)
     output(path,doc)
@@ -213,13 +215,14 @@ def generate():
     desc['identifier']=WALL
     actor['minecraft:entity']['components']['minecraft:type_family']['family']=['mzc_wall']
     desc['properties']={'mzc:'+key:dict(type='int',range=[0,end],default=0,client_sync=True)
-        for key,end in dict(view=len(slots)-1,roll=15,pose=15,reverse=1,time=143,hidden=1023).items()}
+        for key,end in dict(view=len(slots)-1,roll=15,pose=15,reverse=1,time=143,hidden=1023,fold=8).items()}
     output(BP/'entities/wall_art.json',actor)
     # The engine adds body yaw and faces its entity model backward relative to a block.
     # The inner bone rolls after normalization. The outer bone turns the complete panel.
     animation={'loop':True,'bones':{
         'hang':{'rotation':[0,"180.0 - q.body_y_rotation + 180.0 * q.property('mzc:reverse') + 22.5 * q.property('mzc:pose')",0]},
         'paper':{'rotation':[0,0,"(q.property('mzc:reverse') == 1 ? 22.5 : -22.5) * q.property('mzc:roll')"]},
+        'root':{'scale': [1, "1.0 - 0.085 * q.property('mzc:fold')", "1.0 - 0.1 * q.property('mzc:fold')"], 'position': [0, "1.36 * q.property('mzc:fold')", "-0.8 * q.property('mzc:fold')"]},
         'hand_hour':{'rotation':[0,0,"-15.0 * math.floor(q.property('mzc:time') / 6.0)"]},
         'hand_minute':{'rotation':[0,0,"-30.0 * math.mod(q.property('mzc:time'), 12.0)"]}}}
     output(RP/'animations/wall_art.animation.json',{'format_version':'1.8.0','animations':{'animation.mzc.wall':animation}})
