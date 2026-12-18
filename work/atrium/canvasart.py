@@ -157,13 +157,23 @@ def source(i):
 
 
 def stroke(base,i,t):
-    # Keeping unchanged texels transparent preserves block lighting. The
-    # border of the picture is never redrawn, even while the picture turns.
-    painted=base.copy()
-    if 0<t<FRAMES-1:
-        PAINTERS[i](base,ImageDraw.Draw(painted),t)
     layer=Image.new("RGBA",base.size)
+    if t==0 or t==FRAMES-1:
+        return layer
+    painted=base.copy()
+    PAINTERS[i](base,ImageDraw.Draw(painted),t)
     l,u,r,b=AREAS[i]
+    # The moving head and mask replace existing artwork. Equal-colour texels
+    # still need to be opaque: the block and the slightly nearer actor have
+    # different lighting and separate projections. Keep the frame and the
+    # ghost's raised lettering on the block, outside this continuous panel.
+    if PAINTERS[i] in (deer,shadow):
+        if PAINTERS[i] is shadow:
+            u=20
+        panel=(l,u,r,b)
+        layer.paste(painted.crop(panel),(l,u))
+        return layer
+    # The other scenes only add details over the stationary print.
     for y in range(u,b):
         for x in range(l,r):
             ink=painted.getpixel((x,y))
@@ -175,6 +185,28 @@ def stroke(base,i,t):
 def uv(i,t):
     tile=FRAMES*i+t
     return [2+36*(tile%14),2+36*(tile//14)]
+
+
+def check_coverage(page):
+    # Sample the actual cels through the shipped UVs. An aligned composite
+    # cannot detect transparent holes where old and new ink happen to match.
+    models=read(RP/"models/entity/canvas.geo.json")["minecraft:geometry"]
+    for i,panel in [(1,(3,3,13,29)),(4,(1,20,23,31))]:
+        base=source(i)
+        for t in range(FRAMES):
+            face=models[i]["bones"][2+t]["cubes"][0]["uv"]["south"]
+            x,y=face["uv"]
+            w,h=face["uv_size"]
+            assert (w,h)==base.size
+            cel=page.crop((x,y,x+w,y+h))
+            if t in (0,FRAMES-1):
+                assert cel.getbbox() is None,(i,t,"end frame")
+                continue
+            assert cel.getbbox()==panel,(i,t,"frame or lettering")
+            assert cel.crop(panel).getchannel("A").getextrema()==(255,255),(i,t,"exposed print")
+            expected=base.copy()
+            PAINTERS[i](base,ImageDraw.Draw(expected),t)
+            assert Image.alpha_composite(base,cel).tobytes()==expected.tobytes(),(i,t,"colour")
 
 
 def atlas():
@@ -268,7 +300,9 @@ def generate(check=False):
     page=atlas()
     if check:
         with Image.open(path) as pic:
-            assert page.size==pic.size and page.tobytes()==pic.convert("RGBA").tobytes()
+            actual=pic.convert("RGBA")
+            check_coverage(actual)
+            assert page.size==actual.size and page.tobytes()==actual.tobytes()
     else:
         data=io.BytesIO()
         page.save(data,"PNG")

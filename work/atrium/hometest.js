@@ -39,6 +39,16 @@ async function run(){
             if(i===2)await wait(62);
             else await tap(i,true,i===4);
             check(!actors("canvas").length,"canvas did not stop");
+            if(i===0||i===4){
+                // Replay the two tall prints from the other half through natural expiry.
+                await tap(i,false,i===4);
+                await wait(30);
+                const live=actors("canvas");
+                check(live.length===1&&live[0].getProperty("mzc:picture")===(i===0?1:4),"replay "+keys[i]);
+                await wait(32);
+                check(!actors("canvas").length,"canvas after expiry "+keys[i]);
+                check([cell(i),cell(i).above()].every(b=>b.typeId==="mzc:"+keys[i]),"lost print "+keys[i]);
+            }
         }
         for(const i of [5,7,8]){
             mark(keys[i]);

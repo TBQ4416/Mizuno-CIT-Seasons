@@ -2,8 +2,8 @@ import {system,world} from "@minecraft/server";
 import {feedback} from "./feedback.js";
 import {wallPose} from "./wall.js";
 
-// The block keeps its original material, rotation and collision. The actor adds
-// only the painted strokes that differ from the original during these 60 ticks.
+// The block keeps its original material, rotation and collision. For 60 ticks
+// the actor draws extra details or covers the original moving subject in full.
 const actor="mzc:canvas", part="minecraft:multi_block_part", facing="minecraft:cardinal_direction";
 const pictures=["painting_3b","painting_2c","painting_5c","painting_3c","painting_8"].map(k=>"mzc:"+k);
 const scenes=[
