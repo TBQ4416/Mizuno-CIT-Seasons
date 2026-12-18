@@ -1,6 +1,6 @@
 # 水野圣诞馆 · 星灯雪镇
 
-[下载圣诞地图](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) · [下载离线地图、人物志与演出预览](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) · [构建与测试](CONTRIBUTING.md#重建星灯雪镇)
+[下载圣诞地图](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) · [下载水野柔光材质](outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack) · [下载离线地图、人物志与演出预览](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) · [构建与测试](CONTRIBUTING.md#重建星灯雪镇)
 
 ![星灯广场的圣诞树、冰场和钟楼](outputs/水野四季馆/Christmas_square.jpg)
 
@@ -24,7 +24,9 @@
 
 双击导入 `.mcworld`。地图内置水野工艺 1.21.110、装饰包 1.2.29、漫游手册和配乐。进入后用**指南针点方块**打开手册，空手点装饰体验互动。推荐先到「圣诞水晶球 → 水晶球观景台」看全景，再从地面沿红毯走进雪村。球壳由 9,356 格青色连接玻璃（`mzc:glass_cyan`）构成，球内有礼拜堂、邮局和姜饼小屋。
 
-支持 Vibrant Visuals 的设备可以在视频设置里选择此模式。地图内的水野材质 1.1.7、冬夜配乐 1.0.2 和装饰包 1.2.29 均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，最低引擎版本统一为 `1.26.70`，保留原有贴图和材质参数。已导入旧版的玩家请重新导入新版地图，进入新生成的世界查看效果。
+**水野柔光 1.1.8** 已内置在雪镇中。支持 Vibrant Visuals 的设备可在视频设置中开启此模式。水野材质、冬夜配乐 1.0.2 和装饰包 1.2.29 均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，最低引擎版本为 `1.26.70`。已导入旧地图的玩家可重新导入本版，进入新生成的世界。请保留有个人建造进度的旧存档。
+
+柔光版保留水野原画。木梁、积雪和布料偏哑光，金属与冰面留有柔和的反光。灯笼和火把只在发亮的位置加自发光，灯框与木柄保留暗部。静水和流水沿用水野动画，每帧单独计算水面起伏。想在其他世界使用，可单独导入 [柔光材质包](outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack) 并在世界资源包中启用。它沿用原包 UUID，请保留原始安装文件，雪镇内无需重复加载。
 
 ![玻璃球里的雪村礼拜堂和月牙](outputs/水野四季馆/Christmas_chapel.jpg)
 
@@ -100,13 +102,14 @@
 | 文件 | 用途 |
 | --- | --- |
 | [Mizuno_Christmas_1.0.0.mcworld](outputs/水野四季馆/Mizuno_Christmas_1.0.0.mcworld) | 星灯雪镇，圣诞主题大展馆 |
+| [Mizuno_Craft_Soft_VV_1.1.8.mcpack](outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack) | 水野柔光材质，供其他世界独立使用 |
 | [Mizuno_Christmas_Atlas.html](outputs/水野四季馆/Mizuno_Christmas_Atlas.html) | 星灯雪镇的离线地图、展品定位、人物志、音乐试听与剧场预览 |
 | [Mizuno_Gallery_1.2.29.mcworld](outputs/水野四季馆/Mizuno_Gallery_1.2.29.mcworld) | 暖木陈列馆，约 8 MB，进门直达「画里的小街」 |
 | [Mizuno_Seasons_1.0.7.mcworld](outputs/水野四季馆/Mizuno_Seasons_1.0.7.mcworld) | 导入完整展馆 |
 | [Mizuno_CIT_1.2.29.mcaddon](outputs/水野四季馆/Mizuno_CIT_1.2.29.mcaddon) | 在其他存档使用装饰，旧世界先备份 |
 | [Mizuno_Seasons_Guide.html](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Guide.html) | 1.0.0 版离线导览，保留旧版天窗。新版导览可按[开发指南](CONTRIBUTING.md#全景导览与影片)生成 |
 | [Mizuno_Seasons_Tour.mp4](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.0.0/Mizuno_Seasons_Tour.mp4) | 1.0.0 版参观短片，约 59 秒 |
-| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对星灯雪镇及离线导览、小房间、1.0.7 地图与配套导览、1.2.29 装饰包和原参观短片 |
+| [SHA256SUMS.txt](outputs/水野四季馆/SHA256SUMS.txt) | 核对星灯雪镇及离线导览、柔光材质、小房间、1.0.7 地图与配套导览、1.2.29 装饰包和原参观短片 |
 
 ## 暖木陈列馆 · 小房间测试图
 

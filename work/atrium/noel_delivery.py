@@ -7,9 +7,13 @@ import struct
 import sys
 import time
 import zipfile
+from copy import copy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from common import BP, RP, D, WORK, OUT, SOURCE, sha, save, read, js
+from common import BP, RP, D, BDS, OUT, sha, save, read, js
 import nbtlib as nb
+import soft_vv
 from baker import Session, last, level, nbt, newdir, reference, stack, unzip
 from noel import DIR, SCORE, TITLE, restore_town
 from noel_guide import build_guide
@@ -20,10 +24,7 @@ from deliver import archiveTree, zipfiles, checkzip
 FILE = OUT/'Mizuno_Christmas_1.0.0.mcworld'
 CANDIDATE = DIR/FILE.name
 PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
-         'resource': {'score':SCORE, 'mzc':RP, 'mizuno':WORK/'mizuno'}}
-
-
-MIZUNO_VERSION = [1, 1, 7]
+         'resource': {'score':SCORE, 'mzc':RP, 'mizuno':soft_vv.FILE}}
 
 
 def resource_manifest(name, raw):
@@ -32,7 +33,7 @@ def resource_manifest(name, raw):
     assert any(m['type'] == 'resources' for m in doc['modules'])
     caps = doc.setdefault('capabilities', [])
     minimum = doc['header']['min_engine_version']
-    version = {'mizuno': MIZUNO_VERSION, 'score': SCORE_VERSION}.get(name)
+    version = SCORE_VERSION if name == 'score' else None
     if version is None and 'pbr' in caps and minimum >= WORLD_ENGINE:
         return raw
     if version:
@@ -49,7 +50,11 @@ def pack_refs(layer):
     refs = []
     for name, source in PACKS[layer].items():
         if layer == 'resource':
-            raw = resource_manifest(name, (source/'manifest.json').read_bytes())
+            if name == 'mizuno':
+                with zipfile.ZipFile(source) as pack:
+                    raw = pack.read('manifest.json')
+            else:
+                raw = resource_manifest(name, (source/'manifest.json').read_bytes())
             h = json.loads(raw.decode('utf-8-sig'))['header']
             refs.append(dict(pack_id=h['uuid'], version=h['version']))
         else:
@@ -97,6 +102,9 @@ def game_test():
     # into independent files so testing can never modify a source pack.
     for name, source in PACKS['resource'].items():
         target = world/'resource_packs'/name
+        if name == 'mizuno':
+            unzip(source, target)
+            continue
         shutil.copytree(source, target, copy_function=os.link, ignore=lambda folder, names:
                         ['manifest.json'] if source.samefile(folder) else [])
         save(target/'manifest.json', resource_manifest(name, (source/'manifest.json').read_bytes()))
@@ -135,6 +143,10 @@ def pack_prepared():
     files.extend((p, 'db/'+k) for p,k in archiveTree(world/'db') if k not in {'LOG','LOCK','LOG.old'})
     for layer, packs in PACKS.items():
         for name, root in packs.items():
+            if name == 'mizuno':
+                with zipfile.ZipFile(root) as pack:
+                    files.extend((pack.read(k), 'resource_packs/mizuno/'+k) for k in pack.namelist())
+                continue
             for p, k in archiveTree(root):
                 if layer == 'resource' and k == 'manifest.json':
                     p = resource_manifest(name, p.read_bytes())
@@ -143,6 +155,30 @@ def pack_prepared():
     print('Packaging',len(files),'files',flush=True)
     zipfiles(files, CANDIDATE)
     assert checkzip(CANDIDATE) == len(files)
+
+
+def retexture():
+    """Refresh the town's pack without rebaking its terrain or soundtrack."""
+    prefix = 'resource_packs/mizuno/'
+    refs = 'world_resource_packs.json'
+    expected = pack_refs('resource')
+    with zipfile.ZipFile(FILE) as old, zipfile.ZipFile(soft_vv.FILE) as pack:
+        current = json.loads(old.read(refs))
+        assert current[:-1] == expected[:-1] and current[-1]['pack_id'] == expected[-1]['pack_id']
+        assert current[-1]['version'] <= expected[-1]['version']
+        keep = {k for k in old.namelist() if not k.startswith(prefix) and k != refs}
+        assert 'db/CURRENT' in keep and prefix+'manifest.json' in old.namelist()
+        with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
+            for k in sorted(keep):
+                new.writestr(copy(old.getinfo(k)), old.read(k))
+            new.writestr(copy(old.getinfo(refs)), js(expected))
+            for k in pack.namelist():
+                info = zipfile.ZipInfo(prefix+k, pack.getinfo(k).date_time)
+                new.writestr(info, pack.read(k), zipfile.ZIP_DEFLATED)
+        with zipfile.ZipFile(CANDIDATE) as new:
+            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | {refs}
+            assert all(old.read(k) == new.read(k) for k in keep)
+            print('Preserved', len(keep), 'other files in town', flush=True)
 
 
 def doc_title(z):
@@ -192,19 +228,10 @@ def quality(path):
                 keys = {k for k in orig.namelist() if not k.endswith('/')}
                 assert {k[len(prefix):] for k in names if k.startswith(prefix)} == keys
                 for name in keys:
-                    raw = orig.read(name)
-                    if name == 'manifest.json' and prefix == 'resource_packs/mizuno/':
-                        expected = json.loads(raw.decode('utf-8-sig'))
-                        expected.update(capabilities=['pbr'])
-                        expected['header']['min_engine_version'] = WORLD_ENGINE
-                        for part in [expected['header'], *expected['modules']]:
-                            part['version'] = MIZUNO_VERSION
-                        assert expected == doc(prefix+name)
-                    else:
-                        assert raw == z.read(prefix+name), name
+                    assert orig.read(name) == z.read(prefix+name), name
                 return len(keys)
-        assert sha(SOURCE) == '51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2'
-        counts = [same(SOURCE,'resource_packs/mizuno/')]
+        soft_vv.verify()
+        counts = [same(soft_vv.FILE,'resource_packs/mizuno/')]
         ver = '.'.join(map(str,reference(BP)['version']))
         with zipfile.ZipFile(OUT/f'Mizuno_CIT_{ver}.mcaddon') as original:
             for layer, short in [('behavior','bp'),('resource','rp')]:
@@ -257,7 +284,11 @@ def quality(path):
 def reopen():
     # Exercise exactly the bytes in the final archive, including its own manifests.
     quality(CANDIDATE)
-    w = newdir('noelCheck')
+    with TemporaryDirectory(prefix='SeasonsnoelCheck', dir=BDS/'worlds') as tmp:
+        check_world(Path(tmp))
+
+
+def check_world(w):
     unzip(CANDIDATE, w)
     n = nbt(w/'level.dat')
     assert str(n['LevelName']) == TITLE and not any(n['experiments'].values())
@@ -288,4 +319,4 @@ def reopen():
 if __name__ == '__main__':
     restore_town()
     for task in sys.argv[1:]:
-        {'test':game_test, 'pack':archive, 'check':reopen}[task]()
+        {'test':game_test, 'pack':archive, 'retexture':retexture, 'check':reopen}[task]()

@@ -234,8 +234,10 @@ npm run test:browser
 按下节的说明准备独立的 Windows 基岩版服务端和 Python 环境，使用当前开发分支的装饰包、图鉴和水野工艺材质。预览依赖下文的 C++ 渲染器与中文字体。在仓库根目录开始，逐项检查命令的退出状态。
 
 ```powershell
+npm ci
 python tools/project.py textures
 Set-Location work/atrium
+python soft_vv.py
 New-Item -ItemType Directory -Path build/viz -Force
 .\compile.cmd
 # 仅重新合成十首区域音乐时需要这个本地音源和渲染库
@@ -261,8 +263,17 @@ python noel_delivery.py pack check
 - `noel_musicbook.py` 按地图顺序列出十首分区曲。渔港、书院和玩具街的乐谱分别在 `noel_santa_lucia.py`、`noel_elise.py`、`noel_sugar.py`，其余七首在曲目表文件内。音符以四分音符为时间单位。`noel_music.py` 校验 [S. Christian Collins 的 GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) 音源哈希，按声部渲染、混响并将尾音接回开头。音源和构建依赖仅存于本地，地图只带完成的 OGG，游玩和试听都无需安装音源。
 - 分区音乐使用传统旋律和古典作品重新配器，参考了[《桑塔·露琪亚》原谱](https://imslp.org/wiki/Santa_Lucia_(Cottrau,_Teodoro))、[《致爱丽丝》钢琴谱](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)、[《糖梅仙子之舞》总谱](https://www.mfiles.co.uk/scores/Sugar-Plum-Fairy.htm)、[《奇异恩典》曲调](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fhymn%2FAmazing_Grace_G%2F0000)和[《卡农》旋律谱](https://sheetmusic.lyco.org.au/Pachelbel%20-%20Canon%20in%20D/Pachelbel%20-%20Canon%20in%20D%20-%20Violin%201.pdf)。改曲目时请一并检查 `noel_atlas.py` 的试听起点，重新生成手册、离线导览和地图，核对成品内音乐事件、曲名与音频。剧场和隐藏听音室各自独立。
 - `noel_concert.py` 合成四分钟器乐曲。`noel_program.py` 从舞台初始方块生成开合幕和三次换景数据。`test` 会中断一次开幕，再以正常速度观看整场，检查四幕、舞步、谢礼和复位。测试需五分钟左右。预览由 `noel_preview.py` 和 `noel_troupe.py` 按相同的时间表及舞者骨骼生成，用 `imageio-ffmpeg` 编码后内嵌到离线导览中。
-- 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 只将地图和测试副本内的水野材质调整为 1.1.7，按内置版本生成世界引用。原始材质、独立装饰包和 UUID 保持不变。验证会检查包版本、模块、依赖及世界引用，并逐字节核对清单以外的水野材质文件。
+- 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 从独立柔光包读取清单和全部资源，按包版本生成世界引用，逐文件核对两个版本的内容。原始材质、独立装饰包和 UUID 保持不变。
 - `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
+
+### 水野柔光材质
+
+单独生成材质时，在仓库根目录安装 Node.js 依赖（`npm ci`），进入 `work/atrium` 后运行 `python soft_vv.py`。它核对 `inputs/original.mcpack` 的 SHA-256，读取原图像素，由 `vv_materials.cjs` 用 pngjs 编码数值图层。颜色、透明度、动画顺序和原来的两张熔岩法线均保留。独立成品写入 `outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack`。
+
+- 按微软的[材质集格式](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/texturesetsreference/texturesetsconcepts/texturesetsintroduction)生成 2,789 组 MERS。通道依次控制金属度、自发光、粗糙度与次表面散射。最后一项为零时 RGB 仍有意义，避免用会清除透明像素颜色的工具处理数值贴图。1,320 张新增法线只用于方块。原版界面、字体和天空不参与生成。
+- [动画帧](https://wiki.bedrock.dev/blocks/flipbook-textures.html)在各自边界内循环采样。静水两种各 32 帧、流水两种各 16 帧。保留原动画映射，用[水体设置](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/watercustomization)关闭额外程序波浪，保留轻微水下焦散。按[局部光照文档](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)为八种光源调色，保留游戏光照等级。
+- `soft_vv.verify()` 从成品核对原文件、材质引用、尺寸、每帧水面梯度和代表光源的发光范围。[Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 0.23.1 校验时可把整个包放在一层 `mizuno/` 目录内再检查，避免直接读取根目录时误报依赖路径。目录复检仍报告原包的原版贴图覆盖率、`texts/language_names.json`，以及工具尚未识别的新版 `local_lighting/local_lighting.json`。不要为消除这些提示删除原有语言数据或新版光照配置。
+- 已有本地雪镇构建数据时，仅更新材质可在 `work/atrium` 运行 `python noel_delivery.py retexture check`。这会从现有交付地图生成候选文件，核对除水野包和世界资源包引用以外的所有内容，再用临时服务端世界检查。实际画面应在支持 Vibrant Visuals 的客户端检查，重点看黄昏的灯桥、白天的积雪和港口水面。
 
 ## 重建展馆（归档）
 
