@@ -22,7 +22,8 @@ from noel_score import WORLD_ENGINE, SCORE_VERSION
 from inspectdb import assess, openCopy
 from deliver import archiveTree, zipfiles, checkzip
 
-FILE = OUT/'Mizuno_Christmas_1.0.0.mcworld'
+BASE_TOWN = OUT/'Mizuno_Christmas_1.0.0.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.0.1.mcworld'
 CANDIDATE = DIR/FILE.name
 PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
          'resource': {'score':SCORE, 'mzc':RP, 'mizuno':soft_vv.FILE}}
@@ -159,6 +160,32 @@ def actual(world):
 def archive():
     build_guide()
     pack_prepared()
+
+
+def refresh_decor():
+    """Keep the released town and its soundtrack intact, replacing only the guide and decor."""
+    guide = build_guide()
+    version = '.'.join(map(str, reference(BP)['version']))
+    refs = {'world_'+layer+'_packs.json':pack_refs(layer) for layer in PACKS}
+    prefixes = ('behavior_packs/guide/', 'behavior_packs/mzc/', 'resource_packs/mzc/')
+    with zipfile.ZipFile(BASE_TOWN) as old, zipfile.ZipFile(OUT/f'Mizuno_CIT_{version}.mcaddon') as addon:
+        for path, stack in refs.items():
+            prior = json.loads(old.read(path))
+            assert [p['pack_id'] for p in prior] == [p['pack_id'] for p in stack]
+            assert all(a['version'] <= b['version'] for a,b in zip(prior, stack))
+        keep = {k for k in old.namelist() if not k.startswith(prefixes) and k not in refs}
+        assert {'level.dat','db/CURRENT','world_icon.jpeg'} <= keep
+        files = [(old.read(k), k) for k in sorted(keep)]
+        files.extend((js(stack).encode(), path) for path, stack in refs.items())
+        files.extend((p, prefixes[0]+k) for p,k in archiveTree(guide))
+        for prefix,short in zip(prefixes[1:], ('bp','rp')):
+            with zipfile.ZipFile(io.BytesIO(addon.read(f'mizuno_cit_{short}.mcpack'))) as pack:
+                files.extend((pack.read(k), prefix+k) for k in pack.namelist() if not k.endswith('/'))
+        zipfiles(files, CANDIDATE)
+        assert checkzip(CANDIDATE) == len(files)
+        with zipfile.ZipFile(CANDIDATE) as new:
+            assert all(old.read(k) == new.read(k) for k in keep)
+            print('Updated decor to', version, 'and preserved', len(keep), 'town files', flush=True)
 
 
 def pack_prepared():
@@ -386,5 +413,5 @@ def check_world(w):
 if __name__ == '__main__':
     restore_town()
     for task in sys.argv[1:]:
-        {'test':game_test, 'pack':archive, 'retexture':retexture,
+        {'test':game_test, 'pack':archive, 'retexture':retexture, 'decor':refresh_decor,
          'winter':winter, 'weather':weather_test, 'check':reopen}[task]()

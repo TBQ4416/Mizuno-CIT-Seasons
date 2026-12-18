@@ -329,20 +329,57 @@ assert.deepEqual(placed.slice(-15).map(v=>v.key),studio);
 await choose(0,'home_demo');
 assert.match(buttons[0],/画里的小街/);
 assert.deepEqual(placed.map(v=>v.key),street);
-await choose(1,'pocket_demo');
-assert.match(buttons[1],/口袋游园会/);
+assert.equal(buttons[1],'会动的画 · 42 幅');
+const paintings=[
+  '1b 4g 3a 2d 3 2a 2b 2e 1d 5 4h 4j 6e 6f 4k',
+  '1a 2f 7 1c 4f 6 6a 6b 6c 6d 5a 5b 4i 4e 4d',
+  '1 2 7a 4 4a 4b 4c 3b 2c 5c 3c 8'
+].map(row=>row.split(' ').map(id=>'painting_'+id));
+assert.equal(new Set(paintings.flat()).size,42);
+function checkCanvas(index){
+  assert.deepEqual(page(),{id:'query',query:'动画',index});
+  assert.equal(player.selectedSlotIndex,8);
+  assert.equal(player.rotation.x,-12.5);
+  assert.deepEqual(placed.map(v=>v.key),paintings[index]);
+  assert.ok(messages.at(-1).includes((index+1)+' / 3'));
+  assert.match(messages.at(-1),/空手.*潜行.*羽毛.*纸/);
+  for(const [i,{key,x,y,z,state}] of placed.entries()){
+    const m=CAT[key];
+    assert.equal(m.mount,'wall',key);
+    assert.match(catalog.namespace.HINTS[key],/空手/,key);
+    assert.equal(state,'["minecraft:cardinal_direction"="'+m.face+'"]',key);
+    assert.deepEqual([x,y,z],[4*(i%5-2)-(m.direction==='east'?1:0),
+      m.count>1&&m.direction==='up'?1:2,-10-7*Math.floor(i/5)],key);
+  }
+  checkUpright();
+}
+player.selectedSlotIndex=0;
+await choose(1,'query');
+checkCanvas(0);
+for(const [tool,indices] of [['feather',[1,2,0]],['paper',[2,1,0]]]){
+  for(const index of indices){
+    const {x,y,z}=placed[0];
+    actors.push(actor(x,y,z,'mzc:canvas'));
+    placed.length=0;
+    player.selectedSlotIndex=tool==='feather'?1:2;
+    assert.ok(click('minecraft:'+tool));
+    checkCanvas(index);
+  }
+}
+await choose(2,'pocket_demo');
+assert.match(buttons[2],/口袋游园会/);
 assert.deepEqual(placed.map(v=>v.key),pocket);
-await choose(2,'studio_demo');
-assert.match(buttons[2],/小小创作室/);
+await choose(3,'studio_demo');
+assert.match(buttons[3],/小小创作室/);
 assert.deepEqual(placed.map(v=>v.key),studio);
-await choose(3,'fair_demo');
-assert.match(buttons[3],/雪夜集市/);
+await choose(4,'fair_demo');
+assert.match(buttons[4],/雪夜集市/);
 assert.deepEqual(placed.map(v=>v.key),fair);
-await choose(4,'travel_demo');
-assert.match(buttons[4],/旅人工坊/);
+await choose(5,'travel_demo');
+assert.match(buttons[5],/旅人工坊/);
 assert.deepEqual(placed.map(v=>v.key),travel);
-await choose(5,'kitchen_demo');
-assert.match(buttons[5],/炉边小厨/);
+await choose(6,'kitchen_demo');
+assert.match(buttons[6],/炉边小厨/);
 assert.deepEqual(placed.map(v=>v.key),kitchen);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'creek');
@@ -353,8 +390,8 @@ for(const k of creek)assert.match(catalog.namespace.HINTS[k],/空手/);
 assert.ok(click('minecraft:paper'));
 assert.equal(page().id,'kitchen_demo');
 assert.deepEqual(placed.slice(-15).map(v=>v.key),kitchen);
-await choose(6,'creek');
-assert.match(buttons[6],/花溪邮局/);
+await choose(7,'creek');
+assert.match(buttons[7],/花溪邮局/);
 assert.deepEqual(placed.map(v=>v.key),creek);
 await checkFeedback();
 assert.ok(click('minecraft:feather'));
@@ -367,8 +404,8 @@ for(const k of [...creek,...moments]){
   assert.doesNotMatch(catalog.namespace.HINTS[k],/先点|先烧|哨响后|再点|秒内|寄信地点|选料|邮戳/);
   if(k==="book_and_quill_4")assert.match(catalog.namespace.HINTS[k],/亮灯顺序.*潜行退出/);
 }
-await choose(7,'moments');
-assert.match(buttons[7],/茶香与星光/);
+await choose(8,'moments');
+assert.match(buttons[8],/茶香与星光/);
 assert.deepEqual(placed.map(v=>v.key),moments);
 assert.ok(click('minecraft:feather'));
 assert.equal(page().id,'vases');
@@ -377,7 +414,7 @@ assert.ok(messages.some(t=>['插花','换花','空手','旋转杖'].every(word=>
 assert.deepEqual(placed.slice(-12).map(v=>v.key),VASES);
 actors.push(actor(0,1,-9,'mzc:vase_flower'));
 // Remaining actions follow the showcase buttons; categories start after 18 actions.
-const showcaseCount=8;
+const showcaseCount=9;
 const action=(i,id)=>choose(showcaseCount+i,id);
 await action(0,'vases');
 assert.match(buttons[showcaseCount],/插花/);
@@ -439,6 +476,16 @@ await action(5);
 assert.equal(time,14500);
 await action(7,'query');
 assert.equal(placed[0].key,'book_and_quill_3');
+for(const text of [' 动画 ','会动的画']){
+  searchTerm=text;
+  await action(7,'query');
+  checkCanvas(0);
+}
+for(const message of ['canvas','动画']){
+  placed.length=0;
+  events.script({id:'mzc:gallery',message,sourceEntity:player});
+  checkCanvas(0);
+}
 for(const [i,id] of Object.entries({2:'toys',3:'life',4:'beds',6:'links',11:'featured',
   12:'review',13:'shutters',14:'render',15:'front',17:'depth'}))await action(+i,id);
 const before=slots.filter(Boolean).length;
@@ -574,4 +621,4 @@ for(const key of Object.keys(CAT)){
 }
 assert.deepEqual(warnings,[]);
 assert.equal(app.namespace.failures,0);
-console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,vases:VASES.length,walls:WALL.length,upright,pages});
+console.log({version:VERSION,buttons:buttons.length,groups:G.length,samples:Object.keys(CAT).length,merged:Object.keys(TAKE).length,vases:VASES.length,walls:WALL.length,upright,pages,paintings:paintings.flat().length});

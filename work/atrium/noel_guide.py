@@ -138,7 +138,7 @@ def _manifest():
     bp = read(BP / "manifest.json")
     score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
-                         uuid=uid("noel/guide"), version=[1, 0, 1],
+                         uuid=uid("noel/guide"), version=[1, 0, 2],
                          min_engine_version=bp["header"]["min_engine_version"])
     for m in doc["modules"]:
         m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])

@@ -9,6 +9,7 @@ kits.unshift(["圣诞礼袋","八件小摆设，空手轻点试试","cookie",hol
 import {WeatherType} from "@minecraft/server";
 import {snowfield} from "./visit.js";
 import {inHall, perform, phase, leaveHall} from "./show.js";
+import {feedbackTag} from "./quiet.js";
 
 async function theatreVolume(p){
     const form=new ModalFormData().title("雪幕剧场 · 音量")
@@ -44,7 +45,7 @@ export async function main(p,focus=0){
     if(!building||p.location.z>=-96)rows.push(["东岭雪原 · 自由建造\n128 × 96 格雪地与木工小亭","snowball",snowfield]);
     rows.push(["材料与互动用品","bundle",kit]);
     if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
-    rows.push(["参观设置 · 天气、时间与提示","clock_item",settings],["初次参观指南","paper",guide]);
+    rows.push(["参观设置\n天气、时间、提示与方块转换","clock_item",settings],["初次参观指南","paper",guide]);
     const body=theatre?"§6雪幕剧场§r · 四幕器乐演出，约四分钟。点「播放音乐」或前排播放牌开幕。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
         HALLS[n][1]+(building&&p.location.z< -96?"东岭雪原":HALLS[n][0])+"§r  ·  潜行用指南针点方块，"+(building?"返回原处。":"前往筑梦庭院。");
     return choose(p,"水野圣诞馆 · 星灯雪镇",body,rows);
@@ -89,6 +90,8 @@ function album(p){
 
 export async function settings(p,show=panel=>panel.show(p)){
     const wasCycling=world.gameRules.doDayLightCycle;
+    // Use the decoration pack's own per-player switch, including command changes.
+    const keepVanilla="mzc_keep_vanilla", wasAuto=!p.hasTag(keepVanilla);
     const panel=new ModalFormData().title("参观设置")
         .dropdown("天气（全地图）",["保持当前天气","下雪","晴天"],{defaultValueIndex:0})
         .toggle("水晶球和舞台飘雪特效（仅自己）",{defaultValue:prop(p,"snow",true)})
@@ -96,22 +99,29 @@ export async function settings(p,show=panel=>panel.show(p)){
         .toggle("防止误拆展馆原有方块",{defaultValue:prop(p,"guard",true)})
         .dropdown("场景时间（全地图）",["保持当前时间","清晨","午后","夕阳","夜色"],{defaultValueIndex:0})
         .toggle("昼夜自然变化（全地图）",{defaultValue:wasCycling})
+        .toggle("自动转换新放的原版方块（仅自己）",{defaultValue:wasAuto})
         .submitButton("保存设置");
     const res=await show(panel);
     if(!p.isValid||res.canceled)return;
-    const [weather,effects,hints,guard,v,cycle]=res.formValues;
+    const [weather,effects,hints,guard,v,cycle,auto=wasAuto]=res.formValues;
     put(p,"snow",effects);put(p,"hints",hints);put(p,"guard",guard);
+    if(auto!==wasAuto){
+        if(auto)p.removeTag(keepVanilla);
+        else p.addTag(keepVanilla);
+    }
     // Only write shared settings this visitor changed. Someone else may
     // have changed the weather or clock while this form was open.
     // The snowy plains biome renders ordinary precipitation as snow.
     if(weather>0)world.getDimension("overworld").setWeather(weather===1?WeatherType.Rain:WeatherType.Clear);
     if(v>0)world.setTimeOfDay([0,600,7600,11600,17400][v]);
     if(cycle!==wasCycling)world.gameRules.doDayLightCycle=cycle;
-    tip(p,"§a已保存设置"+[""," · 全镇开始下雪"," · 全镇转晴"][weather]);
+    const placement=auto===wasAuto?"":p.hasTag(keepVanilla)?" · 保留原版方块":" · 已开启方块转换";
+    tip(p,"§a已保存设置"+[""," · 全镇开始下雪"," · 全镇转晴"][weather]+placement);
+    if(hints)p.addTag(feedbackTag);
 }
 
 function guide(p){
-    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取同款。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里选择「下雪」或「晴天」并保存，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。听不到配乐时，请检查游戏的主音量和音乐音量。",[
+    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取同款。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n新放的原版书架、青色染色玻璃等会自动换成水野款。可在「参观设置」关闭自动转换，只影响你此后放下的方块。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里选择「下雪」或「晴天」并保存，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。听不到配乐时，请检查游戏的主音量和音乐音量。",[
         ["搜索展品","spyglass",search],["九馆地图","map_filled",mapMenu],
         ["音乐音量","record_cat",music],["参观设置","clock_item",settings],home
     ]);

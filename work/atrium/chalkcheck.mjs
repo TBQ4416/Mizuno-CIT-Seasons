@@ -7,15 +7,19 @@ const world={beforeEvents:{playerInteractWithBlock:{subscribe(){}}},
     afterEvents:new Proxy({},{get:()=>({subscribe(){}})})};
 const api={world,system:{runInterval(){},beforeEvents:{startup:{subscribe(){}}}},
     wallPose:b=>b.pose,feedback(){}};
-const context=vm.createContext({});
+// A repeatable opponent also lets the preview replay the recorded winning line.
+let roll=0;
+const math=Object.create(Math);
+math.random=()=>roll;
+const context=vm.createContext({Math:math});
 const mod=new vm.SourceTextModule(read("BP/scripts/chalk.js")+
-    "\nexport {cell,draw,rows,pixels,winner,move,flip,setup,puzzles,pictures};",{context});
+    "\nexport {cell,draw,rows,pixels,winner,move,cat,flip,setup,puzzles,pictures};",{context});
 const imports=new vm.SyntheticModule(Object.keys(api),function(){
     for(const [k,v] of Object.entries(api))this.setExport(k,v);
 },{context});
 await mod.link(()=>imports);
 await mod.evaluate();
-const {cell,draw,rows,pixels,winner,move,flip,setup,puzzles,pictures}=mod.namespace;
+const {cell,draw,rows,pixels,winner,move,cat,flip,setup,puzzles,pictures}=mod.namespace;
 const blank=n=>Array(n*n).fill(0);
 const geo=JSON.parse(read("RP/models/entity/chalk.geo.json"))["minecraft:geometry"][0];
 const masks=JSON.parse(read("RP/render_controllers/chalk.json")).render_controllers["controller.render.mzc.chalk"].part_visibility;
@@ -90,6 +94,21 @@ for(let i=0;i<6;i++){
     assert.deepEqual(g,blank(3));
 }
 assert.equal(solutions.size,6);
+// The cat varies its first reply, sometimes leaves a line open, and takes a win
+// even when the player also has two in a row. Include square zero in both roles.
+const openings=new Set();
+let blocks=0;
+for(let r=0;r<100;r++){
+    roll=(r+.5)/100;
+    openings.add(cat([0,0,0,0,1,0,0,0,0]));
+    const reply=cat([0,1,1,0,2,0,0,0,0]);
+    assert.ok([0,3,5,6,7,8].includes(reply));
+    if(reply===0)blocks++;
+    assert.equal(cat([0,2,2,1,1,0,0,0,1]),0);
+}
+assert.equal(openings.size,8);
+assert.equal(blocks,70);
+roll=0;
 const outcomes=new Map();
 function visit(grid,path){
     const done=winner(grid);

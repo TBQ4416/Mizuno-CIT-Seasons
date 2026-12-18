@@ -1,6 +1,6 @@
 // Test driver only. Interact with the shipped guide via the player's hotbar.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
-import {Direction, GameMode, system, world} from "@minecraft/server";
+import {Direction, GameMode, ItemStack, system, world} from "@minecraft/server";
 import {CAT, VASES, WALL} from "./catalog.js";
 const wait=n=>new Promise(resolve=>system.runTimeout(resolve,n));
 const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -249,6 +249,33 @@ async function run(){
             await click(tool,b,true);
             check(0);
         }
+        // Use the actual bundled pack with the room's compass and click handlers active.
+        // The guide's scripted placements must stay vanilla, even though the visitor's
+        // newly placed glass connects automatically on the café floor.
+        assert(at(-8,0,-4).typeId==="minecraft:bookshelf" &&
+               at(0,-1,4).typeId==="minecraft:lime_terracotta","scripted room blocks converted");
+        bag.setItem(8,new ItemStack("minecraft:cyan_stained_glass",4));
+        player.selectedSlotIndex=8;
+        async function glass(x,expected){
+            const tile=at(x,0,4);
+            assert(tile.isAir,"blocked glass test position");
+            player.teleport({x:tile.x+.5,y:tile.y,z:tile.z+2.5},{facingLocation:tile.center()});
+            await wait(4);
+            player.useItemInSlotOnBlock(8,tile.below().location,Direction.Up);
+            await wait(2);
+            player.stopUsingItem();
+            await wait(10);
+            assert(tile.typeId===expected && bag.getItem(8)?.amount===4,"glass placement "+x+" "+tile.typeId);
+            return tile;
+        }
+        const left=await glass(-1,"mzc:glass_cyan"),right=await glass(0,"mzc:glass_cyan");
+        for(const tile of [left,right])assert(Object.values(tile.permutation.getAllStates()).some(v=>v>0),"glass seam");
+        player.runCommand("tag @s add mzc_keep_vanilla");
+        const original=await glass(1,"minecraft:cyan_stained_glass");
+        player.runCommand("tag @s remove mzc_keep_vanilla");
+        await glass(2,"mzc:glass_cyan");
+        assert(original.typeId==="minecraft:cyan_stained_glass"&&left.typeId==="mzc:glass_cyan","retroactive glass conversion");
+        log("café glass, personal opt-out and re-enable OK");
         return {vases:VASES.length,flowers,pages,walls:count,foliage:tested.size,single:single.length,slot:wand+1,art:helpers().length};
     }finally{
         if(player.isValid)player.disconnect();

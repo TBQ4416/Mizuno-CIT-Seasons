@@ -16,7 +16,10 @@ def verify(lines, keys, extras):
         assert sound and len(text) >= 2, (k, events[k])
         # Dynamic properties are private to the owning BP. Check writes in the trace.
         writes = [v for method, v in events[k] if method == "setDynamicProperty"]
-        if k in beat:
+        if k == "painting_0a":
+            assert any(any(result in t for result in ("你赢了", "猫咪赢了", "平局")) for t in text), text
+            assert "新一局" in text[-1], text
+        elif k in beat:
             (score,) = [json.loads(v.split("=",1)[1]) for v in writes if v.startswith("mzc:beat_"+k+"=")]
             assert len(score)==3 and score[0][1]==0 and score[2][1]>score[1][1]>0, (k,score)
             assert len(sound) == 9 and sound[:3] == sound[3:6] == sound[6:], (k, sound)

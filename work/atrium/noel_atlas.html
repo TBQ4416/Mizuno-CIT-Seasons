@@ -281,7 +281,7 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  </article>
 </section>
 </main>
-<footer class="wrap">Mizuno Craft　·　星灯雪镇　·　离线导览</footer>
+<footer class="wrap">星灯雪镇 1.0.1　·　水野装饰 1.2.33　·　离线导览</footer>
 <dialog id="album" aria-labelledby="albumTitle">
  <div class="row between"><h2 id="albumTitle">冬日人物志</h2><button id="shutAlbum" class="button">关闭</button></div>
  <select id="group" aria-label="查看居民所在的展区"></select>
@@ -299,11 +299,13 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  <div class="row between"><h2>在雪镇散步</h2><button id="close" class="button">关闭</button></div>
  <p><b>地图</b>　点地名查看展区和配乐。点北面的「雪幕剧场」可看完整演出预览。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
+ <p><b>会动的画</b>　在这份图集里搜「会动的画」，就能找到 42 幅作品。到风色画室空手点 #664 看白虎追蝶，或点 #647 和画中猫下井字棋。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
  <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《<span id="buildSong"></span>》。</p>
  <button class="button listen" id="courtyard" aria-pressed="false">试听 20 秒</button>
- <p><b>音乐与飘雪</b>　配乐在游戏中播放。打开导览可调音量，参观设置里可关闭飘雪。</p>
+ <p><b>方块转换</b>　新放的书架、青色染色玻璃等默认会换成水野款。在「参观设置」关闭「自动转换新放的原版方块」，只影响你之后放下的方块。</p>
+ <p><b>音乐与飘雪</b>　指南针导览可调音乐音量。在「参观设置」里切换全镇的下雪和晴天，也可单独开关自己看到的水晶球和舞台飘雪。</p>
 </dialog>
 <audio id="player" preload="none"></audio>
 <script>
@@ -513,7 +515,8 @@ const size=9;
 let page=0,selected=-1,results=[],placeIndex=0;
 const recommended=[219,213,207,217,222,220,215,211,224];
 const order=[...recommended,...items.map(r=>r[0]).filter(n=>!recommended.includes(n))];
-const search=items.map(r=>[r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11]].join(" ").toLowerCase());
+const paintings=new Set(data.paintings);
+const search=items.map(r=>[r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11],paintings.has(r[0])?"会动的画 动画":""].join(" ").toLowerCase());
 function filter(place=Number(district.value)){
     placeIndex=place;
     const raw=input.value.trim().toLowerCase(), words=raw.split(/\s+/);
@@ -577,7 +580,7 @@ function details(i){
     text("number","展品 #"+r[0]);text("kind",categories[r[4]]+" · "+r[11]);
     text("room",halls[r[5]]+(r[6]===halls[r[5]]?"":" · "+r[6]));
     text("xyz",coords(r.slice(7,10)));
-    text("how",r[10]);text("note",data.notes[r[13]]||"");
+    text("how",r[10]+(paintings.has(r[0])?" · 潜行点画收起":""));text("note",data.notes[r[13]]||"");
     locate(r);
     $("back").focus({preventScroll:true});
 }

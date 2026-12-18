@@ -23,7 +23,7 @@ python tools/project.py addon
 python tools/gallery.py
 ```
 
-- `check` 逐个核对当前源文件与仓库内的 1.2.29 装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
+- `check` 逐个核对当前源文件与仓库内对应版本的装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
 - `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
 - `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
 - 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
@@ -38,13 +38,25 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 原版方块放置测试
+
+从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，装饰包沿用稳定版 `@minecraft/server` 2.12.0。
+
+放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 72 种原版物品，并检查 105 个目标 ID 能否解析。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。仅有改名配方的 CIT 装饰应保留原来的选择方式。
+
+运行 `python work/atrium/roomtest.py` 在暖木陈列馆副本中验证茶室里的原版书架和陶瓦不被替换、玩家新放的青色玻璃能连纹，以及[个人开关](docs/decor.md#原版方块自动转换)只影响后续放置。
+
 ## 画里的小街
+
+指南针第二项「会动的画」以搜索页形式展示 42 幅画，独立于常规翻页顺序。`/scriptevent mzc:gallery canvas` 进入第一页。新增画先检查原方块材质、方向与分件，再将动作加入 `canvaswide.py`、`canvasnight.py`、`canvasmini.py` 或 `canvasoils.py`。保留原五幅的编号，运行 `python -B work/atrium/canvasart.py` 生成方块组件、画作清单、动画资源和导览提示。每个动作有 30 帧，首尾帧透明，替换原画局部的动画须完整覆盖活动区域。同步核对小馆顺序与测试预期，用 `canvaspreview.py` 生成三页预览。
+
+从根目录运行 `python -B work/atrium/printtest.py`，在暖木陈列馆临时副本内逐一点击 59 个画作分件，检查定位、跨格去重、提前收起和换页清理。画面光照和斜视效果仍需基岩版客户端确认。
 
 首展 `STREET` 摆出 15 件样品。指南针搜索「小街」或运行 `/scriptevent mzc:gallery street` 回到此页。保留原来的 `home` 命令返回茶室。
 
-- 用 `canvasart.py`、`drawerart.py`、`shopart.py`、`homeart.py` 的 `--check` 核对素材和 196 件装饰的组件。`street.py` 在带 `mzc:wall_view` 的排列里也写入互动组件，以便收起或转过角度后仍可点击。未新增方块状态。
+- 用 `canvasart.py`、`drawerart.py`、`shopart.py`、`homeart.py` 的 `--check` 核对素材和 233 件装饰的组件。`street.py` 在带 `mzc:wall_view` 的排列里也写入互动组件，以便收起或转过角度后仍可点击。未新增方块状态。
 - `mzc:drawer_store` 只在有存货时保留，两个物品格通过 [Container.swapItems](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable#swapitems) 与手中物品交换。换展前先检查展台存货，切勿将存储实体加入临时动画清理列表。`mzc:drawer_slide` 仅负责显示。
-- 在项目根目录使用 `node --experimental-vm-modules work/atrium/homecheck.mjs` 检查便笺和篷布。用同样方式运行 `canvascheck.mjs`、`drawerviewcheck.mjs`、`shopcheck.mjs` 检查其余互动。四张离线动图分别通过 `canvaspreview.py`、`drawerpreview.py`、`awningpreview.py`、`shoppreview.py` 生成。
+- 在项目根目录使用 `node --experimental-vm-modules work/atrium/homecheck.mjs` 检查便笺和篷布。用同样方式运行 `canvascheck.mjs`、`drawerviewcheck.mjs`、`shopcheck.mjs` 检查其余互动。离线动图分别通过 `canvaspreview.py`、`drawerpreview.py`、`awningpreview.py`、`shoppreview.py` 生成。
 - 用 `python -B work/atrium/hometest.py` 与 `python -B work/atrium/drawertest.py` 在临时小馆副本检查展品、存取和换展。`python -B work/atrium/drawerreload.py` 用同一份临时存档启停两次服务端，核对两个物品格的持久性。模拟玩家没有表单界面。客户端复查时，用两名玩家分别编辑便笺，并测试重新进世界后能否取回抽屉物品。
 
 ## 口袋游园会
@@ -274,11 +286,17 @@ python noel_delivery.py pack check
 - 分区音乐使用传统旋律和古典作品重新配器，参考了[《桑塔·露琪亚》原谱](https://imslp.org/wiki/Santa_Lucia_(Cottrau,_Teodoro))、[《致爱丽丝》钢琴谱](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)、[《糖梅仙子之舞》总谱](https://www.mfiles.co.uk/scores/Sugar-Plum-Fairy.htm)、[《奇异恩典》曲调](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fhymn%2FAmazing_Grace_G%2F0000)和[《卡农》旋律谱](https://sheetmusic.lyco.org.au/Pachelbel%20-%20Canon%20in%20D/Pachelbel%20-%20Canon%20in%20D%20-%20Violin%201.pdf)。改曲目时请一并检查 `noel_atlas.py` 的试听起点，重新生成手册、离线导览和地图，核对成品内音乐事件、曲名与音频。剧场和隐藏听音室各自独立。
 - `noel_concert.py` 合成四分钟器乐曲。`noel_program.py` 从舞台初始方块生成开合幕和三次换景数据。`test` 会中断一次开幕，再以正常速度观看整场，检查四幕、舞步、谢礼和复位。测试需五分钟左右。预览由 `noel_preview.py` 和 `noel_troupe.py` 按相同的时间表及舞者骨骼生成，用 `imageio-ffmpeg` 编码后内嵌到离线导览中。
 - 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 从独立柔光包读取清单和全部资源，按包版本生成世界引用，逐文件核对两个版本的内容。原始材质、独立装饰包和 UUID 保持不变。
-- `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
+- `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.1.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
+
+### 雪镇内置装饰升级
+
+在 `work/atrium` 运行 `python -B noel_delivery.py decor weather check`，以正式版 `Mizuno_Christmas_1.0.0.mcworld` 为底图。命令读取当前版本的独立装饰包，更新内置行为包、资源包、漫游手册和世界包引用，逐文件核对地形、建筑、配乐、柔光材质与图标保持原样。需先准备上文的本地构建数据、最新独立装饰包和柔光材质。重新生成手册后运行 `python -B noel_atlas.py` 和 `node noel_atlas_test.cjs` 核对离线导览。
+
+「参观设置」中的个人转换开关与 `placement.js` 共用 `mzc_keep_vanilla` 玩家标签。测试用模拟玩家在筑梦庭院放置青色染色玻璃，验证启用、关闭、取消和再次启用后的结果。只测试复制出的世界。
 
 ### 雪镇群系与天气
 
-星灯雪镇的漫游手册 1.0.1 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
+星灯雪镇的漫游手册 1.0.2 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
 
 在 `work/atrium` 已具备雪镇本地构建数据的情况下，可以用 `python noel_delivery.py winter weather check` 从当前交付地图生成候选文件并验证。完整重建时 `test` 和 `pack` 也会在独立副本上执行相同的群系转换。
 

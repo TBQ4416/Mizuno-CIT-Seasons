@@ -102,6 +102,12 @@ def catalog():
 
 
 def document(data, jpeg):
+    from canvasart import HINTS as paintings
+    # Match the interactive paintings by ID, independently of the translated titles.
+    animated = {'mzc:'+key: hint for key, hint in paintings.items()}
+    cards = [r for r in data['items'] if r[2] in animated]
+    assert {r[2]: r[10] for r in cards} == animated, 'Refresh the snow town handbook first'
+    data = dict(data, paintings=[r[0] for r in cards])
     page = Path(__file__).with_suffix('.html').read_text('utf8')
     assert page.count('/*CATALOG*/null') == page.count('@@MAP@@') == page.count('@@SHOW@@') == 1
     return (page.replace('/*CATALOG*/null', js(data).replace('<', r'\u003c'))
