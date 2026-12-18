@@ -1,12 +1,12 @@
 {
   "name": "mizuno-cit-seasons",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.2.29",
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "cd work/atrium && node capcheck.cjs",
     "test:guide": "python tools/project.py textures && cd work/atrium && node --experimental-vm-modules control.mjs",
-    "test:browser": "cd work/atrium && node tourcheck.cjs isolated && node samplecheck.cjs && node cardtest.cjs"
+    "test:browser": "node work/atrium/noel_atlas_test.cjs"
   },
   "devDependencies": {
     "pngjs": "7.0.0",

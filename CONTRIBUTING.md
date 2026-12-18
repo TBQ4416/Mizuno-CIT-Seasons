@@ -15,7 +15,7 @@ git pull --ff-only
 
 ## 最快打包路径
 
-日常交付使用独立装饰包和暖木陈列馆，在小房间测试。花时漫游保留 1.0.7 及内置装饰 1.2.13。[星灯雪镇](#重建星灯雪镇)是单独的圣诞地图。在根目录运行以下命令，使用 Python 3.11 标准库即可。
+日常交付使用独立装饰包和暖木陈列馆，在小房间测试。[星灯雪镇](#重建星灯雪镇)是单独的圣诞地图。在根目录运行以下命令，使用 Python 3.11 标准库即可。
 
 ```powershell
 python tools/project.py check
@@ -218,7 +218,7 @@ python tools/gallery.py
 
 ## 回归检查
 
-使用 Node.js 22 与 npm。浏览器测试还需在本机安装 Chrome 并按下文生成 1.0.7 离线导览。1.0.0 发行页的 HTML 使用旧版花窗。
+使用 Node.js 22 与 npm。浏览器测试需要本机安装 Chrome。它离线打开仓库中的星灯雪镇导览，检查搜索、地标、建造场、人物志和剧场入口。
 
 ```powershell
 npm ci --ignore-scripts
@@ -229,9 +229,19 @@ npm run test:browser
 
 `npm test` 会先用 `check_art.py` 将所有玻璃 PNG 与 Java 原包逐字节比对，再遍历同色连接、内角、竖纹和接边。导览检查包含模拟表单和检索。涉及引擎行为的改动仍需在基岩版中验证。
 
+## 测试环境
+
+Windows x64，使用 Python 3.11、Node.js 22。请在干净副本中操作，完整构建会写入导览数据与发行目录。将独立的 Bedrock Dedicated Server 1.26.70.3 测试安装放在 `work/server/dedicated`，包含 `bedrock_server.exe`、原始 `server.properties`、空的 `worlds` 目录与内容为 `[]` 的 `allowlist.json`。服务端需和工程在同一支持硬链接的卷上。不可使用运行中的服务器或含真实玩家存档的目录。测试程序临时使用本机回环地址及空白允许名单，退出时恢复配置。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
 ## 重建星灯雪镇
 
-按下节的说明准备独立的 Windows 基岩版服务端和 Python 环境，使用当前开发分支的装饰包、图鉴和水野工艺材质。预览依赖下文的 C++ 渲染器与中文字体。在仓库根目录开始，逐项检查命令的退出状态。
+按[测试环境](#测试环境)的说明准备独立的 Windows 基岩版服务端和 Python 环境，使用当前开发分支的装饰包、图鉴和水野工艺材质。预览使用 Visual Studio C++ 生成工具和中文字体，按本地安装位置调整 `compile.cmd`。在仓库根目录开始，逐项检查命令的退出状态。
 
 ```powershell
 npm ci
@@ -257,7 +267,7 @@ python noel_atlas.py
 python noel_delivery.py pack check
 ```
 
-- `noel.py` 在独立的 `build/noel` 目录生成街区、房间、路网和导览。旧馆的坐标范围及其输入文件保持不变。五格宽的主路净空、标牌支撑、装饰覆盖率、水晶球连通性、传送落点和两块建造地净空均有检查。`noel_sight.py` 用地形检查主镇和两片建造场，覆盖相邻和对角方向的视线缺口。
+- `noel.py` 在独立的 `build/noel` 目录生成街区、房间、路网和导览。五格宽的主路净空、标牌支撑、装饰覆盖率、水晶球连通性、传送落点和两块建造地净空均有检查。`noel_sight.py` 用地形检查主镇和两片建造场，覆盖相邻和对角方向的视线缺口。
 - `cast` 在隔离世界分批写入方块，并回读 LevelDB。渲染器使用这次存档的方块状态。`test` 在副本中让模拟玩家选择菜单、盖章、进出水晶球和听音室、操作打字机、在两处分别放木板与装饰、切换场地后返回。测试脚本、表单代选与实验开关仅用于该副本。
 - `noel_spots.py` 定义居民、小动物、步行路线和舞者位置。`noel_life.py`、`noel_cast.py` 和 `noel_pets.py` 把角色写入地图内的手册和配乐包。角色仅在附近加载，离开后不会写入世界存档。用 Node.js 运行 `noel_walk_test.cjs`，逐刻核对同路两人的间距与步速。服务端测试会走访九个展区，核对 54 位居民、动物和行人移动。
 - `noel_musicbook.py` 按地图顺序列出十首分区曲。渔港、书院和玩具街的乐谱分别在 `noel_santa_lucia.py`、`noel_elise.py`、`noel_sugar.py`，其余七首在曲目表文件内。音符以四分音符为时间单位。`noel_music.py` 校验 [S. Christian Collins 的 GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) 音源哈希，按声部渲染、混响并将尾音接回开头。音源和构建依赖仅存于本地，地图只带完成的 OGG，游玩和试听都无需安装音源。
@@ -284,22 +294,11 @@ python noel_delivery.py pack check
 - `soft_vv.verify()` 从成品核对原文件、材质引用、尺寸、每帧水面梯度和代表光源的发光范围。[Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 0.23.1 校验时可把整个包放在一层 `mizuno/` 目录内再检查，避免直接读取根目录时误报依赖路径。目录复检仍报告原包的原版贴图覆盖率、`texts/language_names.json`，以及工具尚未识别的新版 `local_lighting/local_lighting.json`。不要为消除这些提示删除原有语言数据或新版光照配置。
 - 已有本地雪镇构建数据时，仅更新材质可在 `work/atrium` 运行 `python noel_delivery.py retexture check`。这会从现有交付地图生成候选文件，核对除水野包和世界资源包引用以外的所有内容，再用临时服务端世界检查。实际画面应在支持 Vibrant Visuals 的客户端检查，重点看黄昏的灯桥、白天的积雪和港口水面。
 
-## 重建展馆（归档）
+## 玻璃与展示模型
 
-以下流程仅用于复现完整展馆。请使用 [1.0.7 对应的工程版本](https://github.com/TBQ4416/Mizuno-CIT-Seasons/tree/bfb18e00409d049cac8849655fd0a7c4e70169c3)。`python tools/project.py world` 用于单独生成展馆开发副本，日常小房间测试可跳过此节。
-
-Windows x64，使用 Python 3.11、Node.js 22。请在干净副本中操作，完整构建会写入导览数据与发行目录。将独立的 Bedrock Dedicated Server 1.26.70.3 测试安装放在 `work/server/dedicated`，包含 `bedrock_server.exe`、原始 `server.properties`、空的 `worlds` 目录与内容为 `[]` 的 `allowlist.json`。服务端需和工程在同一支持硬链接的卷上。不可使用运行中的服务器或含真实玩家存档的目录。测试程序临时使用本机回环地址及空白允许名单，退出时恢复配置。
+在仓库根目录执行 `python tools/project.py textures`，再进入 `work/atrium` 执行下列检查。涉及游戏的测试需要上面的专用服务器。
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-npm ci --ignore-scripts
-python tools/project.py textures
-Set-Location work/atrium
-python layout.py
-python nav.py
-python guidebuild.py
 node --experimental-vm-modules control.mjs
 python wallart.py --check
 python leafart.py --check
@@ -312,14 +311,7 @@ python vasecheck.py
 python vasetest.py
 python walltest.py
 python wallupgrade.py
-python deliver.py
-python cast.py twilight
-python edition.py
-python edition.py rays
-python edition.py all
 ```
-
-`layout.py` 生成三维方块阵列，`nav.py` 计算观赏点，`cast.py` 将建筑分批写入独立测试世界。`edition.py` 按发行清单检查地形、方块和内嵌包，要求独立装饰包与当前源码一致。`deliver.py` 按行为包版本选择打包流程。归档版本 1.2.13 用 1.2.8 作基准，复核原有方块状态及玻璃贴图，随后生成独立装饰包。旧的 1.2.8 流程保留从 1.2.5 开始的玻璃变更检查。
 
 如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
@@ -333,27 +325,15 @@ try {
 }
 ```
 
-## 全景导览与影片
-
-发行页保留 1.0.0 的完整 HTML 和 MP4。生成 1.0.7 离线导览时，使用新版玻璃材质映射，运行至 `python fieldguide.py` 即可。重绘需要上面的建图结果、Visual Studio C++ 生成工具、Chrome 及脚本内指定的中文字体。根据本机安装调整 `compile.cmd` 的编译器路径。在 `work/atrium` 按顺序运行以下命令。
-
-```powershell
-python viewmesh.py twilight
-.\compile.cmd
-python folio.py all
-python locationcards.py all
-python fieldguide.py
-python promenade.py all
-python filmcheck.py
-```
-
 ## 听音室与配乐
 
-`coda.py` 在展馆外生成听音室，在羊毛合奏厅添加入口。`keyboard.py` 为游戏与离线渲染提供相同的琴键尺寸。`guidebuild.py` 生成键盘方块和声音定义，缺少琴音时合成六个八度的基准音。变更琴键位置、键宽或黑键长度时，同步检查 `guide/scripts/main.js` 的落点换算和 `control.mjs` 的 72 音测试。移动房间还要更新 `guide/scripts/visit.js` 的区域与落点、`edition.py` 的坐标核验和 `lab.js` 的交互测试。
+雪镇沿用 `keyboard.py` 的琴键、`guide` 中的交互模板和 `score` 中的采样。修改后需重建手册和地图，分别检查听音室及剧场的进入、离开与音量恢复。雪镇曲目在 [雪镇导览](docs/town.md#雪镇曲目表) 中列出。
 
-地图已包含十首分区配乐、一首彩蛋曲和六个琴音。打包和游玩时无需下载采样。分区配乐由 `musicbook.py`、`instrument.py` 和 `music.py` 生成。
+仅在需要重新合成《The End of the World》交响器乐版时，于 `work/atrium` 下运行 `python nocturne.py`。首次运行会由 `ensemble.py` 从 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) 下载 83 个乐器采样，按 `ensemble.json` 核对 SHA-256 并缓存在 `build/coda_samples`。程序输出 `score/sounds/music/seasons/coda.ogg`。
 
-仅在需要重新合成《The End of the World》交响器乐版时，于 `work/atrium` 下运行 `python nocturne.py`。首次运行会由 `ensemble.py` 从 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) 下载 83 个乐器采样，按 `ensemble.json` 核对 SHA-256 并缓存在 `build/coda_samples`。程序输出 `score/sounds/music/seasons/coda.ogg`。修改曲目后需同步重打地图和离线导览，再运行 `npm run test:browser` 检查隐藏入口和返回时的播放状态。
+## 正式版文件
+
+正式版标签跟随装饰包。两张地图、材质和内置导览仍使用各自清单里的版本。发行前逐一验证 `outputs/水野四季馆` 中当前五个成品的 SHA-256，上传到 GitHub Release 草稿后再与附件摘要比对。首页和两本玩家指南的下载地址都应使用同一正式标签。
 
 原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
 

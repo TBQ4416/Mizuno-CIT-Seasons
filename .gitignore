@@ -35,9 +35,6 @@
 !/work/atrium/build/vanilla.json
 !/work/atrium/build/textures.json
 !/work/atrium/build/world_icon.jpeg
-!/work/atrium/build/film/
-/work/atrium/build/film/*
-!/work/atrium/build/film/export.log
 
 !/outputs/
 /outputs/*
@@ -55,7 +52,8 @@
 !/outputs/水野四季馆/*.mcaddon
 !/outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack
 !/outputs/水野四季馆/*.mcworld
-!/outputs/水野四季馆/*.jpg
+!/outputs/水野四季馆/Christmas_*.jpg
+/outputs/水野四季馆/Mizuno_Seasons_*.mcworld
 !/outputs/水野四季馆/Mizuno_Christmas_Atlas.html
 !/outputs/水野四季馆/*.txt
 /outputs/水野四季馆/Mizuno_CIT_1.2.6.mcaddon
