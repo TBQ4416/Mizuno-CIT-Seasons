@@ -48,18 +48,23 @@ function winner(grid){
     for(const [a,b,c] of lines)if(grid[a]&&grid[a]===grid[b]&&grid[b]===grid[c])return grid[a];
     return grid.includes(0)?0:3;
 }
-function cat(grid){
-    // The cat takes a win, blocks a threat, then claims a favourite spot.
-    // A fork is a way to beat it.
-    for(const mark of [2,1]){
-        for(const line of lines){
-            if(line.filter(i=>grid[i]===mark).length===2){
-                const free=line.find(i=>!grid[i]);
-                if(free!==undefined)return free;
-            }
-        }
+function thirdSquare(grid,mark){
+    for(const line of lines){
+        if(line.filter(i=>grid[i]===mark).length!==2)continue;
+        const free=line.find(i=>!grid[i]);
+        if(free!==undefined)return free;
     }
-    return [4,0,8,2,6,1,3,5,7].find(i=>!grid[i]);
+}
+function cat(grid){
+    const win=thirdSquare(grid,2);
+    if(win!==undefined)return win;
+    // Sometimes miss a block. Exclude it from the other choices so the
+    // chance of a lapse stays the same even with only two squares left.
+    const block=thirdSquare(grid,1);
+    const spots=[];
+    for(let i=0;i<9;i++)if(!grid[i]&&i!==block)spots.push(i);
+    if(block!==undefined&&(!spots.length||Math.random()<.7))return block;
+    return spots[Math.floor(Math.random()*spots.length)];
 }
 function move(grid,index){
     if(grid[index])return "§7这里有棋子了，换个空格";

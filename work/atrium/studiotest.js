@@ -79,8 +79,39 @@ async function run(){
                     const e=actor(b,"chalk"),style=e?.getProperty("mzc:style");
                     check(e&&style===["painting_0","painting_0d","painting_0b","painting_0a","painting_0c"].indexOf(k),k+" style");
                     const n=style<3?6:3;
-                    const ink=rows(e).slice(0,n).flatMap(v=>Array.from({length:n},(_,x)=>Math.floor(v/5**x)%5));
+                    const board=()=>rows(e).slice(0,n).flatMap(v=>Array.from({length:n},(_,x)=>Math.floor(v/5**x)%5));
+                    const ink=board();
                     check(ink.filter(Boolean).length===[1,2,4,2,0][style],k+" board "+ink);
+                    if(style===3){
+                        // Play against the actual reply, wherever the cat decided to go.
+                        const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+                        const won=(g,mark)=>lines.some(line=>line.every(i=>g[i]===mark));
+                        let g=ink;
+                        check(g[4]===1&&g.includes(2),"first move "+g);
+                        while(g.includes(0)&&!won(g,1)&&!won(g,2)){
+                            const i=g.indexOf(0);
+                            // Row zero is at the top of the painting. Aim a little above
+                            // the cell centre to allow for the simulated player's eye offset.
+                            const target={x:b.x+.5+(i%3-1)*.25,y:b.y+.55+(1-Math.floor(i/3))*.25,z:b.z+.072};
+                            p.lookAtLocation(target);
+                            await wait(6);
+                            const hit=p.getBlockFromViewDirection({maxDistance:5,includePassableBlocks:true});
+                            check(hit?.block.typeId===b.typeId,"missed board "+i);
+                            p.interactWithBlock(b.location,hit.face);
+                            await wait(2);
+                            p.stopInteracting();
+                            await wait(3);
+                            const next=board();
+                            check(next[i]===1&&g.every((v,j)=>!v||next[j]===v),"target "+i+" on "+g+" became "+next+" hit "+JSON.stringify(hit.faceLocation));
+                            g[i]=1;
+                            const replies=next.filter((v,j)=>v!==g[j]);
+                            if(won(g,1)||!g.includes(0))check(!replies.length,"extra reply "+next);
+                            else check(replies.length===1&&replies[0]===2,"cat reply "+next);
+                            g=next;
+                        }
+                        await tap(b);
+                        check(!board().some(Boolean),"new game");
+                    }
                     if(style===0){
                         snapshot=String(rows(e));
                         await tap(b,wall);
