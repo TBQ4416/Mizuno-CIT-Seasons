@@ -1,129 +1,347 @@
-"""Original instrumental miniatures for the nine routes beyond the tree."""
-from typing import NamedTuple
+"""Instrumental settings of traditional songs and classical themes for the snow town.
+
+Small scores use eighth-note cells unless noted. c..b are C4..B4, capitals
+C5..B5, L/M/N the G/A/B below middle C. A dash sustains, a dot rests.
+All note lists and the three through-composed scores use quarter-note time.
+"""
+from importlib import import_module
+from typing import Callable, NamedTuple
 
 
 class Tune(NamedTuple):
     slug: str
     title: str
     description: str
-    tonic: int       # MIDI key of degree 1
-    tempo: int       # quarter notes per minute
-    meter: int       # eighths per bar
-    soloists: str    # theme, answer, bridge, return
-    chords: str      # four-bar prelude and postlude
-    themes: str      # three eight-bar stanzas, each chord followed by scale degrees
+    voice: str
+    meter: float
+    wet: float
+    source: str | Callable
+
+    def score(self):
+        if isinstance(self.source, str):
+            part = import_module(self.source)
+            return part.BPM, part.LENGTH, part.NOTES
+        return self.source()
 
 
-# 1..7 are diatonic, 8..B continue above, e f g are sol la ti below.
-# A dash holds a note. A dot leaves a rest. Stanza one returns after the bridge.
+PITCH = dict(zip("LMNcdefgabCDEFGABUV",
+                 (55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83,
+                  56, 54)))
+# Bass note and three close harmony notes. Slash chords give the lower line a
+# direction of its own. Additional colours are confined to the cafe.
+VOICINGS = {
+    "C": (36, 52, 55, 60), "C/E": (40, 55, 60, 64), "C/G": (43, 52, 55, 60),
+    "F": (41, 53, 57, 60), "G": (43, 55, 59, 62),
+    "G7": (43, 53, 59, 62), "G/B": (47, 55, 59, 62),
+    "Am": (45, 52, 57, 60), "Dm": (38, 53, 57, 62),
+    "E": (40, 52, 56, 59),
+    "E7": (40, 50, 56, 59),
+    "C6": (36, 52, 57, 60), "Dm7": (38, 53, 57, 60), "Am7": (45, 55, 60, 64),
+    "F6": (41, 53, 57, 62), "C7": (36, 52, 58, 60),
+    "D9": (38, 54, 60, 64), "Em7": (40, 55, 59, 62),
+}
 
-# Woven 6/8 figures with the first beat left open to the harp.
-MOSS = """
-1:.35-32  6:1--.13  4:6-54-3  5:2--.2g
-3:3--532  4:1-46-8  2:6-42-4  5:5---..
-4:6--8-6  1:5-3.23  2:4-69-8  3:7-53-.
-6:6--5-3  2:4-6.4-  5:27g2-3  1:1---..
-3:3--.53  6:1-36-5  4:4-1.6-  1:5---31
-2:2--.46  6:8-65-3  2:4-64-2  5:g--.2-
-"""
 
-# A three-beat accordion dance with longer, whistled replies from offshore.
-TIDE = """
-1:5-3--1  5:2--.25  6:6-56-8  3:7---5-
-4:6-4--1  1:3-12-3  2:4-6-4-  5:2---..
-3:7-5-3-  6:8--.68  4:6-45-6  1:5---.3
-2:4-2-6-  5:7--.25  1:3-21-2  1:1---..
-6:6--.53  3:5-3-2-  4:1---46  1:5---3-
-2:2-46-4  4:1--.14  1:3-5-3-  5:2--.g-
-"""
+class Part:
+    def __init__(self, bpm, meter, transpose=0):
+        self.bpm, self.meter, self.shift = bpm, meter, transpose
+        self.notes = []
+        self.time = 0
 
-# Light swung eighths, e.g. the pickup at the end of the first bar.
-CRUMB = """
-1:3--.53.2  6:1---.3-5  2:6--4.2-4  5:5---..2g
-3:3-.5-732  6:1---.6-5  2:4-.2-4.6  5:5----...
-4:6--.8-6.  3:7---.5-3  2:4--.6-48  1:5---.3-2
-6:1-.3--.6  2:4--.2-46  5:5-72--.g  1:1----...
-2:2-4-6--.  5:7-.5---2  1:3--.5-.3  6:6--.3-12
-4:4--.6-54  3:3--.7-5.  2:6-.4-2-4  5:2----.g2
-"""
+    def note(self, offset, length, pitch, tone, velocity):
+        key = pitch if tone in ("brush", "sleigh") else pitch + self.shift
+        self.notes.append((self.time + offset, length, key, tone, velocity))
 
-# Short 3+3+2 gestures. The low reply takes fragments of the woodblock rhythm.
-AMBER = """
-6:136.3-1.  4:4--6-41.  1:3-25--.3  5:2--5-2g.
-6:13.6-8.6  4:4--1.46-  2:6-.42-4.  5:5----...
-1:5--3-1.3  4:4--6-4.1  2:2-4.6-4.  5:2----.25
-3:7--5-3.5  6:6-8.6-53  4:4--1.4.6  5:5---..g2
-2:42.6.4-2  6:1-3.6-3.  4:64.1.4-6  1:5--3--..
-2:24.6.9-6  4:8-6.4-1.  5:25.7.5-2  5:g---.2-.
-"""
+    def roll(self, offset, length, pitches, tone, velocity, spread=.026):
+        for i, key in enumerate(pitches):
+            self.note(offset + i*spread, length, key, tone, velocity - (i % 2)*3)
 
-# A D-minor nocturne. Each line of 5/4 takes three steps, then two.
-ORBIT = """
-6:6---.38-7-  3:5-----3--.  4:4---568-6-  2:9-----6--.
-6:8---656-3-  4:4-----1-4-  2:2---.46-4-  3:3------...
-4:6---.48-9-  1:A-----8--.  2:9---8-6-4-  6:6-----3--.
-4:4---.65-4-  2:2-----4-6-  3:5---7-5-3-  6:6------...
-2:4-----2-4-  6:3---.16--.  5:5-----2-5-  1:3----.8--.
-4:6---.48--6  2:4-----2-4-  3:3---.57-5-  3:3------...
-"""
+    def tune(self, bar, tone, velocity, octave=0, swing=0, gate=.94):
+        unit = self.meter / len(bar)
+        assert unit in (.25, .5), bar
 
-# Lullaby: open-string guitar, long rests, a higher answer in the middle.
-LINEN = """
-1:3--2-1  3:5---.3  6:6--5-3  4:4---..
-1:3--1-3  2:2---46  5:5--2-g  1:1---..
-6:6--3-5  4:8---6-  2:9--8-6  1:5---..
-4:4--1-4  6:3---.1  2:2-46-4  5:2---..
-3:5---73  6:6---.5  4:4--6-8  3:7---5-
-2:6--4-2  1:3---.1  4:4-3-1-  5:g---..
-"""
+        def at(index):
+            return index * unit + (swing if index % 2 else 0)
 
-# Two tiny steps to a beat. The wind-up key pauses at each four-bar turn.
-WOOL = """
-1:3.53.15.  4:6-4.1-4.  1:53.1.35.  5:2---..g2
-1:3.53.15.  4:6-86.4-.  5:7.52.75.  1:8---....
-4:6-46.81.  2:4-2.6-4.  3:5-37.5.3  6:6---.3.6
-2:42.4.69.  4:8-6.4-1.  5:2.52.g2.  1:1---....
-6:1-36.8.6  3:75.3.5-.  4:1-46.8.4  1:53.1.3-.
-2:2.46.4.2  6:1-36.8.6  2:4.26.4.2  5:5---.2.g
-"""
+        i = 0
+        while i < len(bar):
+            token = bar[i]
+            j = i+1
+            while j < len(bar) and bar[j] == "-":
+                j += 1
+            if token != ".":
+                accent = 4 if not i else -4 if j-i == 1 else 0
+                self.note(at(i), (at(j)-at(i))*gate, PITCH[token] + 12*octave, tone, velocity+accent)
+            i = j
 
-# Broad half-note pulses in a glass chapel. Ascending thirds return inverted.
-AZURE = """
-1:1---3---5---  4:6-----4---1-  6:3---5---6---  5:5-------.2--
-3:3---7---5---  4:6-----4---1-  2:2---6---4---  5:2---------..
-4:4---6---8---  1:A-----8---5-  2:9---8---6---  6:8---------..
-3:7---5---3---  4:6-----8---6-  5:5---7---9---  1:8---------..
-6:6-3-1---3-6-  4:8---4---6---  2:9-6-4---2-4-  5:7-----5---2-
-1:3-5-8---5-3-  4:4---6---8---  2:6-4-2---4-6-  5:5---------..
-"""
+    def bars(self, melody, chords):
+        for bar, symbols in zip(melody.split(), chords.split(), strict=True):
+            yield bar, [VOICINGS[s] for s in symbols.split("+")]
+            self.time += self.meter
 
-# A gently syncopated guitar pattern leaves room for the electric piano.
-DRAFT = """
-1:.3-5--32  4:1--.4-6.  2:6-4--.24  5:2----.g2
-3:.3-7--53  6:6--.3-1.  2:2-4--.64  5:5----...
-4:8--6-4.1  3:3---.5-7  6:8-6--.53  1:5---.3-1
-4:4--6-8.6  2:9---.6-4  5:5-2--.7g  1:1----...
-3:3--.57-5  6:6-.3--.1  4:4--.68-6  1:5---.31.
-2:2--.46-4  3:3-.5--.3  2:4--.69-6  5:7----.52
-"""
+    def score(self):
+        return self.bpm, self.time, self.notes
+
+
+def jingle():
+    """Jingle Bells, J. Pierpont. Chorus, verse, chorus around the ice rink."""
+    chorus = """
+    e-e-e--- e-e-e--- e-g-c--d e------- f-f-f--f f-e-e-ee e-d-d-e- d---g---
+    e-e-e--- e-e-e--- e-g-c--d e------- f-f-f--f f-e-e-ee g-g-f-d- c-----..
+    """
+    harmony = "C C C C F C G7 G7 C C C C F C G7 C"
+    verse = """
+    L-e-d-c- L-----LL L-e-d-c- M------- M-f-e-d- N-----NN g-g-f-d- e-----..
+    L-e-d-c- L-----LL L-e-d-c- M------- M-f-e-d- g-g-g-g- a-g-f-d- c---g---
+    """
+    p = Part(111, 4, 2)
+    p.note(0, .5, 60, "sleigh", 76)
+    p.roll(.04, 1.25, (43, 55, 59, 62), "harp", 59, .43)
+    p.note(2, .48, 60, "sleigh", 58)
+    p.roll(2, 1.75, (55, 59, 62), "piano", 56)
+    p.time += 4
+    for section, (melody, chords) in enumerate([
+        (chorus, harmony), (verse, "C C C F F G7 G7 C C C C F F G7 G7 C+G"), (chorus, harmony)
+    ]):
+        for i, (bar, changes) in enumerate(p.bars(melody, chords)):
+            tone = ("celesta", "clarinet", "keys")[section]
+            p.tune(bar, tone, (76, 74, 82)[section] + (3 if i >= 8 else 0), gate=.84)
+            if section == 2 or (section == 0 and i >= 8):
+                p.tune(bar, "bells", 60 if i % 4 == 0 else 54, 1, gate=.72)
+            for half, chord in enumerate((changes[0], changes[-1])):
+                root, a, b, c = chord
+                t = half * 2
+                if i == 15 and half == 1 and section != 1:
+                    continue
+                p.note(t, .87, root if not half or len(changes) > 1 else root+7, "pizz", 67-half*6)
+                p.roll(t+1, .52, (a, b, c), "piano" if section != 1 else "guitar", 52-half*4)
+                if section != 1 or i % 4 == 0:
+                    p.note(t, .32, 60, "sleigh", 63 if half == 0 else 51)
+                if section == 2 and half == 0:
+                    p.roll(0, 3.75, (a, c), "strings", 49, .006)
+            if i in (3, 7, 11, 15) and not (section == 1 and i == 15):
+                p.roll(2, 1.4, [k+12 for k in changes[-1][1:]], "harp", 54, .27)
+    return p.score()
+
+
+def greensleeves():
+    """Greensleeves / What Child Is This. Two strains in 6/8, ornamented turnarounds."""
+    a = """
+    c---d-e--fe- d---N-L--MN- c---M-M--UM- N---U-......
+    c---d-e--fe- d---N-L--MN- c--NM-U--VU- M---------..
+    """
+    b = """
+    g-----g--fe- d---N-L--MN- c---M-M--UM- N---U-......
+    g-----g--fe- d---N-L--MN- c--NM-U--VU- M---------..
+    """
+    # Leave a half-beat for the pickup before each new strain.
+    p = Part(65, 3, 2)
+    p.roll(0, 2.45, (45, 52, 57, 60), "harp", 59, .48)
+    p.note(2.5, .48, 69, "flute", 66)
+    p.time += 3
+    for section, melody in enumerate([a, b, a, b]):
+        start = "Am" if section % 2 == 0 else "C"
+        chords = f"{start} G Am E {start} G Am+E7 Am"
+        tone = ["flute", "flute", "clarinet", "flute"][section]
+        for i, (bar, changes) in enumerate(p.bars(melody, chords)):
+            p.tune(bar, tone, 67 + (3 if section % 2 else 0) + (2 if i % 4 == 1 else 0), 1, gate=.98)
+            if i == 3:
+                p.note(1.5, .92, 64, tone, 60)
+            if (i == 3 and section % 2 == 0) or (i == 7 and section == 1):
+                p.note(2.5, .48, 69, "clarinet" if i == 7 else tone, 61)
+            for side, (root, lo, mid, hi) in enumerate((changes[0], changes[-1])):
+                off = side * 1.5
+                if not side or len(changes) > 1:
+                    p.note(off, 1.42 if len(changes) > 1 else 2.86, root+12, "cello", 49)
+                pattern = (root, lo, mid) if not side else (hi, mid, lo)
+                if section == 2:
+                    pattern = (root, mid, hi) if not side else (lo, hi, mid)
+                for j, key in enumerate(pattern):
+                    if i == 7 and side and (j or section == 3):
+                        break
+                    p.note(off+j*.5, 1.32, key+(12 if j == 2 and side and section == 1 else 0),
+                           "harp", (68, 60, 52)[j] - side*4)
+            if section in (1, 3) and len(changes) == 1:
+                p.roll(.04, 2.82, (changes[0][1]+12, changes[0][2]+12), "violas", 49)
+    return p.score()
+
+
+def wish():
+    """We Wish You a Merry Christmas. A brushed jazz waltz at the cafe."""
+    refrain = "c-cdcN M-M-M- d-dedc N-L-L- e-efed c-M-LL M-d-N- c---L-"
+    tidings = "c-c-c- N---N- c-N-MM L---L- f-e-d- g-L-LL M-d-N- c---L-"
+    chords = "C6 F D9 G7 Em7+Am7 F6+C/E Dm7+G7 C6+G7"
+    p = Part(91, 3, -2)
+    p.roll(.16, 1.66, (43, 53, 59, 64), "electric", 51)
+    p.note(2, .8, 55, "clarinet", 73)
+    p.time += 3
+    for k in range(3):
+        lead = ("clarinet", "vibes", "clarinet")[k]
+        answer = ("vibes", "clarinet", "vibes")[k]
+        tune = refrain + " " + tidings
+        if k == 2:
+            tune = tune[:-2] + ".."
+        for i, (bar, changes) in enumerate(p.bars(tune, chords+" C6 G/B Am7 G7 G7 C6 Dm7+G7 C6+G7")):
+            voice = lead if i < 7 or i >= 12 else answer
+            octave = 1 if voice == "vibes" else 0
+            if i in (7, 11):
+                p.tune(bar[:4]+"..", voice, 74, octave, .095)
+                new = answer if i == 7 else lead
+                p.tune("...."+bar[-2:], new, 70, int(new=="vibes"), .095)
+            else:
+                p.tune(bar, voice, 74 + (i % 4 == 0)*3, octave, .095, .9)
+            final = k == 2 and i == 15
+            root, *left = changes[0]
+            p.note(0, 1.68, root, "bass", 53)
+            p.roll(.61 if i%2 else .98, 1.24 if final else .56, left, "electric", 53)
+            if final:
+                continue
+            if len(changes) == 2 or k == 2:
+                p.note(1.98, .72, changes[-1][0] if len(changes) > 1 else root+7, "bass", 41)
+            p.roll(2.05 if i%4 else 2.59, .34, changes[-1][1:], "electric", 43)
+            if k != 1 or i >= 8:
+                p.note(0, .36, 38, "brush", 41)
+                p.note(2, .33, 42, "brush", 38)
+    return p.score()
+
+
+def tannenbaum():
+    """O Tannenbaum. The two mallets and a bassoon trade the German tune."""
+    tree = "c-c-cd e-e-ee def-N- d-c-L-"
+    bridge = "g-g-ea g-g-ff f-f-dg f-f-eL"
+    chords = "C C Dm+G7 G7+C"
+    p = Part(89, 3, 5)
+    p.roll(0, .77, (48, 55, 60), "pizz", 55, .42)
+    p.note(2, .78, 55, "marimba", 74)
+    p.time += 3
+    for k in range(3):
+        tune = " ".join([tree, tree[:-2]+"g-", bridge, tree])
+        if k == 2:
+            tune = tune[:-2]+".."
+        for i, (bar, changes) in enumerate(p.bars(tune, f"{chords} {chords} C C7 G7 G7+C {chords}")):
+            solo = "bassoon" if (4 <= i < 8) != (k == 1) else "marimba"
+            p.tune(bar, solo, 74 if solo=="marimba" else 81, gate=.83)
+            if k == 2 and i < 12:
+                p.tune(bar, "musicbox", 48, 1, gate=.74)
+            root, a, b, c = changes[0]
+            p.note(0, .82, root, "pizz", 57)
+            if i == 15 and k == 2:
+                p.roll(1, 1.64, changes[-1][1:], "guitar", 62)
+                continue
+            if k == 1:
+                for j, key in enumerate((a, b, c, changes[-1][2])):
+                    p.note(.5*(j+1), .66, key, "guitar", 48-j*2)
+            else:
+                p.roll(1, .5, (a, c), "guitar", 57)
+                p.roll(2, .43, changes[-1][1:3], "guitar", 51)
+            if i % 4 == 3:
+                p.note(1, .37, changes[-1][0]+12, "pizz", 64)
+    return p.score()
+
+
+def silent_night():
+    """Gruber's Stille Nacht. A rocking guitar and two verses by the hearth."""
+    melody = """
+    g--ag- e----- g--ag- e----- D---D- b----- C---C- g-----
+    a---a- C--ba- g--ag- e----- a---a- C--ba- g--ag- e-----
+    D---D- F--Db- C----- E----- C-g-e- g--fd- c----- ......
+    """
+    chords = "C C C C G G7 C C/E F F C C/E F F C C G G7 C Am C/G G7 C C"
+    p = Part(70, 3, -2)
+    p.roll(.03, 2.39, (43, 50, 55, 59, 62), "guitar", 49, .47)
+    p.time += 3
+    for k, voice in enumerate(("clarinet", "cello")):
+        for i, (bar, changes) in enumerate(p.bars(melody, chords)):
+            if i < 23:
+                p.tune(bar, voice, (63 if k else 66)+(4 if 16 <= i < 20 else 0),
+                       -k, gate=.99 if i % 4 != 3 else .91)
+            root, a, b, c = changes[0]
+            strings = (root, b, c, a, c, b) if k == 0 else (root, a, c, b, a, b)
+            for j, key in enumerate(strings):
+                if i == 23 and j >= 3:
+                    break
+                p.note(j*.5, 1.8 if not j else 1.11, key, "guitar", (55, 43, 40, 48, 41, 38)[j])
+            if k and i in (1, 3, 7, 11, 15, 19, 23):
+                p.roll(.11, 2, (b+12, c+12, a+24), "harp", 42, .47)
+            if 16 <= i <= 21:
+                p.roll(.03, 2.85, (a+12, b+12), "violas", 40)
+    return p.score()
+
+
+def grace():
+    """Amazing Grace, NEW BRITAIN. A processional into the glass chapel."""
+    tune = "c---ec e---d- c---M- L---L- c---ec e---d- g----- ....e-"
+    answer = "g---eg e-ccL- M---cM L---L- c---ec e---d- c----- ......"
+    chords = "C C/E F C/G C Am G G7 C C/E F C/G Am Dm+G7 C C"
+    p = Part(59, 3, 3)
+    p.roll(0, 2.56, (48, 55, 60, 64), "harp", 59, .45)
+    p.note(2, .98, 55, "horn", 75)
+    p.time += 3
+    for k, voice in enumerate(("horn", "flute")):
+        for i, (bar, changes) in enumerate(p.bars(tune+" "+answer, chords)):
+            if i == 6:
+                p.note(0, 4.83, 67+12*k, voice, 72)
+            else:
+                p.tune(bar, voice, (76, 62)[k]-(4 if i%4==3 else 0), k, gate=.97)
+            root, low, mid, high = changes[0]
+            # Sustained inner lines support the long vowels, with no metrical
+            # attack in the space after a cadence.
+            if i != 15:
+                p.note(.015, 2.98, root, "organ", 51)
+                p.roll(0, 1.55 if len(changes) > 1 else 2.94, (low, high), "organ", 47)
+                if len(changes) > 1:
+                    p.roll(1.56, 1.4, changes[-1][1:], "organ", 47)
+                if k:
+                    p.note(.07, 2.85, mid+12, "strings", 52)
+            if i in (0, 4, 8, 14):
+                p.note(0, 2.81, high+12, "chimes", 62)
+            if i % 4 in (1, 3) or k:
+                p.roll(.05, 1.9, (root+12, mid, high, low+12), "harp", 54, .49)
+            if i == 15 and not k:
+                p.note(2, .94, 67, "flute", 58)
+    return p.score()
+
+
+def canon():
+    """Pachelbel, Canon in D. A four-bar ground in half time, one entry apart."""
+    # The first eight variations of the original violin line. Each player
+    # follows exactly one ground later. The bass can also resolve into bar one.
+    variations = (
+        "EDCbagab", "Cbagfefd", "cegfecedcMcgfagf", "ecdabDEgafgecEED",
+        "CbCcNgdecCbabEGA", "FEDFEDCbagfedfed",
+        "cdefgdgfeagfgfed", "cMabCbagfedagagf",
+    )
+    p = Part(79, 4, 2)
+    for cycle in range(10):
+        for i, key in enumerate((48, 43, 45, 40, 41, 36, 41, 43)):
+            p.note(i*2, 1.86, key, "cello", 52 if i % 2 else 57)
+            if cycle < 3 or cycle >= 8:
+                p.note(i*2+.014, 1.78, key, "piano", 52)
+        for offset, (voice, level) in enumerate((("keys", 72), ("strings", 70), ("harp", 76))):
+            n = cycle - offset
+            if not 0 <= n < len(variations):
+                continue
+            notes = variations[n]
+            spacing = 16 / len(notes)
+            for j, name in enumerate(notes):
+                vel = level + (3 if j % 4 == 0 else -3) - (6 if n >= 4 else 0)
+                if cycle == 9:
+                    vel -= j // 2
+                length = spacing * (.995 if voice == "strings" else 1.12)
+                p.note(j * spacing + .009 * offset, length, PITCH[name], voice, vel)
+        p.time += 16
+    return p.score()
+
 
 BOOK = [
-    Tune("moss", "冬青上的晨霜", "长笛和竖琴轮流领奏，拨弦间落下几颗清亮的铃音。",
-         65, 68, 6, "flute harp clarinet flute", "1425 4251", MOSS),
-    Tune("tide", "归港的灯火", "手风琴与哨笛在三拍子里一问一答，吉他轻轻扫弦。",
-         55, 74, 6, "reed whistle cello reed", "1565 2161", TIDE),
-    Tune("crumb", "糖霜摇摆曲", "单簧管接过颤音琴的旋律，低音提琴和鼓刷踩着摇摆拍。",
-         58, 92, 8, "vibes clarinet electric clarinet", "1625 4251", CRUMB),
-    Tune("amber", "铜壶与小木槌", "马林巴和低音管轮着敲门，轻快的拨弦落在木槌声之间。",
-         63, 85, 8, "marimba bassoon koto marimba", "6415 2641", AMBER),
-    Tune("orbit", "北窗夜读", "毡音钢琴弹着五拍子，英国管和弦乐慢慢翻过下一页。",
-         65, 92, 10, "felt cor violin felt", "6426 4236", ORBIT),
-    Tune("linen", "壁炉旁的摇篮曲", "尼龙弦吉他轻轻摇晃，单簧管与大提琴送来晚安。",
-         61, 59, 6, "nylon clarinet flute nylon", "1365 4511", LINEN),
-    Tune("wool", "发条小鹿", "八音盒带着短笛和拨弦小步走，雪橇铃偶尔响两下。",
-         57, 94, 8, "toy piccolo pluck toy", "1145 4151", WOOL),
-    Tune("azure", "蓝窗里的烛光", "柔和的管风琴托住圆号与竖琴，钟声沿着彩窗缓缓散开。",
-         60, 112, 12, "horn organ harp horn", "1451 2451", AZURE),
-    Tune("draft", "给明天留扇窗", "电钢琴和指弹吉他错落应答，沙锤轻摇，陪你慢慢搭房子。",
-         64, 78, 8, "electric nylon vibes electric", "1425 4251", DRAFT),
+    Tune("bloom", "铃儿响叮当", "雪松下的钢片琴敲出副歌，单簧管和雪橇铃沿冰场绕了一圈。", "celesta", 4, .215, jingle),
+    Tune("moss", "绿袖子", "竖琴在睡莲池边铺开六八拍，长笛和单簧管轮流唱出英国民谣。", "flute", 3, .27, greensleeves),
+    Tune("tide", "桑塔·露琪亚", "那不勒斯的船歌随三拍子轻摇，手风琴和曼陀铃把小船送回灯塔下。", "accordion", 3, .205, "noel_santa_lucia"),
+    Tune("crumb", "祝你圣诞快乐", "榛果咖啡馆里的小乐队，用颤音琴、单簧管和鼓刷摇摆着送上祝福。", "clarinet", 3, .145, wish),
+    Tune("amber", "圣诞树", "马林巴的木音和巴松管的低音一问一答，像木匠在为小树打磨挂件。", "marimba", 3, .176, tannenbaum),
+    Tune("orbit", "致爱丽丝", "贝多芬的小品只留一架钢琴，在书架间轻声弹出熟悉的半音。", "keys", 1.5, .24, "noel_elise"),
+    Tune("linen", "平安夜", "尼龙弦吉他在壁炉旁分解和弦，单簧管和大提琴轻声道晚安。", "clarinet", 3, .212, silent_night),
+    Tune("wool", "糖梅仙子之舞", "柴可夫斯基《胡桃夹子》选段。拨弦托着钢片琴，像发条玩具踮起脚尖。", "celesta", 2, .19, "noel_sugar"),
+    Tune("azure", "奇异恩典", "圆号和管风琴在彩窗下奏起赞美诗，竖琴的余音落在水晶球里。", "horn", 3, .36, grace),
+    Tune("draft", "D 大调卡农", "帕赫贝尔的低音一遍遍回到原点，钢琴、竖琴和弦乐逐声部加入。", "keys", 4, .205, canon),
 ]

@@ -17,11 +17,16 @@ CENTRES = [(0, 0), (-96, -96), (0, -96), (96, -96), (96, 0),
            (96, 96), (0, 96), (-96, 96), (-96, 0)]
 
 
+# Start at the pickup, the port refrain, or the first full round of the canon.
+PREVIEW_START = dict(bloom=1.45, moss=1.8, tide=28.45, crumb=.75, amber=.75,
+                     orbit=.65, linen=1.95, wool=6.9, azure=1.3, draft=23.95)
+
+
 def preview(slug):
     """An embedded 20-second excerpt. Keep the world audio untouched."""
     track = SCORE/'sounds/music/seasons'/f'{slug}.ogg'
     clip = subprocess.run([
-        imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-ss', '12',
+        imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-ss', str(PREVIEW_START[slug]),
         '-i', str(track), '-t', '20', '-map_metadata', '-1',
         '-af', 'afade=t=in:st=0:d=0.35,afade=t=out:st=18:d=2',
         '-codec:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', 'pipe:1'

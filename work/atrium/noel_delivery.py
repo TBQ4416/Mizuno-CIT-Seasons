@@ -8,7 +8,7 @@ import sys
 import time
 import zipfile
 
-from common import BP, RP, D, WORK, OUT, SOURCE, sha, save, read
+from common import BP, RP, D, WORK, OUT, SOURCE, sha, save, read, js
 import nbtlib as nb
 from baker import Session, last, level, nbt, newdir, reference, stack, unzip
 from noel import DIR, SCORE, TITLE, restore_town
@@ -230,21 +230,27 @@ def quality(path):
         assert len(skins)==70, 'duplicate NPC or pet texture'
         print('Checked 58 outfits and 12 pet coats')
         defs = doc('resource_packs/score/sounds/sound_definitions.json')['sound_definitions']
+        # Check titles and each event against its own render, not just track count.
+        guide = z.read('behavior_packs/guide/scripts/data.js').decode()
+        assert 'export const TRACKS='+js(playlist())+';' in guide and '水晶球观景台' in guide
         tracks = {}
-        for tag, *_ in [*playlist(), ('coda',), ('recital',)]:
+        for tag, title, _ in [*playlist(), ('coda', None, None), ('recital', None, None)]:
             cfg = defs['seasons.music.'+tag]['sounds'][0]
             assert cfg['stream']
             raw = z.read('resource_packs/score/'+cfg['name']+'.ogg')
             wave, rate = sf.read(io.BytesIO(raw), dtype='float32')
             assert rate == 44100 and wave.shape[1] == 2
             assert np.isfinite(wave).all() and .1 < np.max(abs(wave)) < .95
+            if title:
+                assert cfg['name'] == 'sounds/music/seasons/'+tag
+                assert raw == (SCORE/(cfg['name']+'.ogg')).read_bytes()
+                with sf.SoundFile(io.BytesIO(raw)) as track:
+                    assert track.title == title
             if tag == 'recital':
                 assert len(wave) == 240*rate and raw == (DIR/'recital.ogg').read_bytes()
                 assert '雪幕剧场' in z.read('behavior_packs/guide/scripts/data.js').decode()
             tracks[sha(raw)] = len(wave)/rate
         assert len(tracks) == 12 and sha(z.read('resource_packs/score/sounds/music/seasons/bloom.ogg')) != sha(D/'score/sounds/music/seasons/bloom.ogg')
-        guide = z.read('behavior_packs/guide/scripts/data.js').decode()
-        assert all(title in guide for _, title, _ in playlist()) and '水晶球观景台' in guide
         print('Matched source files:',counts,'audio',len(tracks),round(sum(tracks.values()),2),'seconds',flush=True)
 
 

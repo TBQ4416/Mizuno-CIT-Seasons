@@ -301,7 +301,7 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
- <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《给明天留扇窗》。</p>
+ <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《<span id="buildSong"></span>》。</p>
  <button class="button listen" id="courtyard" aria-pressed="false">试听 20 秒</button>
  <p><b>音乐与飘雪</b>　配乐在游戏中播放。打开导览可调音量，参观设置里可关闭飘雪。</p>
 </dialog>
@@ -312,6 +312,7 @@ const data=/*CATALOG*/null;
 const $=id=>document.getElementById(id);
 const text=(id,value)=>{$(id).textContent=value;};
 const {halls,places,categories,items,tracks,bounds}=data;
+text("buildSong",tracks[9][1]);
 const [left,topEdge,width,height]=bounds;
 const coords=xyz=>xyz.join("  ");
 const uv=(x,z)=>[(x+.5-left)/width,(z+.5-topEdge)/height];

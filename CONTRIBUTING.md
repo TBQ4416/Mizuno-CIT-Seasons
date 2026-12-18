@@ -238,6 +238,10 @@ python tools/project.py textures
 Set-Location work/atrium
 New-Item -ItemType Directory -Path build/viz -Force
 .\compile.cmd
+# 仅重新合成十首区域音乐时需要这个本地音源和渲染库
+New-Item -ItemType Directory -Force -Path build/noel/samples
+python -m pip install --no-user --no-deps --target build/noel/samples/py tinysoundfont==0.3.7
+Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2' -OutFile build/noel/samples/GeneralUser-GS.sf2
 python noel_score.py
 python noel_concert.py
 python noel.py plan nav guide
@@ -254,8 +258,10 @@ python noel_delivery.py pack check
 - `noel.py` 在独立的 `build/noel` 目录生成街区、房间、路网和导览。旧馆的坐标范围及其输入文件保持不变。五格宽的主路净空、标牌支撑、装饰覆盖率、水晶球连通性、传送落点和两块建造地净空均有检查。`noel_sight.py` 用地形检查主镇和两片建造场，覆盖相邻和对角方向的视线缺口。
 - `cast` 在隔离世界分批写入方块，并回读 LevelDB。渲染器使用这次存档的方块状态。`test` 在副本中让模拟玩家选择菜单、盖章、进出水晶球和听音室、操作打字机、在两处分别放木板与装饰、切换场地后返回。测试脚本、表单代选与实验开关仅用于该副本。
 - `noel_spots.py` 定义居民、小动物、步行路线和舞者位置。`noel_life.py`、`noel_cast.py` 和 `noel_pets.py` 把角色写入地图内的手册和配乐包。角色仅在附近加载，离开后不会写入世界存档。用 Node.js 运行 `noel_walk_test.cjs`，逐刻核对同路两人的间距与步速。服务端测试会走访九个展区，核对 54 位居民、动物和行人移动。
+- `noel_musicbook.py` 按地图顺序列出十首分区曲。渔港、书院和玩具街的乐谱分别在 `noel_santa_lucia.py`、`noel_elise.py`、`noel_sugar.py`，其余七首在曲目表文件内。音符以四分音符为时间单位。`noel_music.py` 校验 [S. Christian Collins 的 GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) 音源哈希，按声部渲染、混响并将尾音接回开头。音源和构建依赖仅存于本地，地图只带完成的 OGG，游玩和试听都无需安装音源。
+- 分区音乐使用传统旋律和古典作品重新配器，参考了[《桑塔·露琪亚》原谱](https://imslp.org/wiki/Santa_Lucia_(Cottrau,_Teodoro))、[《致爱丽丝》钢琴谱](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)、[《糖梅仙子之舞》总谱](https://www.mfiles.co.uk/scores/Sugar-Plum-Fairy.htm)、[《奇异恩典》曲调](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fhymn%2FAmazing_Grace_G%2F0000)和[《卡农》旋律谱](https://sheetmusic.lyco.org.au/Pachelbel%20-%20Canon%20in%20D/Pachelbel%20-%20Canon%20in%20D%20-%20Violin%201.pdf)。改曲目时请一并检查 `noel_atlas.py` 的试听起点，重新生成手册、离线导览和地图，核对成品内音乐事件、曲名与音频。剧场和隐藏听音室各自独立。
 - `noel_concert.py` 合成四分钟器乐曲。`noel_program.py` 从舞台初始方块生成开合幕和三次换景数据。`test` 会中断一次开幕，再以正常速度观看整场，检查四幕、舞步、谢礼和复位。测试需五分钟左右。预览由 `noel_preview.py` 和 `noel_troupe.py` 按相同的时间表及舞者骨骼生成，用 `imageio-ffmpeg` 编码后内嵌到离线导览中。
-- 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.1 清单，漫游手册引用同一版本。`noel_delivery.py` 只将地图和测试副本内的水野材质调整为 1.1.7，按内置版本生成世界引用。原始材质、独立装饰包和 UUID 保持不变。验证会检查包版本、模块、依赖及世界引用，并逐字节核对清单以外的水野材质文件。
+- 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 只将地图和测试副本内的水野材质调整为 1.1.7，按内置版本生成世界引用。原始材质、独立装饰包和 UUID 保持不变。验证会检查包版本、模块、依赖及世界引用，并逐字节核对清单以外的水野材质文件。
 - `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
 
 ## 重建展馆（归档）
