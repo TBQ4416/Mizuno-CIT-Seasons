@@ -8,7 +8,7 @@ from railtest import run_test
 
 def test():
     aliases = dict(oak_fence_gate='fence_gate', grass='short_grass', dirt_path='grass_path',
-                   lily_pad='waterlily', kelp_plant='kelp', tall_seagrass='seagrass')
+                   lily_pad='waterlily')
     cases = defaultdict(list)
     for path in sorted((BP/'blocks').glob('*.json')):
         block = read(path)['minecraft:block']
@@ -25,8 +25,8 @@ def test():
         else:
             continue
         cases[source].append(target)
-    assert len(cases) == 72 and sum(map(len, cases.values())) == 105
-    run_test('placementtest', {'placed': 72, 'models': 105},
+    assert len(cases) == 60 and sum(map(len, cases.values())) == 72
+    run_test('placementtest', {'placed': 60, 'models': 72, 'vanilla': 17},
              {'scripts/cases.js': 'export const cases = ' + js(cases) + ';\n'})
 
 

@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -12,6 +13,11 @@ BASE = ROOT / "outputs/1.2.5/Mizuno_Gallery_1.2.5.mcworld"
 GUIDE = "behavior_packs/guide/"
 BP = "behavior_packs/mzc/"
 RP = "resource_packs/mzc/"
+RETIRED_MODELS = {
+    "je_cake", "je_coarse_dirt", "je_cracked_stone_bricks", "je_grass_block", "je_gravel",
+    "je_kelp_plant", "je_large_fern", "je_mossy_stone_bricks", "je_seagrass", "je_tall_grass",
+    "je_tall_seagrass",
+}
 # Place the most useful demonstrations at the centre of the front counter.
 VASE_ORDER = [
     "flower_pot_1", "terracotta_1", "terracotta_0", "terracotta_1a", "bowl_6",
@@ -37,8 +43,19 @@ def catalog(old, bp, version):
     groups = next(l for l in source.splitlines() if l.startswith("const G="))
     data["G"] = json.loads(groups.removeprefix("const G=").rstrip(";"))
     cat = data["CAT"]
+    # Frozen map indices share CAT and HINTS. Drop only the JE variants now
+    # supplied by vanilla textures, without hiding unrelated missing blocks.
+    for key in list(cat):
+        if f"blocks/{key}.json" in bp:
+            continue
+        require(re.sub(r"_\d+$", "", key) in RETIRED_MODELS, f"Missing gallery block {key}")
+        del cat[key]
+        data["HINTS"].pop(key, None)
+    # The old whole-cake category has no exhibits left.
+    for group in data["G"]:
+        group["keys"] = [k for k in group["keys"] if k in cat]
+    data["G"] = [group for group in data["G"] if group["keys"]]
     require(set(cat) == {k for group in data["G"] for k in group["keys"]}, "Gallery categories")
-    require(all(f"blocks/{k}.json" in bp for k in cat), "Missing gallery block")
     for k, base in data["TAKE"].items():
         require(k in cat and base in cat, k)
     wraps = json.loads(bp["scripts/leaf_data.js"].decode("utf8").split("export const forms=")[1].split(";", 1)[0])

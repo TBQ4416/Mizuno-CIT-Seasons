@@ -5,7 +5,7 @@ import {cases} from "./cases.js";
 
 const wait = n=>new Promise(resolve=>system.runTimeout(resolve,n));
 const state = (b,key)=>b.permutation.getState(key);
-const facing = "minecraft:cardinal_direction", part = "minecraft:multi_block_part";
+const facing = "minecraft:cardinal_direction";
 const log = s=>console.log("SEASONS "+s);
 function check(ok,message) { if (!ok) throw Error(message); }
 
@@ -45,7 +45,7 @@ async function run() {
         }
         for (const [name,targets] of Object.entries(cases)) {
             const b=next();
-            const wet = ["fence_gate","oak_fence","seagrass","kelp"].includes(name);
+            const wet = name==="fence_gate" || name==="oak_fence";
             if (wet) b.setType("minecraft:water");
             if (name==="waterlily") b.below().setType("minecraft:water");
             if (name==="fence_gate") b.east().setType("minecraft:cobblestone_wall");
@@ -54,14 +54,6 @@ async function run() {
             await place(b,name);
             check(targets.includes(b.typeId),name+" became "+b.typeId);
             if (wet) check(b.isWaterlogged,name+" lost water");
-            if (name==="grass_block") check(b.typeId!=="mzc:je_grass_block_4","unexpected snow");
-            if (name==="seagrass") check(!b.typeId.includes("tall"),"unexpected tall seagrass");
-            if (name==="cake") check(state(b,"mzc:bites")===0,"fresh cake");
-            if (name==="tall_grass" || name==="large_fern") {
-                const top=b.above();
-                check(top.typeId===b.typeId && state(b,part)===0 && state(top,part)===1 &&
-                      state(top,facing)===state(b,facing),name+" split");
-            }
             if (name==="fence_gate") {
                 check(state(b,"mzc:in_wall") && state(b,facing)==="south","oak gate wall/facing");
                 b.west().setType("minecraft:redstone_block");
@@ -90,6 +82,36 @@ async function run() {
             await place(b,name);
             check(b.typeId==="minecraft:"+name,"unmapped "+name);
         }
+        // These variants come from terrain_texture.json. Test with conversion enabled.
+        let vanilla=0;
+        for (const name of ["cake","large_fern","tall_grass","gravel","cracked_stone_bricks",
+                            "mossy_stone_bricks","stone_bricks","mossy_cobblestone","grass_block",
+                            "dirt","coarse_dirt","infested_stone_bricks","infested_cracked_stone_bricks",
+                            "infested_mossy_stone_bricks","kelp","seagrass"]) {
+            const b=next();
+            const wet=name==="kelp" || name==="seagrass";
+            if (wet) b.setType("minecraft:water");
+            if (name==="seagrass") b.above().setType("minecraft:water");
+            await place(b,name);
+            check(b.typeId==="minecraft:"+name,name+" converted to "+b.typeId);
+            if (wet) check(b.isWaterlogged,name+" lost water");
+            if (name==="cake") check(state(b,"bite_counter")===0,"fresh cake");
+            if (name==="tall_grass" || name==="large_fern") {
+                const top=b.above();
+                check(top.typeId===b.typeId && state(b,"upper_block_bit")===false &&
+                      state(top,"upper_block_bit")===true,name+" split");
+            }
+            vanilla++;
+            if (name==="seagrass") {
+                check(state(b,"sea_grass_type")==="default","short seagrass");
+                await place(b.above(),"bone_meal");
+                const top=b.above();
+                check(top.typeId===b.typeId && state(b,"sea_grass_type")==="double_bot" &&
+                      state(top,"sea_grass_type")==="double_top" && b.isWaterlogged && top.isWaterlogged,
+                      "tall seagrass");
+                vanilla++;
+            }
+        }
         const book = next();
         await place(book,"bookshelf");
         const first = book.typeId;
@@ -99,7 +121,7 @@ async function run() {
         const snowy = next();
         snowy.above().setType("minecraft:snow");
         await place(snowy,"grass_block");
-        check(snowy.typeId==="mzc:je_grass_block_4","missing snowy grass");
+        check(snowy.typeId==="minecraft:grass_block","snowy grass converted");
         const old = next(), skip = next(), creative = next();
         old.setType("minecraft:stone");
         p.addTag("mzc_keep_vanilla");
@@ -109,7 +131,7 @@ async function run() {
         await place(creative,"stone");
         check(old.typeId==="minecraft:stone" && skip.typeId===old.typeId,"opt-out or scripted placement");
         check(creative.typeId==="mzc:je_stone","creative placement");
-        return {placed,models:ids.length};
+        return {placed,models:ids.length,vanilla};
     } finally {
         if (p.isValid) p.disconnect();
     }
