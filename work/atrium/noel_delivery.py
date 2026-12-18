@@ -19,11 +19,11 @@ from noel import DIR, SCORE, TITLE, restore_town
 from noel_guide import build_guide
 from noel_climate import ICE_PLAINS, snow_preset, winterize, check_biomes
 from noel_score import WORLD_ENGINE, SCORE_VERSION
-from inspectdb import assess, openCopy
+from inspectdb import assess, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
-BASE_TOWN = OUT/'Mizuno_Christmas_1.0.0.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.0.1.mcworld'
+BASE_TOWN = OUT/'Mizuno_Christmas_1.0.1.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.0.2.mcworld'
 CANDIDATE = DIR/FILE.name
 PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
          'resource': {'score':SCORE, 'mzc':RP, 'mizuno':soft_vv.FILE}}
@@ -125,8 +125,8 @@ def run_lab(world, task):
         s.command('tickingarea add -10 0 -10 12 100 23 centre true')
         time.sleep(2)
         s.command('scriptevent seasons:noel '+task)
-        for state in ('rain', 'clear'):
-            s.until('SEASONS WEATHER '+state.upper(), 40)
+        for stage, state in [('INITIAL', 'clear'), ('RAIN', 'rain'), ('CLEAR', 'clear')]:
+            s.until('SEASONS WEATHER '+stage, 40)
             s.command('weather query')
             print(s.until('Weather state is: '+state, 5), flush=True)
         s.until('SEASONS SUCCESS', 410)
@@ -149,11 +149,24 @@ def install_resources(world):
     stack(world, PACKS['behavior'], {k:world/'resource_packs'/k for k in PACKS['resource']})
 
 
+def check_no_snow_layers(db):
+    # assess() samples the built scene only. Also cover empty space above
+    # roofs, secondary layers, and newly generated chunks beyond the town.
+    for key, raw in db.items():
+        if len(key) != 10 or key[8] != 47 or b'minecraft:snow_layer' not in raw:
+            continue
+        for voxels, palette in sub(raw):
+            for index, block in enumerate(palette):
+                if block['name'] == 'minecraft:snow_layer' and (voxels == index).any():
+                    raise AssertionError(f'Unexpected snow layer in subchunk {struct.unpack("<iiBb", key)}')
+
+
 def actual(world):
     report = assess(world)
     assert not any(report[key] for key in ('issues','states','no_chunk','signs','missing_ids'))
     assert report['unique'] == 1065
     with openCopy(world) as db:
+        check_no_snow_layers(db)
         assert not any(k.startswith((b'~local_player',b'player_',b'ServerPlayer')) for k in db.keys())
 
 
@@ -289,6 +302,10 @@ def quality(path):
         assert z.read('levelname.txt').decode() == TITLE == doc_title(z)
         assert z.read('world_icon.jpeg').startswith(b'\xff\xd8')
         doc = lambda k: json.loads(z.read(k).decode('utf-8-sig'))
+        biome = doc('behavior_packs/guide/biomes/ice_plains.biome.json')['minecraft:biome']
+        assert biome['description']['identifier'] == 'minecraft:ice_plains'
+        assert biome['components']['minecraft:climate'] == {
+            'temperature': 0, 'downfall': 0.5, 'snow_accumulation': [0, 0]}
         bundle = {}
         for layer, packs in PACKS.items():
             refs = pack_refs(layer)
@@ -388,24 +405,29 @@ def check_world(w):
         print('Verified existing snowy chunks', check_biomes(db), flush=True)
     actual(w)
     def check(s):
+        s.command('weather query')
+        s.until('Weather state is: clear', 5)
         for name, x, z in [('tree', 0, 16), ('globe', -158, 0), ('studio', 384, 61),
-                           ('east', 384, -114), ('roof', -81, 15), ('theatre', 0, -161)]:
+                           ('east', 384, -114), ('roof', -81, 15), ('theatre', 0, -161),
+                           ('edge', 512, 0)]:
             s.command(f'tickingarea add circle {x} 64 {z} 1 {name} true')
         time.sleep(5)
-        # Check headroom. GameTest separately checks the landing surfaces,
-        # including any thin snow the engine put at foot height.
-        for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,65,20,'air'),
+        # The flat preset ends at Y=60. Town landscaping raises the plots to 63.
+        for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,64,20,'air'),
                             (384,63,61,'grass_block'), (384,63,-114,'snow'),
-                            (384,65,-114,'air'), (-81,70,15,'mzc:glass_cyan'),
+                            (384,64,-114,'air'), (-81,70,15,'mzc:glass_cyan'),
+                            (512,60,0,'snow'), (512,61,0,'air'),
                             (0,71,-156,'air'), (3,71,-158,'darkoak_wall_sign')]:
             s.command(f'testforblock {x} {y} {z} {k}')
         time.sleep(2)
+        s.command('weather query')
+        s.until('Weather state is: clear', 5)
         s.command('tickingarea remove_all')
         time.sleep(.5)
     session = Session(w, 'reopen')
     issues = session.run(check)
     assert not issues, issues[:5]
-    assert sum('Successfully found the block' in l for l in session.lines) >= 8
+    assert sum('Successfully found the block' in l for l in session.lines) == 10
     actual(w)
     print('Checked candidate', CANDIDATE, CANDIDATE.stat().st_size, sha(CANDIDATE))
 

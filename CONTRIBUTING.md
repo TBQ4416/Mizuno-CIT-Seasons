@@ -286,22 +286,25 @@ python noel_delivery.py pack check
 - 分区音乐使用传统旋律和古典作品重新配器，参考了[《桑塔·露琪亚》原谱](https://imslp.org/wiki/Santa_Lucia_(Cottrau,_Teodoro))、[《致爱丽丝》钢琴谱](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)、[《糖梅仙子之舞》总谱](https://www.mfiles.co.uk/scores/Sugar-Plum-Fairy.htm)、[《奇异恩典》曲调](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fhymn%2FAmazing_Grace_G%2F0000)和[《卡农》旋律谱](https://sheetmusic.lyco.org.au/Pachelbel%20-%20Canon%20in%20D/Pachelbel%20-%20Canon%20in%20D%20-%20Violin%201.pdf)。改曲目时请一并检查 `noel_atlas.py` 的试听起点，重新生成手册、离线导览和地图，核对成品内音乐事件、曲名与音频。剧场和隐藏听音室各自独立。
 - `noel_concert.py` 合成四分钟器乐曲。`noel_program.py` 从舞台初始方块生成开合幕和三次换景数据。`test` 会中断一次开幕，再以正常速度观看整场，检查四幕、舞步、谢礼和复位。测试需五分钟左右。预览由 `noel_preview.py` 和 `noel_troupe.py` 按相同的时间表及舞者骨骼生成，用 `imageio-ffmpeg` 编码后内嵌到离线导览中。
 - 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 从独立柔光包读取清单和全部资源，按包版本生成世界引用，逐文件核对两个版本的内容。原始材质、独立装饰包和 UUID 保持不变。
-- `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.1.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
+- `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.2.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
 
 ### 雪镇内置装饰升级
 
-在 `work/atrium` 运行 `python -B noel_delivery.py decor weather check`，以正式版 `Mizuno_Christmas_1.0.0.mcworld` 为底图。命令读取当前版本的独立装饰包，更新内置行为包、资源包、漫游手册和世界包引用，逐文件核对地形、建筑、配乐、柔光材质与图标保持原样。需先准备上文的本地构建数据、最新独立装饰包和柔光材质。重新生成手册后运行 `python -B noel_atlas.py` 和 `node noel_atlas_test.cjs` 核对离线导览。
+在 `work/atrium` 运行 `python -B noel_delivery.py decor weather check`，以正式版 `Mizuno_Christmas_1.0.1.mcworld` 为底图。命令读取当前版本的独立装饰包，更新内置行为包、资源包、漫游手册和世界包引用，逐文件核对地形、建筑、配乐、柔光材质与图标保持原样。需先准备上文的本地构建数据、最新独立装饰包和柔光材质。重新生成手册后运行 `python -B noel_atlas.py` 和 `node noel_atlas_test.cjs` 核对离线导览。
 
 「参观设置」中的个人转换开关与 `placement.js` 共用 `mzc_keep_vanilla` 玩家标签。测试用模拟玩家在筑梦庭院放置青色染色玻璃，验证启用、关闭、取消和再次启用后的结果。只测试复制出的世界。
 
 ### 雪镇群系与天气
 
-星灯雪镇的漫游手册 1.0.2 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
+星灯雪镇的漫游手册 1.0.3 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
+
+基岩版 26.70 在晴天加载积雪平原时也可能铺雪。雪镇专用的 [群系定义](work/atrium/ice_plains.biome.json) 沿用 [Mojang 积雪平原样例](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/biomes/ice_plains.biome.json) 的气温、降水和标签，将 [雪层厚度范围](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/biomesreference/examples/components/minecraftbiomes_climate) 设为零。此文件仅放入雪镇漫游手册。不要用定时清雪脚本，以免清掉玩家放置的雪。
 
 在 `work/atrium` 已具备雪镇本地构建数据的情况下，可以用 `python noel_delivery.py winter weather check` 从当前交付地图生成候选文件并验证。完整重建时 `test` 和 `pack` 也会在独立副本上执行相同的群系转换。
 
 - `noel_climate.py` 将超平坦预设和现有区块的 [Data3D](https://minecraft.wiki/w/Bedrock_Edition_level_format) 同步到积雪平原（基岩版 `minecraft:ice_plains`，编号 12）。只接受本工程已验证过的平原或积雪平原调色板，保留高度图和其余数据库记录，关闭后重新打开逐条比对。
-- `weather` 在临时副本中启用 GameTest，在广场落点铺两层雪。模拟玩家核对群系、提交天气表单并往返两处建造场，服务端查询降水与放晴的结果。`check` 单独使用未启用实验的成品副本，核对群系、地图资源、装饰与地标。玩家已导入的世界不会随交付文件变化，测试时请导入新副本。
+- `weather` 在临时副本中启用 GameTest，在广场落点铺两层雪。模拟玩家核对群系、提交天气表单并往返两处建造场，服务端依次查询初始晴天、降水和放晴，核对手放雪层仍在。
+- `check` 在无实验的成品副本中加载镇内六处地点和一处镇外新地形。复开前后扫描所有主世界子区块的实际方块，包括屋顶上方和副层，发现任何 `minecraft:snow_layer` 即报错。保留景观原有的完整雪块 `minecraft:snow`。玩家已导入的世界不会随交付文件变化，测试时请导入新副本。
 
 ### 水野柔光材质
 

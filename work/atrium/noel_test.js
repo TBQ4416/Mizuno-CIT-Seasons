@@ -34,7 +34,7 @@ async function test(weatherOnly=false){
     if(weatherOnly){
         // Force the two-layer case instead of relying on random snowfall.
         const pad=d.getBlock({x:0,y:64,z:20});
-        check(pad.isAir||pad.typeId==="minecraft:snow_layer","blocked spawn");
+        check(pad.isAir,"blocked spawn before weather selection");
         pad.setPermutation(BlockPermutation.resolve("minecraft:snow_layer",{height:1}));
     }
     const p=spawnSimulatedPlayer({x:.5,y:64,z:20.5,dimension:d},"NoelGuest",GameMode.Creative);
@@ -89,6 +89,11 @@ async function test(weatherOnly=false){
         const biome=d.getBiome(p.location).id;
         check(biome==="minecraft:ice_plains","spawn biome "+biome);
         check(!world.gameRules.doWeatherCycle,"weather cycle");
+        await settings(p,()=>answer(0,true));
+        await settings(p,()=>({canceled:true}));
+        await wait(10);
+        log("WEATHER INITIAL");
+        await wait(15);
         await settings(p,()=>answer(1,false));
         check(prop(p,"snow",true)===false,"independent globe and theatre effects");
         await settings(p,()=>answer(0,true));
@@ -103,6 +108,11 @@ async function test(weatherOnly=false){
         await wait(110);
         log("WEATHER CLEAR");
         await wait(35);
+        if(weatherOnly){
+            const pad=d.getBlock({x:0,y:64,z:20});
+            check(pad.typeId==="minecraft:snow_layer"&&pad.permutation.getState("height")===1,
+                  "weather modified the hand-placed snow");
+        }
         for(const kind of ["guide","music","studio","search"]){
             const panel=PANELS.find(([x,y,z,id])=>Math.abs(x)<12&&z===17&&id===kind);
             check(panel&&d.getBlock({x:panel[0],y:panel[1],z:panel[2]}).typeId.endsWith("_sign"),kind+" panel");
@@ -126,7 +136,6 @@ async function test(weatherOnly=false){
                 async function placeGlass(x,expected){
                     const base=d.getBlock({x,y:63,z:63}),tile=base.above();
                     check(base.typeId==="minecraft:grass_block","original lawn "+base.typeId);
-                    if(tile.typeId==="minecraft:snow_layer")tile.setType("minecraft:air");
                     check(tile.isAir,"blocked lawn "+x);
                     p.teleport({x:x+.5,y:64,z:65.5},{facingLocation:tile.center()});
                     await wait(4);

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:biome": {
+    "description": {
+      "identifier": "minecraft:ice_plains"
+    },
+    "components": {
+      "minecraft:climate": {
+        "temperature": 0.0,
+        "downfall": 0.5,
+        "snow_accumulation": [0.0, 0.0]
+      },
+      "minecraft:tags": {
+        "tags": [
+          "frozen",
+          "ice",
+          "ice_plains",
+          "overworld",
+          "spawns_cold_variant_farm_animals",
+          "spawns_cold_variant_frogs",
+          "spawns_snow_foxes",
+          "spawns_white_rabbits"
+        ]
+      }
+    }
+  }
+}
