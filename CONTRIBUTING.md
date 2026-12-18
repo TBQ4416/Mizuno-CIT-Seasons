@@ -38,6 +38,12 @@ python tools/gallery.py
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
+## 原版方块放置测试
+
+从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，装饰包沿用稳定版 `@minecraft/server` 2.12.0。
+
+放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 72 种原版物品，并检查 105 个目标 ID 能否解析。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。仅有改名配方的 CIT 装饰应保留原来的选择方式。
+
 ## 画里的小街
 
 首展 `STREET` 摆出 15 件样品。指南针搜索「小街」或运行 `/scriptevent mzc:gallery street` 回到此页。保留原来的 `home` 命令返回茶室。
