@@ -1,7 +1,8 @@
-"""Five short animations inside the original painting frames. No new block states."""
+"""Short animations inside the original painting frames. No new block states."""
 import argparse
 from street import project_interaction, remove_interaction
-from common import BP, RP, Image, ImageDraw, io, math, read, save
+from common import BP, RP, WORK, Image, ImageDraw, io, math, read, js
+import canvaswide, canvasnight, canvasmini, canvasoils
 
 ID="mzc:canvas"
 HINTS={
@@ -147,13 +148,52 @@ def shadow(base,pen,t):
                 pen.line((x,22+2*j,x+sgn*max(0,h-1-abs(j-1)),22+2*j),"#766655")
 
 
-PAINTERS=(mill,deer,winter,birds,shadow)
+# Keep the original five property values stable for existing worlds.
+MUSIC=[
+    ("note.guitar",[(0,.75),(10,1),(22,1.12),(40,.89)]),
+    ("note.chime",[(0,.67),(14,1),(26,1.33),(38,1.5)]),
+    ("note.harp",[(0,.75),(12,1.12),(22,1.5),(36,1.26)]),
+    ("note.flute",[(0,1),(6,1.25),(18,1.5),(24,1.68),(36,1.25)]),
+    ("note.bass",[(0,.89),(18,.75),(32,.5)]),
+]
+PAINTERS=[mill,deer,winter,birds,shadow]
+for group in (canvaswide,canvasnight,canvasmini,canvasoils):
+    for k,(title,panel,paint,sound,notes) in group.SCENES.items():
+        assert k not in HINTS
+        HINTS[k]="空手轻点 · "+title
+        AREAS.append(panel)
+        PAINTERS.append(paint)
+        MUSIC.append((sound,notes))
+
+SHEET=(2048,1024)
+PITCH=36
+
+def layout(k):
+    traits=read(BP/f"blocks/{k}.json")["minecraft:block"]["description"]["traits"]
+    multi=traits.get("minecraft:multi_block",{})
+    return multi.get("parts",1),multi.get("direction")=="east"
+
+
+def catalog():
+    scenes=[]
+    for (key,hint),(sound,notes) in zip(HINTS.items(),MUSIC,strict=True):
+        parts,wide=layout(key)
+        assert notes and all(0<=tick<60 and tick%2==0 and .5<=pitch<=2 for tick,pitch in notes)
+        scenes.append(dict(key=key,parts=parts,wide=wide,title=hint.split(" · ")[1],sound=sound,notes=notes))
+    return "export const prints="+js(scenes)+";\n"
+
+
+def panels(i):
+    area=AREAS[i]
+    if PAINTERS[i] is shadow:return [(1,20,23,31)]
+    return area if isinstance(area[0],tuple) else [area]
 
 
 def source(i):
     k=list(HINTS)[i]
     with Image.open(RP/f"textures/blocks/mzc/cit_{k}.png") as im:
-        return im.convert("RGBA").crop(im.getbbox())
+        rgba=im.convert("RGBA")
+        return rgba.crop(rgba.getbbox())
 
 
 def stroke(base,i,t):
@@ -162,18 +202,15 @@ def stroke(base,i,t):
         return layer
     painted=base.copy()
     PAINTERS[i](base,ImageDraw.Draw(painted),t)
-    l,u,r,b=AREAS[i]
-    # The moving head and mask replace existing artwork. Equal-colour texels
-    # still need to be opaque: the block and the slightly nearer actor have
-    # different lighting and separate projections. Keep the frame and the
-    # ghost's raised lettering on the block, outside this continuous panel.
-    if PAINTERS[i] in (deer,shadow):
-        if PAINTERS[i] is shadow:
-            u=20
-        panel=(l,u,r,b)
-        layer.paste(painted.crop(panel),(l,u))
+    # A nearer overlay has different lighting and parallax. Replace whole
+    # interiors when moving existing ink. A triptych has three distinct
+    # interiors, with uncovered borders and clear space between canvases.
+    if PAINTERS[i] not in (mill,winter,birds):
+        for panel in panels(i):
+            layer.paste(painted.crop(panel),panel[:2])
         return layer
-    # The other scenes only add details over the stationary print.
+    # These three original scenes only add details to a stationary print.
+    l,u,r,b=AREAS[i]
     for y in range(u,b):
         for x in range(l,r):
             ink=painted.getpixel((x,y))
@@ -184,67 +221,85 @@ def stroke(base,i,t):
 
 def uv(i,t):
     tile=FRAMES*i+t
-    return [2+36*(tile%14),2+36*(tile//14)]
+    columns=SHEET[0]//PITCH
+    return [2+PITCH*(tile%columns),2+PITCH*(tile//columns)]
 
 
 def check_coverage(page):
-    # Sample the actual cels through the shipped UVs. An aligned composite
-    # cannot detect transparent holes where old and new ink happen to match.
+    # Read through the actual UVs. Aligned previews alone miss leaks in the
+    # overlapping portions of the mask and antlers when viewed at an angle.
     models=read(RP/"models/entity/canvas.geo.json")["minecraft:geometry"]
-    for i,panel in [(1,(3,3,13,29)),(4,(1,20,23,31))]:
+    for i,k in enumerate(HINTS):
         base=source(i)
+        distinct=set()
+        mask=Image.new("L",base.size)
+        for box in panels(i):mask.paste(255,box)
         for t in range(FRAMES):
-            face=models[i]["bones"][2+t]["cubes"][0]["uv"]["south"]
-            x,y=face["uv"]
-            w,h=face["uv_size"]
-            assert (w,h)==base.size
-            cel=page.crop((x,y,x+w,y+h))
+            x,y=uv(i,t)
+            cel=page.crop((x,y,x+base.width,y+base.height))
+            for cube in models[i]["bones"][2+t]["cubes"]:
+                face=cube["uv"]["south"]
+                for v,d,lo,span in zip(face["uv"],face["uv_size"],(x,y),base.size):
+                    assert lo<=v<v+d<=lo+span,(k,t,v,d)
             if t in (0,FRAMES-1):
-                assert cel.getbbox() is None,(i,t,"end frame")
+                assert cel.getbbox() is None,(k,t,"end frame")
                 continue
-            assert cel.getbbox()==panel,(i,t,"frame or lettering")
-            assert cel.crop(panel).getchannel("A").getextrema()==(255,255),(i,t,"exposed print")
+            distinct.add(cel.tobytes())
+            if PAINTERS[i] in (mill,winter,birds):continue
+            assert cel.getchannel("A").tobytes()==mask.tobytes(),(k,t,"exposed print or frame")
             expected=base.copy()
             PAINTERS[i](base,ImageDraw.Draw(expected),t)
-            assert Image.alpha_composite(base,cel).tobytes()==expected.tobytes(),(i,t,"colour")
+            assert Image.alpha_composite(base,cel).tobytes()==expected.tobytes(),(k,t,"colour")
+        assert len(distinct)>=8,(k,len(distinct))
 
 
 def atlas():
-    page=Image.new("RGBA",(512,512))
-    for i in range(5):
+    page=Image.new("RGBA",SHEET)
+    for i in range(len(HINTS)):
         base=source(i)
+        assert max(base.size)<=PITCH-4 and uv(i,FRAMES-1)[1]+base.height+2<=SHEET[1]
         for t in range(FRAMES):
             layer=stroke(base,i,t)
             page.paste(layer,uv(i,t))
-        assert stroke(base,i,0).getbbox() is None and stroke(base,i,29).getbbox() is None
     return page
 
 
 def geometry(i,k):
-    b=read(BP/f"blocks/{k}.json")["minecraft:block"]
-    two="minecraft:multi_block" in b["description"]["traits"]
-    pivot=16 if two else 8
-    shape=read(RP/f"models/blocks/mzc/{k}.geo.json")["minecraft:geometry"][0]
-    cube=shape["bones"][0]["cubes"][0]
-    x,y,z=cube["origin"]
-    width,height,depth=cube["size"]
-    if two:
-        upper=read(RP/f"models/blocks/mzc/{k}_part2.geo.json")["minecraft:geometry"][0]
-        top=upper["bones"][0]["cubes"][0]
-        assert (x,y,z)==tuple(top["origin"]) and top["size"]==cube["size"] and height==16
-        height*=2
-    assert y==0 and x==-width/2
-    surface=source(i)
-    assert surface.width*height==surface.height*width
-    assert (width,height,depth)==[(30,30,.9375),(16,32,1),(30,26,1),(30,30,.9375),(24,32,1)][i]
+    parts,wide=layout(k)
+    pivot=16 if parts>1 and not wide else 8
     bones=[dict(name="hang",pivot=[0,8,0]),dict(name="paper",pivot=[0,pivot,0],parent="hang")]
-    # Use the same pivots as wallart.split, including large single-block prints
-    # whose rotation pivot sits eight units above the block base.
+    with Image.open(RP/f"textures/blocks/mzc/cit_{k}.png") as img:
+        left,top,_,_=img.convert("RGBA").getbbox()
+        scale=img.width/16
+        assert img.width==img.height
+    surfaces=[]
+    for j in range(parts):
+        suffix=f"_part{j+1}" if j else ""
+        shape=read(RP/f"models/blocks/mzc/{k}{suffix}.geo.json")["minecraft:geometry"][0]
+        cube=shape["bones"][0]["cubes"][0]
+        x,y,z=cube["origin"]
+        w,h,d=cube["size"]
+        face=cube["uv"]["south"]
+        if wide:
+            # Positive geometry X runs opposite to world X on an east run.
+            x+=16*((parts-1)/2-j)
+        elif parts==2:
+            # Preserve a single seamless, full-height cel for vertical pairs.
+            assert h==16 and face["uv"][1]==8*(1-j)
+            if j:continue
+            h*=2
+        u,v=face["uv"]
+        su,sv=face["uv_size"]
+        if not wide and parts==2:v,sv=0,16
+        surfaces.append(([x,y,z+d+.060],[w,h,.025],u*scale-left,v*scale-top,[su*scale,sv*scale]))
     for t in range(FRAMES):
-        face=dict(uv=uv(i,t),uv_size=list(surface.size))
-        ink=dict(origin=[x,y,z+depth+.060],size=[width,height,.025],uv={"south":face})
-        bones.append(dict(name=f"cel{t}",pivot=[0,pivot,0],parent="paper",cubes=[ink]))
-    desc=dict(identifier=f"geometry.mzc.canvas_{i}",texture_width=512,texture_height=512,
+        ox,oy=uv(i,t)
+        cubes=[]
+        for origin,size,u,v,span in surfaces:
+            face=dict(uv=[ox+u,oy+v],uv_size=span)
+            cubes.append(dict(origin=origin,size=size,uv={"south":face}))
+        bones.append(dict(name=f"cel{t}",pivot=[0,pivot,0],parent="paper",cubes=cubes))
+    desc=dict(identifier=f"geometry.mzc.canvas_{i}",texture_width=SHEET[0],texture_height=SHEET[1],
               visible_bounds_width=4,visible_bounds_height=4,visible_bounds_offset=[0,pivot/16,0])
     return dict(description=desc,bones=bones)
 
@@ -253,7 +308,7 @@ def resources():
     actor=read(BP/"entities/wall_art.json")
     body=actor["minecraft:entity"]
     props={"mzc:"+k:dict(type="int",range=[0,m],default=0,client_sync=True)
-           for k,m in [("pose",15),("roll",15),("picture",4)]}
+           for k,m in [("pose",15),("roll",15),("picture",len(HINTS)-1)]}
     body["description"].update(identifier=ID,properties=props)
     body["components"].pop("minecraft:persistent",None)
     body["components"]["minecraft:type_family"]["family"]=["mzc_canvas"]
@@ -285,29 +340,42 @@ def strip(doc):
     return remove_interaction(doc,ID)
 
 
+def write(path,data,check):
+    # Some disposable test worlds hard-link pack files. Replace changed
+    # files atomically without changing the older worlds or untouched inputs.
+    if not isinstance(data,bytes):
+        data=(data if isinstance(data,str) else js(data)).encode("utf8")
+    if path.exists() and path.read_bytes()==data:return
+    assert not check,path
+    temp=path.with_name(path.name+".writing")
+    temp.write_bytes(data)
+    temp.replace(path)
+
+
 def generate(check=False):
+    write(BP/"scripts/canvas_data.js",catalog(),check)
+    hints=read(WORK/"HINTS.json")
+    hints.update(HINTS)
+    write(WORK/"HINTS.json",hints,check)
     for k in HINTS:
         path=BP/f"blocks/{k}.json"
         doc=read(path)
         doc["minecraft:block"]["components"][ID]={}
         project_interaction(doc["minecraft:block"])
-        if check:assert read(path)==doc,k
-        else:save(path,doc)
+        write(path,doc,check)
     for path,obj in resources():
-        if check:assert read(path)==obj,path
-        else:save(path,obj)
+        write(path,obj,check)
     path=RP/"textures/entity/mzc_canvas.png"
     page=atlas()
+    check_coverage(page)
     if check:
         with Image.open(path) as pic:
-            actual=pic.convert("RGBA")
-            check_coverage(actual)
-            assert page.size==actual.size and page.tobytes()==actual.tobytes()
+            assert page.size==pic.size and page.tobytes()==pic.convert("RGBA").tobytes()
     else:
         data=io.BytesIO()
         page.save(data,"PNG")
-        save(path,data.getvalue())
-    print("Canvas: 5 paintings, 150 overlay frames, no new block states")
+        write(path,data.getvalue(),False)
+    print(f"Canvas: {len(HINTS)} paintings, {len(HINTS)*FRAMES} overlay frames, no new block states")
 
 
 if __name__=="__main__":

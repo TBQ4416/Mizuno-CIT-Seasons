@@ -48,11 +48,15 @@ python tools/gallery.py
 
 ## 画里的小街
 
+指南针第二项「会动的画」以搜索页形式展示 42 幅画，独立于常规翻页顺序。`/scriptevent mzc:gallery canvas` 进入第一页。新增画先检查原方块材质、方向与分件，再将动作加入 `canvaswide.py`、`canvasnight.py`、`canvasmini.py` 或 `canvasoils.py`。保留原五幅的编号，运行 `python -B work/atrium/canvasart.py` 生成方块组件、画作清单、动画资源和导览提示。每个动作有 30 帧，首尾帧透明，替换原画局部的动画须完整覆盖活动区域。同步核对小馆顺序与测试预期，用 `canvaspreview.py` 生成三页预览。
+
+从根目录运行 `python -B work/atrium/printtest.py`，在暖木陈列馆临时副本内逐一点击 59 个画作分件，检查定位、跨格去重、提前收起和换页清理。画面光照和斜视效果仍需基岩版客户端确认。
+
 首展 `STREET` 摆出 15 件样品。指南针搜索「小街」或运行 `/scriptevent mzc:gallery street` 回到此页。保留原来的 `home` 命令返回茶室。
 
-- 用 `canvasart.py`、`drawerart.py`、`shopart.py`、`homeart.py` 的 `--check` 核对素材和 196 件装饰的组件。`street.py` 在带 `mzc:wall_view` 的排列里也写入互动组件，以便收起或转过角度后仍可点击。未新增方块状态。
+- 用 `canvasart.py`、`drawerart.py`、`shopart.py`、`homeart.py` 的 `--check` 核对素材和 233 件装饰的组件。`street.py` 在带 `mzc:wall_view` 的排列里也写入互动组件，以便收起或转过角度后仍可点击。未新增方块状态。
 - `mzc:drawer_store` 只在有存货时保留，两个物品格通过 [Container.swapItems](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable#swapitems) 与手中物品交换。换展前先检查展台存货，切勿将存储实体加入临时动画清理列表。`mzc:drawer_slide` 仅负责显示。
-- 在项目根目录使用 `node --experimental-vm-modules work/atrium/homecheck.mjs` 检查便笺和篷布。用同样方式运行 `canvascheck.mjs`、`drawerviewcheck.mjs`、`shopcheck.mjs` 检查其余互动。四张离线动图分别通过 `canvaspreview.py`、`drawerpreview.py`、`awningpreview.py`、`shoppreview.py` 生成。
+- 在项目根目录使用 `node --experimental-vm-modules work/atrium/homecheck.mjs` 检查便笺和篷布。用同样方式运行 `canvascheck.mjs`、`drawerviewcheck.mjs`、`shopcheck.mjs` 检查其余互动。离线动图分别通过 `canvaspreview.py`、`drawerpreview.py`、`awningpreview.py`、`shoppreview.py` 生成。
 - 用 `python -B work/atrium/hometest.py` 与 `python -B work/atrium/drawertest.py` 在临时小馆副本检查展品、存取和换展。`python -B work/atrium/drawerreload.py` 用同一份临时存档启停两次服务端，核对两个物品格的持久性。模拟玩家没有表单界面。客户端复查时，用两名玩家分别编辑便笺，并测试重新进世界后能否取回抽屉物品。
 
 ## 口袋游园会

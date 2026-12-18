@@ -10,6 +10,13 @@ const STREET=[
   "painting_decor_51a","painting_decor_10","painting_decor_51","painting_decor_51e","painting_decor_91",
   "oak_sign_bakery","green_carpet_0a","egg_3","spruce_sign_coffee","oak_sign_2"
 ];
+// A searchable loop, independent of the normal feather tour and saved category IDs.
+const PAINTINGS=[
+  "1b","4g","3a","2d","3", "2a","2b","2e","1d","5", "4h","4j","6e","6f","4k",
+  "1a","2f","7","1c","4f", "6","6a","6b","6c","6d", "5a","5b","4i","4e","4d",
+  "1","2","7a","4","4a", "4b","4c","3b","2c","5c", "3c","8"
+].map(k=>"painting_"+k);
+const CANVAS={title:"会动的画 · "+PAINTINGS.length+" 幅",keys:PAINTINGS,shelf:"canvas"};
 const POCKET=[
   "bone_1","barrel_0d","barrel_0","barrel_1b","bone_1a",
   "glass_bottle_0","glass_bottle_4","glass_bottle_5","glass_bottle_8","glass_bottle_10",
@@ -68,7 +75,7 @@ const MOMENTS=[
 // "kitchen" is already the full cookware category in saved galleries.
 const SHOWCASES=[
   {id:"home_demo",keys:STREET,title:"画里的小街",subtitle:"会动的画、双层抽屉、便笺与店铺",icon:"painting",hints:[
-    "§6画里的小街 §f· 空手点正中的风车。五幅画各有一段小故事，潜行点画可停下。",
+    "§6画里的小街 §f· 空手点正中的风车，潜行点画可停下。指南针选「会动的画」看全部 "+PAINTINGS.length+" 幅。",
     "§b第二排 §f· 试着把花存入抽屉上层或下层，空手点同一层取回。便笺只给你看，右边还有一窝小蝙蝠。",
     "§a第三排 §f· 翻招牌、收起遮阳篷，点风向标看天色。§e换页前请取空展台抽屉。"
   ]},
@@ -384,6 +391,10 @@ function writeShelves(keys,id){
 function featured(){
   return {title:"馆藏精选",keys:["bed_1","birch_sapling_2","chest_10","oak_sapling_0_top","lantern_0","milk_bucket_3","cookie_0","painting_decor_30a","torch_3a","bread_6","spruce_sign_bakery","snow_block_1","barrel_0","rabbit_hide_1","water_bottle_2"]};
 }
+function queryPage(text){
+  const query=String(text??"").trim().slice(0,80);
+  return {id:"query",query:/^(动画|会动的画|canvas)$/i.test(query)?"动画":query,index:0};
+}
 function listFor(ref){
   const demo=showcase(ref.id);
   if(demo)return demo;
@@ -401,6 +412,7 @@ function listFor(ref){
   if(ref.id==="featured")return featured();
   if(ref.id==="query"){
     const q=(ref.query??"").toLowerCase().trim().replace(/^mzc:/,"");
+    if(q==="动画")return CANVAS;
     if(q==="小街"||q==="画里的小街")return {title:"画里的小街",keys:STREET,shelf:"home_demo"};
     if(q==="游园"||q==="游园会"||q==="口袋游园会")return {title:"口袋游园会 · 全部 "+POCKET.length+" 件",keys:POCKET,shelf:"pocket_demo"};
     if(q==="创作"||q==="小小创作室")return {title:"小小创作室 · 全部 "+STUDIO_ALL.length+" 件",keys:STUDIO_ALL,shelf:"studio_demo"};
@@ -414,8 +426,9 @@ function view(player,cafeView,shelf="",index=0){
   const seat=player.getComponent("minecraft:riding")?.entityRidingOn;
   if(seat?.typeId==="mzc:wood_seat")seat.getComponent("minecraft:rideable")?.ejectRider(player);
   // Aim at the centre of the first counter.
-  if(!cafeView&&(shelf==="vases"||showcase(shelf))){
-    const pitch=(shelf==="studio_demo"||shelf==="home_demo")&&index===0?-12.5:7.5;
+  if(!cafeView&&(shelf==="vases"||showcase(shelf)||shelf==="canvas")){
+    const painting=shelf==="canvas"||((shelf==="studio_demo"||shelf==="home_demo")&&index===0);
+    const pitch=painting?-12.5:7.5;
     player.teleport(point(.5,0,-5.95),{dimension:dim(),rotation:{x:pitch,y:180}});
     return;
   }
@@ -442,6 +455,10 @@ function pageHint(player,group,index,size){
   if(n<=0)return;
   const info="§6"+group.title+" §f· 第 "+(index+1)+" / "+count+" 页 §7· 本页 "+n+" 件，";
   if(group.shelf)selectFreeHand(player);
+  if(group===CANVAS){
+    player.sendMessage(info+"空手点画播放，潜行点画收起。羽毛下一页，纸上一页，三页循环。");
+    return;
+  }
   player.sendMessage(info+(group.shelf?"空手点展品，羽毛下一页，纸上一页。":"沿左右通道向里查看。"));
   if(group.shelf==="studio_demo")player.sendMessage(studioSave);
 }
@@ -617,7 +634,11 @@ async function directory(player){
   const current=page||{id:"life",index:0};
   const opts=new ActionFormData().title("暖木陈列馆 · "+ALL.length+" 件")
     .body("分类每页最多三排，每排五件。空手点展品体验互动，潜行用指南针取样。合并款会发放基础物品。换展会清空展台、插花、床铺和框中物品。请先取回物品，在展台外自由搭建。");
-  for(const g of SHOWCASES)opts.button(g.title+"  ·  "+g.subtitle,"textures/items/"+g.icon);
+  const menu=[SHOWCASES[0],CANVAS,...SHOWCASES.slice(1)];
+  for(const g of menu){
+    if(g===CANVAS)opts.button(g.title,"textures/items/painting");
+    else opts.button(g.title+"  ·  "+g.subtitle,"textures/items/"+g.icon);
+  }
   opts.button("插花  ·  "+VASES.length+" 款陶罐、花盆与编篮","textures/items/flower_pot")
     .button("壁挂试转  ·  "+WALL.length+" 款","textures/items/mzc_wall_rotator")
     .button("玩偶合奏  ·  "+TOYS.length+" 款玩偶与音符盒")
@@ -639,14 +660,15 @@ async function directory(player){
   for(const g of G)opts.button((current.id===g.id?"◆ ":"")+g.title+"  ·  "+g.keys.length);
   const a=await opts.show(player);
   if(a.canceled)return;
-  const quick=[...SHOWCASES.map(g=>g.id),"vases","wall","toys","life","beds","lightSwitch","links"];
+  const quick=[...menu.map(g=>g.id??g.shelf),"vases","wall","toys","life","beds","lightSwitch","links"];
   const target=quick[a.selection];
+  if(target==="canvas"){showPage(player,queryPage(target));return;}
   if(target==="lightSwitch"){toggleLight(player);return;}
   if(target){showPage(player,{id:target,index:0});return;}
   const choice=a.selection-quick.length;
   if(choice===0){
-    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 游园、创作、雪夜、bed_1").submitButton("查看展品").show(player);
-    if(!search.canceled)showPage(player,{id:"query",query:String(search.formValues?.[0]||"").slice(0,80),index:0});
+    const search=await new ModalFormData().title("搜索展品").textField("中文、英文或方块 ID","如 动画、游园、创作、雪夜、bed_1").submitButton("查看展品").show(player);
+    if(!search.canceled)showPage(player,queryPage(search.formValues?.[0]));
   }else if(choice===1||choice===2)turn(player,choice===1?1:-1);
   else if(choice===3)view(player,true);
   else if(choice===4)showPage(player,{id:"featured",index:0});
@@ -841,5 +863,5 @@ system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity})=>{
   else if(message==="front")showPage(sourceEntity,{id:"front",index:0});
   else if(message==="render")showPage(sourceEntity,{id:"render",index:0});
   else if(message==="review")showPage(sourceEntity,{id:"review",index:0});
-  else if(message)showPage(sourceEntity,{id:"query",query:message.slice(0,80),index:0});
+  else if(message)showPage(sourceEntity,queryPage(message));
 });
