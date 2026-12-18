@@ -84,7 +84,8 @@ async function test(weatherOnly=false){
         check(count(p)===0&&TRACKS.length>=10&&HALLS.length===10,"initial handbook");
         // Build the real modal and substitute just the visitor's response.
         const cycle=world.gameRules.doDayLightCycle;
-        const answer=(weather,effects)=>({canceled:false,formValues:[weather,effects,true,true,0,cycle]});
+        const answer=(weather,effects,auto=true)=>({canceled:false,formValues:[weather,effects,true,true,0,cycle,auto]});
+        check(!p.hasTag("mzc_keep_vanilla"),"default automatic conversion");
         const biome=d.getBiome(p.location).id;
         check(biome==="minecraft:ice_plains","spawn biome "+biome);
         check(!world.gameRules.doWeatherCycle,"weather cycle");
@@ -118,6 +119,35 @@ async function test(weatherOnly=false){
             await use(0,sign,Direction.South);
             await reach(dest,9);
             check(d.getBiome(p.location).id===biome,"wrong biome at "+kind);
+            if(kind==="studio"){
+                // Try the actual placement handler on a disposable copy of the lawn.
+                const glass="minecraft:cyan_stained_glass", saved=bag().getItem(7);
+                bag().setItem(7,new ItemStack(glass,4));
+                async function placeGlass(x,expected){
+                    const base=d.getBlock({x,y:63,z:63}),tile=base.above();
+                    check(base.typeId==="minecraft:grass_block","original lawn "+base.typeId);
+                    if(tile.typeId==="minecraft:snow_layer")tile.setType("minecraft:air");
+                    check(tile.isAir,"blocked lawn "+x);
+                    p.teleport({x:x+.5,y:64,z:65.5},{facingLocation:tile.center()});
+                    await wait(4);
+                    await use(7,base.location);
+                    await wait(10);
+                    check(tile.typeId===expected&&bag().getItem(7)?.amount===4,"studio glass "+x+" "+tile.typeId);
+                    return tile;
+                }
+                const first=await placeGlass(383,"mzc:glass_cyan");
+                await settings(p,()=>answer(0,true,false));
+                await settings(p,()=>({canceled:true}));
+                check(p.hasTag("mzc_keep_vanilla"),"cancel changed placement preference");
+                const kept=await placeGlass(384,glass);
+                await settings(p,()=>answer(0,true,true));
+                check(!p.hasTag("mzc_keep_vanilla"),"restore placement preference");
+                const last=await placeGlass(385,"mzc:glass_cyan");
+                check(first.typeId==="mzc:glass_cyan"&&kept.typeId===glass,"retroactive conversion");
+                for(const tile of [first,kept,last])tile.setType("minecraft:air");
+                bag().setItem(7,saved);
+                log("studio conversion, opt-out, cancel and re-enable OK");
+            }
             await use(0,{x:384,y:63,z:x<0?66:-110},Direction.Up,true);
             await reach(start,0);
             log(kind+" spawn sign and return OK");

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/v1.2.29"><strong>正式版 1.2.29</strong></a> · <a href="docs/decor.md">装饰手册</a> · <a href="docs/town.md">雪镇导览</a> · <a href="CONTRIBUTING.md">参与开发</a>
+  <a href="https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/v1.2.33"><strong>正式版 1.2.33</strong></a> · <a href="docs/decor.md">装饰手册</a> · <a href="docs/town.md">雪镇导览</a> · <a href="CONTRIBUTING.md">参与开发</a>
 </p>
 
 ## 下载与安装
@@ -16,13 +16,15 @@
 
 | 直接下载 | 用途 |
 | :--- | :--- |
-| [**暖木陈列馆**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Gallery_1.2.29.mcworld)<br><sub>1.2.29&nbsp;·&nbsp;8.3&nbsp;MB</sub> | 在小房间里翻页、试摆、取样 |
-| [**星灯雪镇**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Christmas_1.0.0.mcworld)<br><sub>1.0.0&nbsp;·&nbsp;44.5&nbsp;MB</sub> | 逛九个展区，含柔光材质、配乐与导览 |
-| [**装饰包**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_CIT_1.2.29.mcaddon)<br><sub>1.2.29&nbsp;·&nbsp;6.0&nbsp;MB</sub> | 在自己的世界里使用装饰和两把旋转杖 |
-| [**水野柔光**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Craft_Soft_VV_1.1.8.mcpack)<br><sub>1.1.8&nbsp;·&nbsp;11.7&nbsp;MB</sub> | 在其他世界启用柔光材质，支持 Vibrant Visuals |
-| [**离线导览**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Christmas_Atlas.html)<br><sub>HTML&nbsp;·&nbsp;34.9&nbsp;MB</sub> | 查展品、看人物志、试听配乐和预览演出 |
+| [**暖木陈列馆**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Gallery_1.2.33.mcworld)<br><sub>1.2.33&nbsp;·&nbsp;8.5&nbsp;MB</sub> | 在小房间里翻页、试摆、取样 |
+| [**星灯雪镇**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Christmas_1.0.1.mcworld)<br><sub>1.0.1&nbsp;·&nbsp;44.7&nbsp;MB</sub> | 逛九个展区，含柔光材质、配乐与导览 |
+| [**装饰包**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_CIT_1.2.33.mcaddon)<br><sub>1.2.33&nbsp;·&nbsp;6.2&nbsp;MB</sub> | 在自己的世界里使用装饰和两把旋转杖 |
+| [**水野柔光**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Craft_Soft_VV_1.1.8.mcpack)<br><sub>1.1.8&nbsp;·&nbsp;11.7&nbsp;MB</sub> | 在其他世界启用柔光材质，支持 Vibrant Visuals |
+| [**离线导览**](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Christmas_Atlas.html)<br><sub>HTML&nbsp;·&nbsp;34.9&nbsp;MB</sub> | 查展品、看人物志、试听配乐和预览演出 |
 
-[全部发行文件](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/v1.2.29)　·　[SHA-256 校验清单](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/SHA256SUMS.txt)　·　[测试记录](outputs/水野四季馆/验收记录.txt)
+[全部发行文件](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/v1.2.33)　·　[SHA-256 校验清单](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/SHA256SUMS.txt)　·　[测试记录](outputs/水野四季馆/验收记录.txt)
+
+**建造前请留意**　两张地图和独立装饰包都默认将你新放下的 72 种原版方块转换成水野装饰，生存模式也会生效。想保留原版功能，可在雪镇的「参观设置」里关闭自动转换，或按[个人开关说明](docs/decor.md#原版方块自动转换)使用命令。已有建筑保持原样。
 
 ## 暖木陈列馆
 
@@ -31,6 +33,8 @@
 进门后切到第 9 格，**空手点风车**，看看画里的叶片转起来。往后走一排，拿两种花分别点抽屉的上下层，再空手取回。去街边点一下招牌开店，顺手把遮阳篷撑起来。
 
 **指南针**点方块打开目录，**羽毛**翻到下一页，**纸**返回上一页。潜行时用指南针点展品可以取样。翻页会重置展台，想保留的作品请摆在展台外。
+
+这次多了 **37 幅动态画**。用指南针选第二项[「会动的画 · 42 幅」](docs/decor.md#会动的画)，空手点白虎看它追蝶，或点横幅黑板看粉笔列车驶过。想跟画中猫下井字棋，去[小小创作室](docs/decor.md#小小创作室)点第一排左二的《林间小屋》。猫咪现在会换着位置开局，偶尔也会漏防。
 
 [逛完所有展台](docs/decor.md)　·　[给陶罐插花](docs/decor.md#给陶罐插花)　·　[转动壁挂](docs/decor.md#壁挂旋转杖)　·　[拼接玻璃与栅栏](docs/decor.md#连纹玻璃)
 
@@ -44,6 +48,7 @@
 
 - **想看雪**　用指南针点方块，打开「参观设置 → 天气（全地图）」，选「下雪」并保存。雪镇默认晴天，室外使用原版降雪，多人共享天气。
 - **想看演出**　从银湾渔港沿红毯向北，或用「九馆地图 → 雪幕剧场」入座。点前排的播放牌，红幕会随音乐展开。
+- **想看画**　雪镇 1.0.1 已内置装饰包 1.2.33。用指南针搜「白虎」或「林间小屋」，选「前往展品」就能到彩陶花窗馆的风色画室。
 - **想自己盖房**　点广场的传送牌去筑梦庭院或东岭雪原。潜行时用指南针点方块，就能回到出发处。
 
 [查看雪镇图集与路线](docs/town.md)　·　[分区曲目](docs/town.md#雪镇曲目表)　·　[两处建造场](docs/town.md#东侧自由建造区)

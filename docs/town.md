@@ -1,6 +1,6 @@
 # 水野圣诞馆 · 星灯雪镇
 
-[下载圣诞地图](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Christmas_1.0.0.mcworld) · [下载水野柔光材质](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Craft_Soft_VV_1.1.8.mcpack) · [下载离线地图、人物志与演出预览](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Christmas_Atlas.html) · [构建与测试](../CONTRIBUTING.md#重建星灯雪镇)
+[下载星灯雪镇 1.0.1](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Christmas_1.0.1.mcworld) · [下载水野柔光材质](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Craft_Soft_VV_1.1.8.mcpack) · [下载离线地图、人物志与演出预览](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Christmas_Atlas.html) · [构建与测试](../CONTRIBUTING.md#重建星灯雪镇)
 
 [返回项目首页](../README.md) · [参观雪镇](#参观雪镇) · [雪镇曲目表](#雪镇曲目表) · [雪镇居民](#雪镇居民) · [雪幕剧场](#雪幕剧场) · [自由建造](#东侧自由建造区)
 
@@ -24,11 +24,13 @@
 
 ## 参观雪镇
 
-双击导入 `.mcworld`。地图内置水野柔光 1.1.8、装饰包 1.2.29、漫游手册和配乐。进入后用**指南针点方块**打开手册，空手点装饰体验互动。推荐先到「圣诞水晶球 → 水晶球观景台」看全景，再从地面沿红毯走进雪村。球壳由 9,356 格青色连接玻璃（`mzc:glass_cyan`）构成，球内有礼拜堂、邮局和姜饼小屋。
+双击导入 `.mcworld`。地图内置水野柔光 1.1.8、装饰包 1.2.33、漫游手册和配乐。进入后用**指南针点方块**打开手册，空手点装饰体验互动。推荐先到「圣诞水晶球 → 水晶球观景台」看全景，再从地面沿红毯走进雪村。球壳由 9,356 格青色连接玻璃（`mzc:glass_cyan`）构成，球内有礼拜堂、邮局和姜饼小屋。
 
-**水野柔光 1.1.8** 已内置在雪镇中。支持 Vibrant Visuals 的设备可在视频设置中开启此模式。水野材质、冬夜配乐 1.0.2 和装饰包 1.2.29 均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，最低引擎版本为 `1.26.70`。已导入旧地图的玩家可重新导入本版，进入新生成的世界。请保留有个人建造进度的旧存档。
+**去风色画室看画、下棋**　用指南针打开「搜索展品」，输入编号，选「前往展品」。到彩陶花窗馆找《白虎》（664），空手点画看白虎追蝶，潜行点画可提前收起。再找同一间画室的《林间小屋》（647），跟画中猫下井字棋。你执 × 先手，猫咪现在偶尔会漏防。想看铁塔逐层亮灯，搜「铁塔」（661）去雪夜书院的星轨观象台。也可以先看[全部 42 幅动画预览](decor.md#会动的画)。
 
-柔光版保留水野原画。木梁、积雪和布料偏哑光，金属与冰面留有柔和的反光。灯笼和火把只在发亮的位置加自发光，灯框与木柄保留暗部。静水和流水沿用水野动画，每帧单独计算水面起伏。想在其他世界使用，可单独导入 [柔光材质包](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.29/Mizuno_Craft_Soft_VV_1.1.8.mcpack) 并在世界资源包中启用。它沿用原包 UUID，请保留原始安装文件，雪镇内无需重复加载。
+**水野柔光 1.1.8** 已内置在雪镇中。支持 Vibrant Visuals 的设备可在视频设置中开启此模式。水野材质、冬夜配乐 1.0.2 和装饰包 1.2.33 均声明了 [PBR 能力](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks)，最低引擎版本为 `1.26.70`。已导入旧地图的玩家可重新导入本版，进入新生成的世界。请保留有个人建造进度的旧存档。
+
+柔光版保留水野原画。木梁、积雪和布料偏哑光，金属与冰面留有柔和的反光。灯笼和火把只在发亮的位置加自发光，灯框与木柄保留暗部。静水和流水沿用水野动画，每帧单独计算水面起伏。想在其他世界使用，可单独导入 [柔光材质包](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/download/v1.2.33/Mizuno_Craft_Soft_VV_1.1.8.mcpack) 并在世界资源包中启用。它沿用原包 UUID，请保留原始安装文件，雪镇内无需重复加载。
 
 ![玻璃球里的雪村礼拜堂和月牙](../outputs/水野四季馆/Christmas_chapel.jpg)
 
@@ -80,6 +82,8 @@
 </details>
 
 ## 东侧自由建造区
+
+**先选择要用的方块。** 雪镇 1.0.1 默认将玩家新放下的 72 种原版方块转换为水野装饰。把两块青色染色玻璃并排放下，就能拼出水晶球同款的连纹玻璃。要保留原版书架的附魔加成等功能，请先用指南针打开「参观设置」，关闭「自动转换新放的原版方块（仅自己）」并保存。开关在全镇生效，只影响你之后放下的方块。详见[转换范围和命令](decor.md#原版方块自动转换)。
 
 出生点前有两块发光传送牌。点左边的「筑梦庭院」去草坪，点右边的「东岭雪原」去雪地。离线地图的「东侧自由建造区」可点开对应的俯视图，金色虚线内是完整的建造范围，红点标示传送落点。
 

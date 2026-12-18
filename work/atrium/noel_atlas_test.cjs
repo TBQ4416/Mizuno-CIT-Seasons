@@ -23,6 +23,23 @@ async function test() {
         assert.equal(await at("#map .pin").count(), 12);
         await images("#ground, #grid img");
 
+        await at("#openHelp").click();
+        assert.match(await at("#help").innerText(), /自动转换新放的原版方块/);
+        await at("#close").click();
+        await at("#active").check();
+        for (const term of ["会动的画", "动画"]) {
+            await at("#query").fill(term);
+            assert.equal(await at("#hits").innerText(), "42");
+        }
+        for (const [id, hint] of [[664, "白虎追蝶"], [661, "铁塔巡灯"], [647, "井字棋"]]) {
+            await at("#query").fill("#"+id);
+            await at("#grid .card").click();
+            const how = await at("#how").innerText();
+            assert.ok(how.includes(hint));
+            assert.equal(how.includes("潜行点画收起"), id !== 647);
+            await at("#back").click();
+        }
+        await at("#reset").click();
         await at("#query").fill("#628");
         await at("#grid .card").click();
         assert.equal(await at("#title").innerText(), "打字机");
@@ -49,7 +66,7 @@ async function test() {
         assert.ok(await at("#movie").isVisible());
         await at("#endShow").click();
         assert.deepEqual(errors, []);
-        console.log("Offline atlas OK: 1,059 exhibits, search, globe, plots, residents and theatre.");
+        console.log("Offline atlas OK: 1,059 exhibits, 42 animated paintings, cat game, search, globe, plots, residents and theatre.");
     } finally {
         await browser.close();
     }
