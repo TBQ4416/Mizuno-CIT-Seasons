@@ -138,7 +138,7 @@ def _manifest():
     bp = read(BP / "manifest.json")
     score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
-                         uuid=uid("noel/guide"), version=[1, 0, 0],
+                         uuid=uid("noel/guide"), version=[1, 0, 1],
                          min_engine_version=bp["header"]["min_engine_version"])
     for m in doc["modules"]:
         m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])
@@ -167,7 +167,8 @@ def _visit():
     old = _read("visit")
     visit = (old[:old.index("export function district(")]
              + _part(old, "export function here(", " if(n<9&&!(marks(p)")
-             + _part(old, " if(announce)title(", "const guards=")
+             + _part(old, " if(announce)title(", "function clearAt(")
+             + _part(old, "export async function go(", "const guards=")
              + _part(old, "const waiting=")
              + "\n" + _snowtown("visit"))
     # The north theatre borrows the harbour's map entry but has no ambient
@@ -186,7 +187,9 @@ def _visit():
              .replace(' if(n===a.hall){a.tryHall=n;', ''' if(inHall(p.location)!==(a.song==="theatre")){enter(p,n,false);return;}
  if(n===a.hall){a.tryHall=n;'''))
     assert 'stateForSong' in visit and 'a.song==="theatre"' in visit
+    assert visit.count('p.teleport(place(arrive),opt);') == 1
     return (visit.replace("136.5,64,-128.5","168.5,64,-160.5").replace("136.5,67,-142.5","168.5,67,-174.5")
+            .replace('p.teleport(place(arrive),opt);', 'p.teleport(snowLanding(d,...arrive)??place(arrive),opt);')
             .replace("-84.5,64,53.5","-116.5,64,85.5").replace("-86.5,65.4,53.5","-118.5,65.4,85.5")
             .replace("<170","<224").replace("四季馆", "星灯雪镇").replace("九馆纪念星", "圣诞纪念星")
             .replace(':HALLS[n],song=', ':heading(p,n),song=')

@@ -40,32 +40,40 @@ export function protectedCell({x,y,z}){
     return false;
 }
 
-function outdoor(d,x,y,z){
-    // Snow also falls in the snow globe, but never under its chapel roof.
+function snowLanding(d,x,y,z){
+    // Freshly loaded ice plains may already have several layers of snow.
+    // Land on the surface without shifting sideways or clipping a low roof.
+    const feet=d.getBlock({x:Math.floor(x),y:Math.floor(y),z:Math.floor(z)});
+    if(!feet?.above()?.isAir)return null;
+    if(feet.isAir)return {x,y,z};
+    if(feet.typeId!=="minecraft:snow_layer")return null;
+    const h=feet.permutation.getState("height");
+    if(h>0&&!feet.above(2)?.isAir)return null;
+    const surface=Math.floor(y)+(h>0?(h+1)/8:0);
+    return {x,y:Math.max(y,surface),z};
+}
+
+function clearAt(d,x,y,z){return snowLanding(d,x,y,z)!==null;}
+
+function globeSnow(x,y,z){
+    // Outdoor snow now comes from the biome. Keep a little stage snow
+    // inside the sealed globe, above the village roofs and below the glass.
     const u=Math.floor(x), w=Math.floor(z);
     const r2=(u+158)**2+w*w;
-    if(r2+(y-83)**2<23**2){
-        return GLOBE_TOP[(u+182)*49+w+24] < Math.floor(y)+1;
-    }
-    const a=Math.abs(u), b=Math.abs(w);
-    if(a>130||b>130&&!(w>0&&w<=167&&a<=8))return false;
-    const street=t=>Math.abs(t-48*Math.round(t/48))<=4;
-    if(Math.max(a,b)>30&&!street(a)&&!street(b))return false;
-    const top=d.getTopmostBlock({x:u,z:w});
-    return !!top&&top.y<=Math.floor(y);
+    return r2+(y-83)**2 < 22**2 && GLOBE_TOP[(u+182)*49+w+24] <= Math.floor(y);
 }
 
 export function snow(p){
     if(!prop(p,"snow",true)||p.dimension.id!==TOWN)return;
     const {x,y,z}=p.location;
-    if(y<62||y>92||!outdoor(p.dimension,x,y,z))return;
+    if(y<62||y>92||!globeSnow(x,y,z))return;
     const v=p.getViewDirection(), angle=Math.atan2(v.z,v.x);
     for(let i=0;i<2;i++){
         const theta=angle+(Math.random()-.5)*1.7;
         const distance=3+Math.random()*5;
         const u=x+distance*Math.cos(theta), w=z+distance*Math.sin(theta);
         const h=y+1.65+Math.random()*2.8;
-        if(!outdoor(p.dimension,u,y,w))continue;
+        if(!globeSnow(u,y,w)||!globeSnow(u,h,w))continue;
         const vars=new MolangVariableMap();
         vars.setFloat("variable.vx",.09+Math.random()*.12);
         vars.setFloat("variable.vz",.08-Math.random()*.16);

@@ -17,6 +17,7 @@ import soft_vv
 from baker import Session, last, level, nbt, newdir, reference, stack, unzip
 from noel import DIR, SCORE, TITLE, restore_town
 from noel_guide import build_guide
+from noel_climate import ICE_PLAINS, snow_preset, winterize, check_biomes
 from noel_score import WORLD_ENGINE, SCORE_VERSION
 from inspectdb import assess, openCopy
 from deliver import archiveTree, zipfiles, checkzip
@@ -62,28 +63,48 @@ def pack_refs(layer):
     return refs
 
 
-def header(folder, lab=False):
-    level(folder/'level.dat', last('noelTown')/'level.dat',surface='snow')
+def header(folder, source):
+    level(folder/'level.dat', source/'level.dat',surface='snow')
     n = nbt(folder/'level.dat')
     n['LevelName'] = nb.String(TITLE)
     n['SpawnZ'] = nb.Int(20)
     n['Time'] = nb.Long(11600)
-    if lab:
-        n['experiments'] = nbt(D.parent/'bed121/lab.dat')['experiments']
-    out = io.BytesIO()
-    n.write(out, byteorder='little')
-    save(folder/'level.dat', struct.pack('<II',10,len(out.getvalue())) + out.getvalue())
+    snow_preset(n)
+    write_level(folder, n)
     save(folder/'levelname.txt', TITLE)
     for layer in PACKS:
         save(folder/('world_'+layer+'_packs.json'), pack_refs(layer))
 
 
+def write_level(folder, n):
+    out = io.BytesIO()
+    n.write(out, byteorder='little')
+    save(folder/'level.dat', struct.pack('<II',10,len(out.getvalue())) + out.getvalue())
+
+
 def game_test():
     world = newdir('noelLab')
-    shutil.copytree(last('noelTown')/'db', world/'db')
-    header(world, lab=True)
+    source = last('noelTown')
+    shutil.copytree(source/'db', world/'db')
+    winterize(world)
+    header(world, source)
+    shutil.copytree(build_guide(), world/'behavior_packs/guide')
+    install_resources(world)
+    run_lab(world, 'test')
+
+
+def weather_test():
+    with TemporaryDirectory(prefix='SeasonsSnowLab', dir=BDS/'worlds') as tmp:
+        world = Path(tmp)
+        unzip(CANDIDATE, world)
+        run_lab(world, 'weather')
+
+
+def run_lab(world, task):
+    n = nbt(world/'level.dat')
+    n['experiments'] = nbt(D.parent/'bed121/lab.dat')['experiments']
+    write_level(world, n)
     guide = world/'behavior_packs/guide'
-    shutil.copytree(build_guide(), guide)
     meta = read(guide/'manifest.json')
     meta['dependencies'].append({'module_name':'@minecraft/server-gametest', 'version':'1.0.0-beta'})
     save(guide/'manifest.json', meta)
@@ -98,6 +119,22 @@ def game_test():
     main = scripts/'main.js'
     save(main, main.read_text('utf8')+'\nimport "./noel_test.js";\n')
     shutil.copyfile(D/'noel_test.js', scripts/'noel_test.js')
+
+    def check(s):
+        s.command('tickingarea add -10 0 -10 12 100 23 centre true')
+        time.sleep(2)
+        s.command('scriptevent seasons:noel '+task)
+        for state in ('rain', 'clear'):
+            s.until('SEASONS WEATHER '+state.upper(), 40)
+            s.command('weather query')
+            print(s.until('Weather state is: '+state, 5), flush=True)
+        s.until('SEASONS SUCCESS', 410)
+        s.command('tickingarea remove_all')
+    issues = Session(world, 'test').run(check)
+    assert not issues, issues[:4]
+
+
+def install_resources(world):
     # stack() normally hard-links packs. Write the world-specific manifests
     # into independent files so testing can never modify a source pack.
     for name, source in PACKS['resource'].items():
@@ -109,15 +146,6 @@ def game_test():
                         ['manifest.json'] if source.samefile(folder) else [])
         save(target/'manifest.json', resource_manifest(name, (source/'manifest.json').read_bytes()))
     stack(world, PACKS['behavior'], {k:world/'resource_packs'/k for k in PACKS['resource']})
-
-    def check(s):
-        s.command('tickingarea add -10 0 -10 12 100 23 centre true')
-        time.sleep(2)
-        s.command('scriptevent seasons:noel test')
-        s.until('SEASONS SUCCESS', 410)
-        s.command('tickingarea remove_all')
-    issues = Session(world, 'test').run(check)
-    assert not issues, issues[:4]
 
 
 def actual(world):
@@ -137,10 +165,12 @@ def pack_prepared():
     """Package the generated guide verbatim without rewriting a running lab's linked textures."""
     world = last('noelTown')
     actual(world)
-    header(DIR)
+    header(DIR, world)
     files = [(DIR/k, k) for k in ('level.dat','levelname.txt','world_icon.jpeg',
                                   'world_behavior_packs.json','world_resource_packs.json')]
-    files.extend((p, 'db/'+k) for p,k in archiveTree(world/'db') if k not in {'LOG','LOCK','LOG.old'})
+    with TemporaryDirectory(dir=DIR) as tmp:
+        shutil.copytree(world/'db', Path(tmp)/'db')
+        files.extend(snow_database(Path(tmp)))
     for layer, packs in PACKS.items():
         for name, root in packs.items():
             if name == 'mizuno':
@@ -155,6 +185,37 @@ def pack_prepared():
     print('Packaging',len(files),'files',flush=True)
     zipfiles(files, CANDIDATE)
     assert checkzip(CANDIDATE) == len(files)
+
+
+def snow_database(world):
+    winterize(world)
+    return [(p.read_bytes(), 'db/'+k) for p, k in archiveTree(world/'db')
+            if k not in {'LOG', 'LOCK', 'LOG.old'}]
+
+
+def winter():
+    """Upgrade the shipped town, without needing its original server world."""
+    guide = build_guide()
+    with zipfile.ZipFile(FILE) as old, TemporaryDirectory(dir=DIR) as tmp:
+        w = Path(tmp)
+        for k in old.namelist():
+            if k.startswith('db/') or k == 'level.dat':
+                save(w/k, old.read(k))
+        n = nbt(w/'level.dat')
+        snow_preset(n)
+        write_level(w, n)
+        untouched = {k for k in old.namelist() if not k.startswith(('db/', 'behavior_packs/guide/'))
+                     and k not in ('level.dat', 'world_behavior_packs.json')}
+        parts = [(old.read(k), k) for k in sorted(untouched)]
+        parts += snow_database(w)
+        parts.extend([(w/'level.dat', 'level.dat'),
+                      (js(pack_refs('behavior')).encode(), 'world_behavior_packs.json')])
+        parts.extend((p, 'behavior_packs/guide/'+k) for p,k in archiveTree(guide))
+        zipfiles(parts, CANDIDATE)
+        assert checkzip(CANDIDATE) == len(parts)
+        with zipfile.ZipFile(CANDIDATE) as new:
+            assert all(old.read(k) == new.read(k) for k in untouched)
+            print('Preserved', len(untouched), 'other files', flush=True)
 
 
 def retexture():
@@ -294,15 +355,21 @@ def check_world(w):
     assert str(n['LevelName']) == TITLE and not any(n['experiments'].values())
     assert (n['SpawnX'],n['SpawnY'],n['SpawnZ']) == (0,64,20) and n['Time'] == 11600
     assert n['GameType'] == 1 and n['texturePacksRequired'] == 1
+    assert json.loads(str(n['FlatWorldLayers']))['biome_id'] == ICE_PLAINS
+    assert not n['doweathercycle'] and not n['rainLevel'] and not n['lightningLevel']
+    with openCopy(w) as db:
+        print('Verified existing snowy chunks', check_biomes(db), flush=True)
     actual(w)
     def check(s):
         for name, x, z in [('tree', 0, 16), ('globe', -158, 0), ('studio', 384, 61),
                            ('east', 384, -114), ('roof', -81, 15), ('theatre', 0, -161)]:
             s.command(f'tickingarea add circle {x} 64 {z} 1 {name} true')
         time.sleep(5)
-        for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,64,20,'air'),
+        # Check headroom. GameTest separately checks the landing surfaces,
+        # including any thin snow the engine put at foot height.
+        for x, y, z, k in [(-158,107,0,'mzc:glass_cyan'), (0,65,20,'air'),
                             (384,63,61,'grass_block'), (384,63,-114,'snow'),
-                            (384,64,-114,'air'), (-81,70,15,'mzc:glass_cyan'),
+                            (384,65,-114,'air'), (-81,70,15,'mzc:glass_cyan'),
                             (0,71,-156,'air'), (3,71,-158,'darkoak_wall_sign')]:
             s.command(f'testforblock {x} {y} {z} {k}')
         time.sleep(2)
@@ -319,4 +386,5 @@ def check_world(w):
 if __name__ == '__main__':
     restore_town()
     for task in sys.argv[1:]:
-        {'test':game_test, 'pack':archive, 'retexture':retexture, 'check':reopen}[task]()
+        {'test':game_test, 'pack':archive, 'retexture':retexture,
+         'winter':winter, 'weather':weather_test, 'check':reopen}[task]()

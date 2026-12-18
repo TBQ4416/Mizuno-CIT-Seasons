@@ -266,6 +266,15 @@ python noel_delivery.py pack check
 - 星灯雪镇的三个资源包都声明 `pbr`，最低引擎版本统一为 `[1, 26, 70]`。`noel_score.py` 生成冬夜配乐 1.0.2 清单，漫游手册引用同一版本。`noel_delivery.py` 从独立柔光包读取清单和全部资源，按包版本生成世界引用，逐文件核对两个版本的内容。原始材质、独立装饰包和 UUID 保持不变。
 - `noel_views.py` 和 `noel_atlas.py` 生成预览、世界图标和离线地图。`pack check` 将地图写到 `build/noel/Mizuno_Christmas_1.0.0.mcworld`，核对压缩包内容，再解包到另一独立世界并启动服务端。确认全部通过后，把这个文件复制到 `outputs/水野四季馆`，更新校验值。不要把任何测试世界或服务端文件加入 Git。
 
+### 雪镇群系与天气
+
+星灯雪镇的漫游手册 1.0.1 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
+
+在 `work/atrium` 已具备雪镇本地构建数据的情况下，可以用 `python noel_delivery.py winter weather check` 从当前交付地图生成候选文件并验证。完整重建时 `test` 和 `pack` 也会在独立副本上执行相同的群系转换。
+
+- `noel_climate.py` 将超平坦预设和现有区块的 [Data3D](https://minecraft.wiki/w/Bedrock_Edition_level_format) 同步到积雪平原（基岩版 `minecraft:ice_plains`，编号 12）。只接受本工程已验证过的平原或积雪平原调色板，保留高度图和其余数据库记录，关闭后重新打开逐条比对。
+- `weather` 在临时副本中启用 GameTest，在广场落点铺两层雪。模拟玩家核对群系、提交天气表单并往返两处建造场，服务端查询降水与放晴的结果。`check` 单独使用未启用实验的成品副本，核对群系、地图资源、装饰与地标。玩家已导入的世界不会随交付文件变化，测试时请导入新副本。
+
 ### 水野柔光材质
 
 单独生成材质时，在仓库根目录安装 Node.js 依赖（`npm ci`），进入 `work/atrium` 后运行 `python soft_vv.py`。它核对 `inputs/original.mcpack` 的 SHA-256，读取原图像素，由 `vv_materials.cjs` 用 pngjs 编码数值图层。颜色、透明度、动画顺序和原来的两张熔岩法线均保留。独立成品写入 `outputs/水野四季馆/Mizuno_Craft_Soft_VV_1.1.8.mcpack`。

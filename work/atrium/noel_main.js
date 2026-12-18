@@ -39,7 +39,7 @@ system.runInterval(()=>{
     for(const p of world.getAllPlayers()){
         if(!p.isValid||!p.hasTag("mzc_gallery_user"))continue;
         try{wander(p);caption(p);}catch{}
-        try{snow(p);}catch{} // A far edge of the street may still be loading.
+        try{snow(p);}catch{} // The snow globe's interior effect is player-local.
     }
 },8);
 system.runInterval(service,100);

@@ -2,9 +2,9 @@
 // globalThis.noelChoose(p,title,rows). Keep native form construction, click
 // dispatch, the callbacks and their asynchronous travel logic intact.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
-import {Direction,GameMode,ItemStack,system,world} from "@minecraft/server";
+import {BlockPermutation,Direction,GameMode,ItemStack,system,world} from "@minecraft/server";
 import {CATALOG,HALLS,PANELS,TRACKS} from "./data.js";
-import {findRows,main} from "./menu.js";
+import {findRows,main,settings} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
 import {phase,perform} from "./show.js";
@@ -29,8 +29,14 @@ globalThis.noelChoose=(p,title,rows)=>{
     return {canceled:false,selection};
 };
 
-async function test(){
+async function test(weatherOnly=false){
     const d=world.getDimension("overworld"),start=HALLS[0][4][1];
+    if(weatherOnly){
+        // Force the two-layer case instead of relying on random snowfall.
+        const pad=d.getBlock({x:0,y:64,z:20});
+        check(pad.isAir||pad.typeId==="minecraft:snow_layer","blocked spawn");
+        pad.setPermutation(BlockPermutation.resolve("minecraft:snow_layer",{height:1}));
+    }
     const p=spawnSimulatedPlayer({x:.5,y:64,z:20.5,dimension:d},"NoelGuest",GameMode.Creative);
     const bag=()=>p.getComponent("minecraft:inventory").container;
     async function until(condition,label){
@@ -58,18 +64,44 @@ async function test(){
         await wait(7);
     }
     async function reach(dest,zone){
-        await until(()=>near(p,dest)&&here(p)===zone,"destination "+zone+" "+dest);
+        const [x,y,z]=dest;
+        const tile=()=>d.getBlock({x:Math.floor(x),y:Math.floor(y),z:Math.floor(z)});
+        const layers=b=>b.typeId==="minecraft:snow_layer"?b.permutation.getState("height")+1:0;
+        const arrived=()=>here(p)===zone&&Math.hypot(p.location.x-x,p.location.z-z)<.2
+            &&near(p,[x,Math.max(y,Math.floor(y)+layers(tile())/8),z]);
+        await until(arrived,"destination "+zone+" "+dest);
         await wait(5);
         const song=zone===10?"coda":TRACKS[zone][0];
         check(testSong(p)===song+":"+volume(p),"music "+zone+" "+song);
-        const b=d.getBlock({x:Math.floor(dest[0]),y:dest[1],z:Math.floor(dest[2])});
-        check(b.isAir&&b.above().isAir&&!b.below().isAir&&!b.below().isLiquid,"unsafe landing "+dest);
+        const b=tile(),depth=layers(b);
+        check(arrived()&&(b.isAir||depth)&&b.above().isAir&&(depth<2||b.above(2).isAir)
+              &&!b.below().isAir&&!b.below().isLiquid,"unsafe landing "+dest);
     }
     try{
         await until(()=>prop(p,"checkedIn",false),"welcome");
         await reach(start,0);
         check(p.hasTag("mzc_gallery_user")&&bag().getItem(0)?.typeId===COMPASS,"starter compass");
         check(count(p)===0&&TRACKS.length>=10&&HALLS.length===10,"initial handbook");
+        // Build the real modal and substitute just the visitor's response.
+        const cycle=world.gameRules.doDayLightCycle;
+        const answer=(weather,effects)=>({canceled:false,formValues:[weather,effects,true,true,0,cycle]});
+        const biome=d.getBiome(p.location).id;
+        check(biome==="minecraft:ice_plains","spawn biome "+biome);
+        check(!world.gameRules.doWeatherCycle,"weather cycle");
+        await settings(p,()=>answer(1,false));
+        check(prop(p,"snow",true)===false,"independent globe and theatre effects");
+        await settings(p,()=>answer(0,true));
+        check(prop(p,"snow",false)===true,"restore personal effects");
+        await settings(p,()=>({canceled:true}));
+        // Bedrock ramps rainLevel over time. Query the settled state, not
+        // the previous weather on the first tick of the transition.
+        await wait(110);
+        log("WEATHER RAIN");
+        await wait(35);
+        await settings(p,()=>answer(2,true));
+        await wait(110);
+        log("WEATHER CLEAR");
+        await wait(35);
         for(const kind of ["guide","music","studio","search"]){
             const panel=PANELS.find(([x,y,z,id])=>Math.abs(x)<12&&z===17&&id===kind);
             check(panel&&d.getBlock({x:panel[0],y:panel[1],z:panel[2]}).typeId.endsWith("_sign"),kind+" panel");
@@ -85,10 +117,12 @@ async function test(){
             await wait(3);
             await use(0,sign,Direction.South);
             await reach(dest,9);
+            check(d.getBiome(p.location).id===biome,"wrong biome at "+kind);
             await use(0,{x:384,y:63,z:x<0?66:-110},Direction.Up,true);
             await reach(start,0);
             log(kind+" spawn sign and return OK");
         }
+        if(weatherOnly)return {weather:true,biome};
 
         // Release sneak, let the last sign's interaction cooldown expire and
         // aim at the paving before opening the regular compass menu.
@@ -260,6 +294,6 @@ async function test(){
     }finally{if(p.isValid)p.disconnect();}
 }
 system.afterEvents.scriptEventReceive.subscribe(e=>{
-    if(e.id==="seasons:noel"&&e.message==="test")
-        test().then(r=>log("SUCCESS "+JSON.stringify(r))).catch(err=>log("FAIL "+err+" "+err.stack));
+    if(e.id==="seasons:noel"&&["test","weather"].includes(e.message))
+        test(e.message==="weather").then(r=>log("SUCCESS "+JSON.stringify(r))).catch(err=>log("FAIL "+err+" "+err.stack));
 });
