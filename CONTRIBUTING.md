@@ -42,7 +42,15 @@ python tools/gallery.py
 
 从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，装饰包沿用稳定版 `@minecraft/server` 2.12.0。
 
-放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 72 种原版物品，并检查 105 个目标 ID 能否解析。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。仅有改名配方的 CIT 装饰应保留原来的选择方式。
+放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 60 种会转换的原版物品，并检查 72 个目标 ID 能否解析。另测 16 种应保持原版的物品以及骨粉催长的高海草。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。
+
+## 原版方块随机纹理
+
+`packs/RP` 已整合水野工艺 1.21.110 的完整材质和 Java 随机款。合作项目沿用原有的清单、图标、中英文装饰名称和 BP 依赖。合入新材质时按键合并 `blocks.json`、`textures/terrain_texture.json` 和 `textures/flipbook_textures.json`，保留 `mzc:` 方块、`mzc_` 贴图和仍在使用的动画。相同纹理在普通石砖、虫蚀变种与旧版石砖索引中使用相同的顺序和权重。
+
+运行 `python tools/check_random_textures.py` 检查权重、路径、切面、双格上下半与水生动画。进入游戏时只启用本项目的配套 BP 和 RP，在不同坐标连续放置多块砂砾和蛋糕，再观察高海草接缝及海带茎错帧。服务器测试无法验证客户端选图。
+
+旧地图的展品编号仍由 `work/atrium/build/CAT.json` 和 `HINTS.json` 保存。构建小馆时按现有 BP 过滤已撤下的展品。复现已发布的星灯雪镇和四季馆时应使用对应历史版本的代码和资源，避免引用已移除的方块。
 
 运行 `python work/atrium/roomtest.py` 在暖木陈列馆副本中验证茶室里的原版书架和陶瓦不被替换、玩家新放的青色玻璃能连纹，以及[个人开关](docs/decor.md#原版方块自动转换)只影响后续放置。
 

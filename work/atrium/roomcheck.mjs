@@ -80,6 +80,12 @@ await app.link(name=>name==='./catalog.js'?catalog:new vm.SyntheticModule(Object
 },{context}));
 await app.evaluate();
 const {CAT,TAKE,G,VERSION} = catalog.namespace;
+// The six hidden infested variants were the last BP-only blocks.
+const blockIds=fs.readdirSync(new URL('../../packs/BP/blocks/',import.meta.url))
+  .filter(file=>file.endsWith('.json')).map(file=>file.slice(0,-5));
+assert.deepEqual(Object.keys(CAT).sort(),blockIds.sort());
+assert.ok(G.every(group=>group.keys.length>0&&group.id!=='je_food'));
+assert.ok(Object.keys(catalog.namespace.HINTS).every(key=>key in CAT));
 const VASES = Array.from(catalog.namespace.VASES);
 assert.equal(new Set(VASES).size,12);
 assert.equal(Object.values(catalog.namespace.HINTS).filter(x=>x.includes("剪刀取叶")).length,7);
@@ -465,6 +471,8 @@ for(let p=0;p<pages;p++){
 }
 assert.equal(upright,WALL.length);
 assert.equal(page().id,'life');
+assert.equal(placed[6].key,'cake_1');
+assert.equal(catalog.namespace.HINTS.cake_1,'品尝');
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(page(),{id:'wall',index:pages-1});
 checkUpright();
@@ -605,12 +613,14 @@ assert.ok(messages.some(t=>t.includes('旅人工坊')));
 assert.ok(click('minecraft:paper'));
 assert.deepEqual(placed.map(v=>v.key),fair);
 // An older save can resume on a retired page. Keep the shelves intact until the visitor changes pages.
-props.set('mzc:catalog',JSON.stringify({id:'full',index:0}));
-placed.length=0;
-events.spawn({player,initialSpawn:true});
-assert.equal(placed.length,0);
-assert.ok(click('minecraft:feather'));
-assert.deepEqual(placed.map(v=>v.key),street);
+for (const id of ['full','je_food']) {
+  props.set('mzc:catalog',JSON.stringify({id,index:0}));
+  placed.length=0;
+  events.spawn({player,initialSpawn:true});
+  assert.equal(placed.length,0);
+  assert.ok(click('minecraft:feather'));
+  assert.deepEqual(placed.map(v=>v.key),street);
+}
 player.isSneaking=true;
 for(const key of Object.keys(CAT)){
   const expected='mzc:'+(TAKE[key]||key);
