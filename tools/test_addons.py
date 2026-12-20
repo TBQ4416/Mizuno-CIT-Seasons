@@ -1,0 +1,191 @@
+"""Offline regression for the four packaged add-ons. Run after building all targets."""
+import io
+import json
+import re
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+
+def check(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def read_addon(dist, kind):
+    # Old Life archives also used Mizuno_CIT_* and can have a higher version.
+    manifest = dist / "packs" / kind / "BP/manifest.json"
+    version = ".".join(map(str, json.loads(manifest.read_bytes())["header"]["version"]))
+    path = dist / f"Mizuno_{kind}_{version}.mcaddon"
+    check(path.is_file(), f"Build {kind} before running this test")
+    packs = {}
+    with ZipFile(path) as addon:
+        for part in addon.namelist():
+            with ZipFile(io.BytesIO(addon.read(part))) as pack:
+                role = json.loads(pack.read("manifest.json"))["modules"][0]["type"]
+                packs[role] = {p: pack.read(p) for p in pack.namelist() if not p.endswith("/")}
+    return packs["data"], packs["resources"]
+
+
+def fields(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield key, value
+            yield from fields(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from fields(item)
+
+
+def definitions(files, prefix):
+    for path, data in files.items():
+        if path.startswith(prefix + "/") and path.endswith(".json"):
+            yield json.loads(data)
+
+
+def unique(values, label):
+    values = list(values)
+    check(len(values) == len(set(values)), f"Duplicate {label}")
+    return set(values)
+
+
+def audit(kind, bp, rp):
+    blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
+    items = [d["minecraft:item"] for d in definitions(bp, "items")]
+    ids = unique((b["description"]["identifier"] for b in blocks), "block")
+    held = unique((i["description"]["identifier"] for i in items), "item")
+    check({k for k in json.loads(rp["blocks.json"]) if k.startswith("mzc:")} == ids, "RP block list")
+    for locale in ("en_US", "zh_CN"):
+        labels = set(re.findall(r"^tile\.(mzc:\w+)\.name=", rp[f"texts/{locale}.lang"].decode("utf-8-sig"), re.M))
+        check(ids == labels, f"{locale} block names: {ids ^ labels}")
+
+    models = unique((g["description"]["identifier"] for d in definitions(rp, "models/blocks")
+                     for g in d["minecraft:geometry"]), "geometry")
+    terrain = json.loads(rp["textures/terrain_texture.json"])["texture_data"]
+    icons = json.loads(rp.get("textures/item_texture.json", b"{}")).get("texture_data", {})
+    for key, entry in (terrain | icons).items():
+        for path in re.findall(r'"(textures/[^"]+)"', json.dumps(entry)):
+            check(path + ".png" in rp or path + ".tga" in rp, f"{key} missing image {path}")
+    for key, value in fields(blocks + items):
+        if key in ("minecraft:geometry", "geometry"):
+            name = value if isinstance(value, str) else value["identifier"]
+            check(name in models, f"Missing geometry {name}")
+        elif key == "texture":
+            # The legacy full RP resolves some vanilla inventory icons from Bedrock.
+            check(value in terrain or (kind == "Life" and not value.startswith("mzc_")), f"Missing tile {value}")
+        elif key == "minecraft:loot":
+            check(value in bp, f"Missing loot table {value}")
+        elif key == "minecraft:block_placer":
+            check(value["block"] in ids, f"Invalid placer {value}")
+        elif key == "minecraft:icon":
+            for icon in [value] if isinstance(value, str) else value["textures"].values():
+                check(icon in icons, f"Missing item icon {icon}")
+
+    recipes = []
+    for doc in definitions(bp, "recipes"):
+        rule, = (v for k, v in doc.items() if k.startswith("minecraft:recipe_"))
+        recipes.append(rule["description"]["identifier"])
+        for key, value in fields(rule):
+            if key in ("item", "input", "output") and isinstance(value, str) and value.startswith("mzc:"):
+                check(value in ids | held, f"Unknown ingredient or result {value}")
+    sources, mapped = [], []
+    for path, data in bp.items():
+        if not path.endswith("/model_materials.js"):
+            continue
+        raw = re.split(r"\bmaterialPairs\s*=\s*", data.decode("utf-8-sig"), 1)[1]
+        for source, target, *count in json.JSONDecoder().raw_decode(raw)[0]:
+            sources.append(source)
+            check(target in held, f"Missing inventory item {target}")
+            mapped.extend(target if not i else f"{target}_{i}" for i in range((count or [1])[0]))
+
+    expected = {"CTM": (30, 30, 53), "3D": (34, 25, 13), "CIT": (960, 0, 2), "Life": (1024, 55, 68)}
+    actual = len(ids), len(sources), len(recipes)
+    check(actual == expected[kind], f"{kind} blocks, materials, recipes: {actual}")
+    if kind in ("CIT", "Life"):
+        catalog = json.loads(bp["item_catalog/crafting_item_catalog.json"])["minecraft:crafting_items_catalog"]
+        decor = unique((i for c in catalog["categories"] for g in c["groups"] for i in g["items"]), "catalog entry")
+        check(len(decor) == 881 and decor <= ids, "Creative inventory lost CIT decorations")
+        check({"mzc:apple_0", "mzc:glass_bottle_0", "mzc:terracotta_0", "mzc:oak_fence_0"} <= decor,
+              "A prefix-based filter removed CIT blocks")
+        check({"mzc:rotator", "mzc:wall_rotator"} <= held, "Missing rotators")
+        check({"scripts/glass.js", "scripts/rotate.js", "scripts/wall.js"} <= bp.keys()
+              and {"materials/entity.material", "entity/glass_shell.entity.json",
+                   "textures/particle/soda_market.png", "textures/particle/winter_fair.png"} <= rp.keys(),
+              "Missing CIT glass, wall art or seasonal particles")
+        flips = json.loads(rp["textures/flipbook_textures.json"])
+        check(sum(f["atlas_tile"].startswith("mzc_") for f in flips) == 11, "Missing CIT animations")
+    else:
+        check("item_catalog/crafting_item_catalog.json" not in bp, "Unexpected creative catalog")
+    if kind != "Life":
+        check(not any(p.startswith(("ui/", "textures/ui/", "font/", "models/mobs.json")) for p in rp),
+              "Global base assets leaked into a standalone RP")
+    if kind == "CIT":
+        check(all(k.startswith("mzc_") for k in terrain), "Vanilla terrain overrides in CIT")
+    if kind in ("3D", "Life"):
+        block_map = json.loads(rp["blocks.json"])
+        for source in sources:
+            name = source.removeprefix("minecraft:")
+            if name.endswith(("_fence", "fence_gate")) or name in ("bookshelf", "crafting_table"):
+                check(name in block_map, f"Missing vanilla appearance for {name}")
+                texture = block_map[name]["textures"]
+                for key in texture.values() if isinstance(texture, dict) else [texture]:
+                    check(key in terrain, f"Missing appearance {key} for {name}")
+    if kind in ("CTM", "Life"):
+        check("scripts/ctm.js" in bp and "block_culling/mzc_ctm_glass.json" in rp, "Missing CTM seams")
+        check({"oak_planks", "coarse_dirt", "gravel", "stone_bricks", "cobblestone_mossy"} <= terrain.keys(),
+              "Missing CTM terrain variants")
+    if kind in ("3D", "Life"):
+        check({"scripts/rail.js", "scripts/placement.js", "feature_rules/mix_plant_pass.json"} <= bp.keys()
+              and "waterlily" in json.loads(rp["blocks.json"]),
+              "Missing native vegetation")
+    replacements = unique(mapped, "replacement")
+    check(replacements <= ids and (kind not in ("3D", "CTM") or ids == replacements), "Replacement registry")
+    return dict(blocks=ids, items=held, materials=unique(sources, "material"), models=models,
+                terrain=set(terrain), icons=set(icons), recipes=unique(recipes, "recipe"))
+
+
+def check_composition(pairs):
+    from addons import BP, RP, compose, standalone
+
+    life = pairs["Life"]
+    expected = standalone(life)
+    modules = {k: pairs[k] for k in expected}
+    check(modules == expected, "The three archived pairs differ from the shared source")
+    check(compose(life, modules, expected) == life, "Lossy round trip")
+    # A local art change should reach Life, but ambiguous script edits must fail.
+    ctm = modules["CTM"]
+    tile = "textures/blocks/mzc/ctm/blue_3.png"
+    ctm[RP][tile] = ctm[RP]["textures/blocks/mzc/ctm/red_3.png"]
+    check(compose(life, modules, expected)[RP][tile] == ctm[RP][tile], "CTM edit lost")
+    ctm[BP]["scripts/rail_inventory.js"] += b"\n"
+    try:
+        compose(life, modules, expected)
+    except ValueError as error:
+        check("rail_inventory.js" in str(error), str(error))
+    else:
+        raise ValueError("Conflicting inventory scripts accepted")
+
+
+def main(dist):
+    from addons import BP, RP
+
+    pairs = {}
+    combined = {}
+    for kind in ("CTM", "3D", "CIT", "Life"):
+        bp, rp = read_addon(dist, kind)
+        pairs[kind] = {BP: bp, RP: rp}
+        stats = audit(kind, bp, rp)
+        for category, names in stats.items():
+            known = combined.setdefault(category, set())
+            if kind != "Life":
+                check(not known & names, f"{kind} conflicts in {category}: {known & names}")
+                known.update(names)
+            elif category in ("blocks", "items", "materials", "recipes"):
+                check(known == names, f"Life mismatch in {category}: {known ^ names}")
+        print(f"{kind}: {len(stats['blocks'])} blocks, {len(stats['materials'])} materials, "
+              f"{len(stats['recipes'])} recipes")
+    check_composition(pairs)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "dist")

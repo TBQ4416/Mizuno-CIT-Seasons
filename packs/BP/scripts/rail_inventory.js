@@ -3,6 +3,7 @@ import {GameMode, ItemLockMode, ItemStack, system, world} from "@minecraft/serve
 // The inventory model is independent of the placed model. Only these paired
 // items are safe to put on the native block_placer path.
 export function installModelInventory(models) {
+    const hasFences = [...models.keys()].some(id=>id.endsWith("_fence"));
     const toModel = new Map();
     const toVanilla = new Map();
     const afterFence = new Map();
@@ -28,7 +29,7 @@ export function installModelInventory(models) {
         if (p.hasTag("mzc_keep_vanilla") || usingStation.has(p.id)) return toVanilla;
         const mode = p.getGameMode();
         if (mode!==GameMode.Survival && mode!==GameMode.Creative) return;
-        return p.hasTag("mzc_fence_after") ? afterFence : toModel;
+        return hasFences && p.hasTag("mzc_fence_after") ? afterFence : toModel;
     }
     function plain(item) {
         return !item.nameTag && !item.getLore().length && !item.keepOnDeath &&
@@ -89,7 +90,7 @@ export function installModelInventory(models) {
     // Keep the previous single-stack comparison command. Do not immediately
     // flip that very same slot back in response to our own inventory event.
     const manual = new Map();
-    system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity:p})=>{
+    if (hasFences) system.afterEvents.scriptEventReceive.subscribe(({id,message,sourceEntity:p})=>{
         if (id!=="mzc:fence" || message.trim()!=="swap" || !p?.isValid || p.typeId!=="minecraft:player") return;
         if (![GameMode.Survival,GameMode.Creative].includes(p.getGameMode())) return;
         const bag = inventory(p), index = p.selectedSlotIndex;
@@ -126,7 +127,7 @@ export function installModelInventory(models) {
             const station=usingStation.get(p.id);
             // Closing a destroyed interface or leaving its dimension need not
             // send a close event. Never strand a player in workstation mode.
-            if (station && (!station.isValid || !stations.has(station.typeId) ||
+            if (station && (!station.isValid || !isStation(station) ||
                 station.dimension.id!==p.dimension.id ||
                 Math.hypot(station.x+.5-p.location.x,station.y+.5-p.location.y,station.z+.5-p.location.z)>10))
                 usingStation.delete(p.id);
@@ -141,15 +142,18 @@ export function installModelInventory(models) {
     const opened = new Set();
     // Let native station UIs, including renaming and repair, see actual vanilla
     // stacks. Never rewrite the contents of the workstation itself.
-    const stations = new Set(["minecraft:crafting_table","mzc:je_crafting_table",
+    const stations = new Set(["minecraft:crafting_table",
         "minecraft:furnace","minecraft:lit_furnace","minecraft:smoker","minecraft:lit_smoker",
         "minecraft:blast_furnace","minecraft:lit_blast_furnace","minecraft:stonecutter_block",
         "minecraft:anvil","minecraft:chipped_anvil","minecraft:damaged_anvil",
         "minecraft:enchanting_table","minecraft:smithing_table","minecraft:crafter"]);
+    // The optional 3D workbench should expose native ingredients from
+    // both packs, without looking up an identifier owned by another BP.
+    const isStation = block=>stations.has(block.typeId) || block.hasTag("mzc:workstation");
     world.afterEvents.blockContainerOpened.subscribe(({block,openSource})=>{
         const player = openSource?.entity;
         if (!block.isValid || !player?.isValid || player.typeId!=="minecraft:player") return;
-        if (stations.has(block.typeId)) {
+        if (isStation(block)) {
             usingStation.set(player.id,block);
             refresh(player);
             return;

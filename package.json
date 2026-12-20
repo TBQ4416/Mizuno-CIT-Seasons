@@ -9,7 +9,12 @@
     "recipes:check": "node tools/sync_recipes.mjs --check",
     "recipes:watch": "node tools/sync_recipes.mjs --watch",
     "test:recipes": "node --test tools/recipe_pairs.test.mjs",
-    "test": "npm run check:changelog && npm run test:recipes && cd work/atrium && node capcheck.cjs",
+    "icon": "node tools/pack_icon.cjs",
+    "icons": "npm run icon -- CTM packs/BP/blocks/glass_blue.json packs/modules/CTM/pack_icon.png && npm run icon -- 3D packs/BP/blocks/je_bookshelf.json packs/modules/3D/pack_icon.png && npm run icon -- CIT packs/BP/blocks/apple_0.json packs/modules/CIT/pack_icon.png --yaw 180",
+    "addons": "python tools/project.py addon --pack all",
+    "test:icons": "node --test tools/pack_icon.test.cjs",
+    "test:addons": "python tools/project.py check --pack all && python tools/test_addons.py",
+    "test": "npm run check:changelog && npm run test:recipes && npm run test:icons && cd work/atrium && node capcheck.cjs",
     "test:guide": "python tools/project.py textures && cd work/atrium && node --experimental-vm-modules control.mjs",
     "test:browser": "node work/atrium/noel_atlas_test.cjs"
   },

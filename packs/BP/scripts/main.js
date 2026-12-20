@@ -4,6 +4,7 @@ import "./mount.js";
 import "./decor.js";
 import "./rail.js";
 import "./ctm.js";
+import "./model_placement.js";
 import "./placement.js";
 import "./living.js";
 import "./leaf.js";

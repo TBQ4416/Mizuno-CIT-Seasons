@@ -1,38 +1,16 @@
 """Check all animated prints using a disposable copy of the packaged small gallery."""
-import io
 import json
-import struct
 import time
 
-from baker import BP, D, OUT, WORK, Session, manifest, nbt, newdir, read, save, unzip
+from baker import WORK, Session, gallery_copy, save
 
 
 def test():
-    version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    w = newdir("prints")
-    unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", w)
-    (w/"db").mkdir(exist_ok=True)
-    dat = w/"level.dat"
-    level = nbt(dat)
-    assert int(level["RandomSeed"]) == 23072016 and not any(level.get("experiments", {}).values())
-    level["experiments"] = nbt(D.parent/"bed121/lab.dat")["experiments"]
-    raw = io.BytesIO()
-    level.write(raw, byteorder="little")
-    save(dat, struct.pack("<II", 10, len(raw.getvalue()))+raw.getvalue())
-
+    w = gallery_copy("prints", "Gallery print test", "printtest.js")
     packs = w/"behavior_packs"
     temp = packs/"test"
-    m = manifest("Gallery print test", "temporary/prints")
-    deps = read(packs/"mzc/manifest.json")["dependencies"]
-    m["dependencies"][0] = next(d for d in deps if d.get("module_name") == "@minecraft/server")
-    m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-    save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/"printtest.js").read_bytes())
     save(temp/"scripts/catalog.js", (packs/"guide/scripts/catalog.js").read_bytes())
     save(temp/"scripts/canvas_data.js", (packs/"mzc/scripts/canvas_data.js").read_bytes())
-    stack = read(w/"world_behavior_packs.json")
-    stack.append(dict(pack_id=m["header"]["uuid"], version=m["header"]["version"]))
-    save(w/"world_behavior_packs.json", stack)
 
     def run(s):
         s.command("tickingarea add -15 -60 -31 15 -54 10 prints true")

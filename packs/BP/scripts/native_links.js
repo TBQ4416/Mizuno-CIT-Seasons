@@ -37,14 +37,21 @@ export function beamGlass(event) {
 }
 export function installNativeLinks(originals) {
     for (const [id,source] of originals) if (source.endsWith("_stained_glass")) glass.set(id,source);
+    // Each standalone pack may own just one kind of link. An empty
+    // includeTypes filter must never turn into an unfiltered beacon scan.
     const colors=[...glass.keys()];
+    const shelves=[...originals.values()].includes(shelf);
+    const blockTypes=[];
+    if (shelves) blockTypes.push(table);
+    if (colors.length) blockTypes.push(beacon);
+    if (!blockTypes.length) return;
     function connect({block}) {
         if (!block.isValid) return;
-        if (block.typeId===table) {
+        if (shelves && block.typeId===table) {
             for (const other of ring(block,1)) {
                 if (other && originals.get(other.typeId)===shelf) other.setType(shelf);
             }
-        } else if (block.typeId===beacon) {
+        } else if (colors.length && block.typeId===beacon) {
             for (const pos of column(block,block.y+1,block.dimension.heightRange.max-1,colors)) {
                 const tile=block.dimension.getBlock(pos);
                 const source=glass.get(tile?.typeId);
@@ -52,7 +59,7 @@ export function installNativeLinks(originals) {
             }
         }
     }
-    world.afterEvents.playerPlaceBlock.subscribe(connect,{blockTypes:[table,beacon]});
+    world.afterEvents.playerPlaceBlock.subscribe(connect,{blockTypes});
     // Also handle tables/beacons already present in upgraded worlds.
     world.afterEvents.blockContainerOpened.subscribe(connect);
 }

@@ -51,6 +51,45 @@ def newdir(key):
  p.mkdir(parents=True)
  save(WORK/(key+'.txt'),p.name)
  return p
+def gallery_copy(key,title,script):
+ """Check the packaged gallery before installing GameTest in a disposable copy."""
+ version=read(BP/'manifest.json')['header']['version']
+ name='Mizuno_Gallery_'+'.'.join(map(str,version))+'.mcworld'
+ archive=ROOT/'dist'/name
+ if not archive.is_file():archive=OUT/name
+ if not archive.is_file():raise FileNotFoundError(f'Build {name} with python tools/gallery.py')
+ world=newdir(key)
+ unzip(archive,world)
+ (world/'db').mkdir(exist_ok=True)
+ bp=read(world/'behavior_packs/mzc/manifest.json')
+ assert bp['header']['version']==version,archive
+ deps=bp['dependencies']
+ assert not any(d.get('module_name')=='@minecraft/server-gametest' for d in deps),archive
+ server,=[d for d in deps if d.get('module_name')=='@minecraft/server']
+ beta=server['version'].endswith('-beta')
+ dat=world/'level.dat'
+ level=nbt(dat)
+ assert int(level['RandomSeed'])==23072016 and int(level['GameType'])==1
+ assert str(level['LevelName'])==(world/'levelname.txt').read_text('utf8')
+ flags=('gametest','experiments_ever_used','saved_with_toggled_experiments')
+ enabled={k for k,v in level.get('experiments',{}).items() if v}
+ assert enabled==(set(flags) if beta else set()),(archive,server,enabled)
+ if not beta:
+  # Stable deliveries have the experiments disabled. Enable only the three
+  # Beta API flags required by the test driver in this extracted world.
+  settings=level.setdefault('experiments',nb.Compound())
+  for flag in flags:settings[flag]=nb.Byte(1)
+  raw=io.BytesIO()
+  level.write(raw,byteorder='little')
+  save(dat,struct.pack('<II',10,len(raw.getvalue()))+raw.getvalue())
+ temp=world/'behavior_packs/test'
+ m=manifest(title,'temporary/'+key,deps=[{'module_name':'@minecraft/server-gametest','version':'1.0.0-beta'}])
+ m['dependencies'][0]=server
+ save(temp/'manifest.json',m)
+ save(temp/'scripts/main.js',(D/script).read_bytes())
+ packs=world/'world_behavior_packs.json'
+ save(packs,read(packs)+[reference(temp)])
+ return world
 def stack(world,bp,rp):
  for k,items in [('behavior',bp),('resource',rp)]:
   refs=[]

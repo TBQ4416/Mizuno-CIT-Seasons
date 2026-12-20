@@ -1,0 +1,65 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mizuno 16 Craft BE 3D",
+    "description": "Conversion of Mizuno's 16 Craft Java Edition 3D_1.20.4",
+    "uuid": "755cb319-ee51-5067-808a-97b42a4cdc70",
+    "version": [
+      1,
+      0,
+      1
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "description": "Conversion of Mizuno's 16 Craft Java Edition 3D_1.20.4",
+      "type": "data",
+      "uuid": "d5800eda-1132-5cb0-bf38-42b440a2460c",
+      "version": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "description": "Script resources",
+      "language": "javascript",
+      "type": "script",
+      "uuid": "e3254236-04da-503d-8543-4b7906da5fcc",
+      "version": [
+        1,
+        0,
+        1
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.13.0-beta"
+    },
+    {
+      "uuid": "eddbab51-cef9-5152-abe1-eb4b45d1b107",
+      "version": [
+        1,
+        0,
+        1
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "@Mizuno",
+      "@LingAic",
+      "@TBQ4416",
+      "@Fallen."
+    ],
+    "url": "https://github.com/TBQ4416/Mizuno-CIT-Seasons"
+  }
+}
