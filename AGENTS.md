@@ -3,7 +3,7 @@
 ## 本地开发
 
 - 本地调试和热更新时，直接修改 `%APPDATA%\Minecraft Bedrock\Users\Shared\games\com.mojang` 下的开发包。行为包在 `development_behavior_packs\MizunoSeasonsDev`，资源包在 `development_resource_packs\MizunoSeasonsDev`。
-- 仅做本地修改时，改完并验证开发包即可。不用仓库副本覆盖 dev 目录，不改普通安装包和存档，不提交或推送。
+- 仅做本地修改时，直接修改并验证开发包，同时在项目根目录更新 `changelog.txt`。不用仓库副本覆盖 dev 目录，不改普通安装包和存档，不提交或推送。
 - 需要打包或提交时，先核对差异，再将本次改动同步到仓库的 `packs/BP` 和 `packs/RP`。开发包与仓库包各自保留原有 UUID 和配套依赖，开发版名称前缀只留在本地。
 
 ## BP 和 RP 的 manifest.json 版本号
@@ -17,6 +17,12 @@
 | 微调或修复 Bug | `c` 加 1 | 1.2.34 |
 
 同步更新配套 BP、RP 的 `header.version`、各项 `modules[].version` 和按 UUID 引用对方的 `dependencies[].version`。项目升版时保持 `format_version`、`min_engine_version` 和 Script API 依赖版本不变。仅修改文档时无需升版。
+
+## 更新日志
+
+- 每次更新都要写项目根目录的 `changelog.txt`，包括仅在本地 dev 目录完成的改动、微调、修复和文档更新。
+- 用中文记录日期、版本或“未发布”状态、具体改动和用户影响。涉及兼容性变化时，写明旧存档受影响的范围和处理办法。新记录放在最上方，保留历史记录。
+- 仅本地更新时，日志也只保留在本地。提交时核对本次改动与日志一致，将对应记录随改动一起提交。仅更新日志无需另写一条记录或升级版本。
 
 ## 仓库交付
 
