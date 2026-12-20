@@ -20,13 +20,33 @@ def upgrade(base):
     block = doc["minecraft:block"]
     key = block["description"]["identifier"]
     assert key.startswith("mzc:je_") and key.endswith(("_fence", "_fence_gate"))
-    block["description"].pop("menu_category")  # The item supplies this entry.
+    # Expose only the vanilla item in the creative catalogue.
+    block["description"].pop("menu_category")
     c = block["components"]
     kind = key.split("mzc:je_")[1].split("_fence")[0]
+    gate = key.endswith("_gate")
+    brick = key == "mzc:je_nether_brick_fence"
+    name = "fence_gate" if key == "mzc:je_oak_fence_gate" else key.removeprefix("mzc:je_")
+    c["minecraft:loot"] = f"loot_tables/mzc/vanilla/{name}.json"
+    c["minecraft:item_visual"] = {
+        "geometry": "geometry.mzc.je_gate_inventory" if gate else "geometry.mzc.je_fence_inventory",
+        "material_instances": {"*": {"texture": "fence_" + kind,
+                                     "render_method": "alpha_test_single_sided" if gate else "blend",
+                                     "face_dimming": True, "ambient_occlusion": 1}},
+    }
+    # Match the vanilla blast threshold and slower bare-hand breaking of brick.
+    c["minecraft:destructible_by_explosion"] = {"explosion_resistance": 30 if brick else 15}
+    if brick:
+        c["minecraft:destructible_by_mining"] = {
+            "base_time_to_destroy": 20 / 3,
+            "item_specific_speeds": [{"item": {"tags": "q.any_tag('minecraft:is_pickaxe')"},
+                                      "destroy_speed": 2}],
+        }
     c["minecraft:map_color"] = MAP_COLORS[kind]
     c["minecraft:destruction_particles"] = {"particle_count": 48}
     c["minecraft:precipitation_interactions"] = {"precipitation_behavior": "obstruct_rain_accumulate_snow"}
-    if key.endswith("_gate"):
+    if gate:
+        block["description"]["traits"]["minecraft:placement_direction"]["y_rotation_offset"] = 180
         c["minecraft:map_color"] = {"crimson": "#943f61", "warped": "#3a8e8c"}.get(kind, MAP_COLORS[kind])
         c.pop("minecraft:tick")
         c["minecraft:neighbor_change"] = {"neighbor_directions": ["north", "east", "south", "west"]}
@@ -40,7 +60,6 @@ def upgrade(base):
                 "components": {"minecraft:connection_rule": {"accepts_connections_from": "all",
                                                               "enabled_directions": ends}}
             })
-    brick = key == "mzc:je_nether_brick_fence"
     c["minecraft:instrument_sound"] = {"up": "note.bd" if brick else "note.bassattack"}
     if combustible(key):
         c["minecraft:flammable"] = {"catch_chance_modifier": 5, "destroy_chance_modifier": 20,
@@ -63,7 +82,7 @@ def item(base):
     if combustible(key):
         components["minecraft:fuel"] = {"duration": 15}
     return {"format_version": base["format_version"], "minecraft:item": {
-        "description": {"identifier": key, "menu_category": desc["menu_category"]},
+        "description": {"identifier": key, "menu_category": {"category": "none"}},
         "components": components
     }}
 

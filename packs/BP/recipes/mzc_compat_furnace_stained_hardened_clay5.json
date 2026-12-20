@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_furnace":{"description":{"identifier":"mzc:compat_furnace_stained_hardened_clay5"},"unlock":[{"item":"mzc:terracotta_lime"}],"tags":["furnace"],"input":"mzc:terracotta_lime","output":"minecraft:lime_glazed_terracotta","priority":560}}

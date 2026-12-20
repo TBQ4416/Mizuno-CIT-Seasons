@@ -1,0 +1,13 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:aggregate_feature": {
+    "description": {
+      "identifier": "mzc:mix_plants"
+    },
+    "features": [
+      "mzc:mix_short_grass",
+      "mzc:mix_fern"
+    ],
+    "early_out": "first_success"
+  }
+}

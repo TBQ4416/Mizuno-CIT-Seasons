@@ -5,12 +5,18 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "check:changelog": "node tools/check_changelog.mjs",
-    "test": "npm run check:changelog && cd work/atrium && node capcheck.cjs",
+    "recipes:sync": "node tools/sync_recipes.mjs",
+    "recipes:check": "node tools/sync_recipes.mjs --check",
+    "recipes:watch": "node tools/sync_recipes.mjs --watch",
+    "test:recipes": "node --test tools/recipe_pairs.test.mjs",
+    "test": "npm run check:changelog && npm run test:recipes && cd work/atrium && node capcheck.cjs",
     "test:guide": "python tools/project.py textures && cd work/atrium && node --experimental-vm-modules control.mjs",
     "test:browser": "node work/atrium/noel_atlas_test.cjs"
   },
   "devDependencies": {
-    "pngjs": "7.0.0",
-    "playwright-core": "1.66.0"
+    "acorn": "8.19.2",
+    "acorn-walk": "8.3.5",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0"
   }
 }

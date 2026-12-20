@@ -1,5 +1,6 @@
 """Rebuild the original one-room Bedrock gallery with the current CIT packs."""
 import argparse
+import io
 import json
 import os
 import re
@@ -16,7 +17,7 @@ RP = "resource_packs/mzc/"
 RETIRED_MODELS = {
     "je_cake", "je_coarse_dirt", "je_cracked_stone_bricks", "je_grass_block", "je_gravel",
     "je_kelp_plant", "je_large_fern", "je_mossy_stone_bricks", "je_seagrass", "je_tall_grass",
-    "je_tall_seagrass",
+    "je_tall_seagrass", "je_stone", "je_deepslate", "je_sculk", "je_dirt_path", "je_lily_pad",
 }
 # Place the most useful demonstrations at the centre of the front counter.
 VASE_ORDER = [
@@ -108,22 +109,37 @@ def check_bed_frames(bp, rp):
     print("Verified both model halves and texture references for all six bed frames")
 
 
+def gallery_level(raw, title, manifest):
+    """Keep world settings from the small template; enable only the API the pack uses."""
+    import nbtlib as nb
+
+    require(int.from_bytes(raw[4:8], "little") == len(raw)-8, "Invalid level.dat length")
+    level = nb.File.parse(io.BytesIO(raw[8:]), byteorder="little")
+    require(str(level["LevelName"]).endswith("1.2.5"), "Unexpected template level name")
+    level["LevelName"] = nb.String(title.decode("utf8"))
+    if any(d.get("module_name") == "@minecraft/server" and d["version"].endswith("-beta")
+           for d in manifest.get("dependencies", [])):
+        flags = level.setdefault("experiments", nb.Compound())
+        for key in ("experiments_ever_used", "saved_with_toggled_experiments", "gametest"):
+            flags[key] = nb.Byte(1)
+    stream = io.BytesIO()
+    level.write(stream, byteorder="little")
+    payload = stream.getvalue()
+    return raw[:4] + len(payload).to_bytes(4, "little") + payload
+
+
 def contents(packs=None):
     if packs is None:
         packs = load_packs(include_seasons=False)
     check_bed_frames(packs[BP], packs[RP])
     files = {prefix + k: v for prefix in ADDON.values() for k, v in packs[prefix].items()}
-    version = json.loads(files[BP+"manifest.json"])["header"]["version"]
+    manifest = json.loads(files[BP+"manifest.json"])
+    version = manifest["header"]["version"]
     number = ".".join(map(str, version))
     with ZipFile(BASE) as old:
         name = old.read("levelname.txt")
         updated = name.replace(b"1.2.5", number.encode())
-        level = old.read("level.dat")
-        # Bedrock's little endian NBT stores the UTF-8 length immediately before the name.
-        field = len(name).to_bytes(2, "little") + name
-        require(name.endswith(b"1.2.5") and level.count(field) == 1, "Unexpected template level name")
-        data = level[8:].replace(field, len(updated).to_bytes(2, "little") + updated)
-        files["level.dat"] = level[:4] + len(data).to_bytes(4, "little") + data
+        files["level.dat"] = gallery_level(old.read("level.dat"), updated, manifest)
         files["levelname.txt"] = updated
         m = json.loads(old.read(GUIDE+"manifest.json"))
         for node in [m["header"], *m["modules"]]:

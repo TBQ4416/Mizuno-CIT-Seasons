@@ -1,14 +1,14 @@
-"""Derive the expected placement results from the shipped blocks, independently of the script."""
+"""Check the block catalogue independently, then drive the isolated GameTest world."""
+import argparse
+import json
 import re
 from collections import defaultdict
 
 from common import BP, js, read
-from railtest import run_test
 
 
-def test():
-    aliases = dict(oak_fence_gate='fence_gate', grass='short_grass', dirt_path='grass_path',
-                   lily_pad='waterlily')
+def placement_cases():
+    aliases = dict(oak_fence_gate='fence_gate', grass='short_grass')
     cases = defaultdict(list)
     for path in sorted((BP/'blocks').glob('*.json')):
         block = read(path)['minecraft:block']
@@ -25,10 +25,41 @@ def test():
         else:
             continue
         cases[source].append(target)
-    assert len(cases) == 60 and sum(map(len, cases.values())) == 72
-    run_test('placementtest', {'placed': 60, 'models': 72, 'vanilla': 17},
+    assert len(cases) == 55 and sum(map(len, cases.values())) == 64
+    assert {k: len(v) for k, v in cases.items() if len(v) > 1} == {
+        'bookshelf': 3, 'fern': 5, 'short_grass': 4,
+    }
+    # Detect drift between placed models, their primary inventory items and
+    # the shared material registry without executing the behavior pack.
+    script = (BP/'scripts/model_materials.js').read_text('utf-8-sig')
+    rows, _ = json.JSONDecoder().raw_decode(script.split('export const materialPairs = ', 1)[1])
+    registered = {}
+    for vanilla, primary, *sizes in rows:
+        name = vanilla.removeprefix('minecraft:')
+        assert name not in registered and vanilla.startswith('minecraft:'), vanilla
+        registered[name] = [primary] + [f'{primary}_{i}' for i in range(1, sizes[0] if sizes else 1)]
+        item = read(BP / 'items' / (primary.removeprefix('mzc:') + '.json'))['minecraft:item']
+        placer = item['components']['minecraft:block_placer']
+        assert placer['block'] == item['description']['identifier'] == primary
+        assert placer['replace_block_item'] and placer['aligned_placement'] == (name not in ('fern', 'short_grass'))
+    assert registered == cases, 'Material registry differs from the independently derived block catalogue'
+    for family in ('stone', 'dirt_path', 'sculk', 'deepslate', 'lily_pad'):
+        assert not list((BP/'blocks').glob(f'je_{family}*.json')), family
+        assert not (BP/'items'/f'je_{family}.json').exists(), family
+    return cases
+
+
+def test(check_only=False):
+    cases = placement_cases()
+    if check_only:
+        print('55 native placers, 64 models, 5 retired families')
+        return
+    from railtest import run_test
+    run_test('placementtest', {'placed': 55, 'models': 64, 'vanilla': 21, 'planted': 36},
              {'scripts/cases.js': 'export const cases = ' + js(cases) + ';\n'})
 
 
 if __name__ == '__main__':
-    test()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Check definitions only, without running Bedrock.')
+    test(parser.parse_args().check)

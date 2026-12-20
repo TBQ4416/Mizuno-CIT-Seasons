@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import subprocess
 from pathlib import Path, PurePosixPath
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
@@ -57,6 +58,10 @@ def textures():
 def load_packs(*, include_seasons=False):
     # gallery.py and deliver.py explicitly request the two add-on packs.
     require(not include_seasons, "Use noel_delivery.py for the Christmas world")
+    # Sync only the BP being packaged. Historical packs predate the material map.
+    bp = PACKS["behavior_packs/mzc/"]
+    if (bp / "scripts/model_materials.js").is_file():
+        subprocess.run(["node", str(ROOT / "tools/sync_recipes.mjs"), "--bp", str(bp)], check=True)
     packs, headers = {}, {}
     for prefix, tree in PACKS.items():
         files = {}

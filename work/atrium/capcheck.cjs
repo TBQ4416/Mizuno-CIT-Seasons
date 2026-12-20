@@ -7,7 +7,7 @@ const python=process.env.PYTHON||(process.platform==='win32'?'python':'python3')
 const art=JSON.parse(execFileSync(python,['-B',path.join(__dirname,'check_art.py'),root],{encoding:'utf8'}));
 const read=p=>fs.readFileSync(path.join(root,p));
 const json=p=>JSON.parse(read(p));
-const src=read('BP/scripts/ctm.js').toString('utf8').replace('import { system, world, BlockVolume } from "@minecraft/server";','');
+const src=read('BP/scripts/ctm.js').toString('utf8').replace(/^import .*?;$/gm,'');
 const sys={runInterval(){},beforeEvents:{startup:{subscribe(){}}}};
 const {getIndex,ids}=Function("system",src+"\nreturn {getIndex,ids};")(sys);
 const terrain=json("RP/textures/terrain_texture.json").texture_data;
@@ -50,7 +50,7 @@ for(const id of ids){
  const o=json("BP/blocks/"+n+".json")["minecraft:block"];
  eq.deepEqual(new Set(o.components['minecraft:neighbor_change'].neighbor_directions),new Set(labels));
  const item=o.components["minecraft:item_visual"].material_instances;
- eq.ok(Object.values(item).every(i=>i.texture===tile(full?0:3)));
+ eq.ok(Object.values(item).every(i=>i.texture===color+"_stained_glass" && i.render_method==="blend"));
  const mats=[o.components[mat]];
  const rotations=[o.components[rotation]?.rotation??[0,0,0]];
  for(const p of o.permutations){

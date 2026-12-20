@@ -1,3 +1,4 @@
+import {beamGlass} from "./native_links.js";
 import { system, world, BlockVolume } from "@minecraft/server";
 
 // Direct neighbours are ordered Up, Down, North, South, West, East.
@@ -53,14 +54,10 @@ function touch(dim,p,full) {
     const count = offsets.length;
     for (let i=0;i<count;i++) if (full || i<6 || offsets[i][1]===0) queue(dim,shift(p,offsets[i]));
 }
-function update({dim,p}) {
-    const {min,max} = dim.heightRange;
-    if (p.y<min || p.y>=max) return true;
-    if (!dim.isChunkLoaded(p)) return false;
-    const block = dim.getBlock(p);
-    if (!block) return false;
-    const id = block.typeId;
-    if (!ids.has(id)) return true;
+// Use the same lookup on initial placement and when a neighbour changes.
+function connected(dim,p,perm) {
+    const {min,max}=dim.heightRange;
+    const id=perm.type.id;
     const isCyan = fullTiles.has(id);
     let complete = true;
     const index = getIndex(isCyan, delta => {
@@ -72,18 +69,32 @@ function update({dim,p}) {
     });
     // Do not erase an existing seam correction just because a neighbouring
     // chunk isn't loaded. Retry after the chunk becomes accessible.
-    if (!complete) return false;
-    let perm = block.permutation, extend=false;
+    if (!complete) return;
+    let extend=false;
     if (isCyan) {
         const stored = perm.getState(states[0]) + (perm.getState(states[1])<<3) + (perm.getState(states[2])<<6);
-        if (stored===index) return true;
+        if (stored===index) return {perm};
         for (let i=0;i<3;i++) perm=perm.withState(states[i],(index>>(i*3))&7);
     } else {
         const stored=perm.getState(capStates[0])+(perm.getState(capStates[1])<<2)+(perm.getState(capStates[2])<<5);
-        if (stored===index) return true;
+        if (stored===index) return {perm};
         extend=stored<4 && index>=4;
         perm=perm.withState(capStates[0],index&3).withState(capStates[1],(index>>2)&7).withState(capStates[2],(index>>5)&7);
     }
+    return {perm,extend,changed:true};
+}
+function update({dim,p}) {
+    const {min,max} = dim.heightRange;
+    if (p.y<min || p.y>=max) return true;
+    if (!dim.isChunkLoaded(p)) return false;
+    const block = dim.getBlock(p);
+    if (!block) return false;
+    const id = block.typeId;
+    if (!ids.has(id)) return true;
+    const result=connected(dim,p,block.permutation);
+    if (!result) return false;
+    const {perm,extend,changed}=result;
+    if (!changed) return true;
     block.setPermutation(perm);
     if (extend) for(let j=2;j<6;j++){
         const np=shift(p,faces[j]),adj=dim.getBlock(np);
@@ -123,6 +134,11 @@ system.runInterval(()=>{
 system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
     /** @type {import('@minecraft/server').BlockCustomComponent & {onNeighborChanged: (event: {block: import('@minecraft/server').Block, dimension: import('@minecraft/server').Dimension, getChanges: () => {previousPermutation: import('@minecraft/server').BlockPermutation, blockPermutation: import('@minecraft/server').BlockPermutation}[]}) => void}} */
     const hooks={
+        beforeOnPlayerPlace(e) {
+            if (beamGlass(e)) return;
+            const result=connected(e.block.dimension,e.block.location,e.permutationToPlace);
+            if (result?.changed) e.permutationToPlace=result.perm;
+        },
         onPlace({block,dimension,previousBlock}) {
             touch(dimension,block.location,fullTiles.has(block.typeId)||fullTiles.has(previousBlock?.type?.id));
         },
