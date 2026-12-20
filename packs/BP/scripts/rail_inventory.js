@@ -127,7 +127,7 @@ export function installModelInventory(models) {
             const station=usingStation.get(p.id);
             // Closing a destroyed interface or leaving its dimension need not
             // send a close event. Never strand a player in workstation mode.
-            if (station && (!station.isValid || !isStation(station) ||
+            if (station && (!station.isValid || !vanillaStations.has(station.typeId) ||
                 station.dimension.id!==p.dimension.id ||
                 Math.hypot(station.x+.5-p.location.x,station.y+.5-p.location.y,station.z+.5-p.location.z)>10))
                 usingStation.delete(p.id);
@@ -140,26 +140,24 @@ export function installModelInventory(models) {
     const storage = new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
     const storageKey = b=>b.dimension.id+"/"+b.x+"/"+b.y+"/"+b.z;
     const opened = new Set();
-    // Let native station UIs, including renaming and repair, see actual vanilla
-    // stacks. Never rewrite the contents of the workstation itself.
-    const stations = new Set(["minecraft:crafting_table",
+    // Crafting tables already accept both ingredient IDs via paired recipes.
+    // Opening or closing one must never swap stacks in the player's inventory.
+    const vanillaStations = new Set([
         "minecraft:furnace","minecraft:lit_furnace","minecraft:smoker","minecraft:lit_smoker",
         "minecraft:blast_furnace","minecraft:lit_blast_furnace","minecraft:stonecutter_block",
         "minecraft:anvil","minecraft:chipped_anvil","minecraft:damaged_anvil",
         "minecraft:enchanting_table","minecraft:smithing_table","minecraft:crafter"]);
-    // The optional 3D workbench should expose native ingredients from
-    // both packs, without looking up an identifier owned by another BP.
-    const isStation = block=>stations.has(block.typeId) || block.hasTag("mzc:workstation");
     world.afterEvents.blockContainerOpened.subscribe(({block,openSource})=>{
         const player = openSource?.entity;
         if (!block.isValid || !player?.isValid || player.typeId!=="minecraft:player") return;
-        if (isStation(block)) {
+        if (vanillaStations.has(block.typeId)) {
             usingStation.set(player.id,block);
             refresh(player);
             return;
         }
+        if (!storage.has(block.typeId)) return;
         const map=rule(player);
-        if (!storage.has(block.typeId) || !map || map===toVanilla) return;
+        if (!map || map===toVanilla) return;
         opened.add(storageKey(block));
         scan(inventory(block),map);
     });
