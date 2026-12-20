@@ -44,6 +44,12 @@
 - 保留 `recipes/mzc_pairs/` 给工具维护。原版内置配方由游戏提供，`tools/vanilla_recipe_inputs.json` 收录 1.26.71.1 中涉及替换物品的 58 份输入模板，生成 `mzc_compat_*.json`。新增替换种类或升级游戏版本时重新核对内置配方。
 - JS 脚本只注册一次事件。工具会在原文件中适配常见的物品 ID 比较、字面量列表、集合、`switch` 和物品过滤器。动态查表或复杂判断直接从 `model_materials.js` 导入 `materialId`、`isMaterial` 或 `materialIds`。确需区分精确 ID 的判断在同一行标注 `// mzc:exact-id`。不要复制事件、扣料或发奖逻辑。
 
+## 独立包与整包
+
+- 在 `packs/BP` 和 `packs/RP` 维护共用内容和生活装饰整包。独立清单、图标和独立运行需要补全的图集键位于 `packs/modules/{CTM,3D,CIT}`。新功能要检查归属、跨包依赖和脚本入口，不要把编译产物复制回源目录。
+- 四个产品分别按影响定级，保持各自的 UUID。修改共用逻辑时检查会影响哪些产品。整包与独立包存在相同方块 ID，同一个世界只能选择整包或独立包组合。
+- 通过 `npm run icons` 更新三个木框图标。执行 `npm run addons`、`npm run test:addons` 检查四套成品。单独打包、从目录合包及客户端复核方法见[构建说明](docs/addons.md)。
+
 ## 技术难题与经验文档
 
 - 每解决一个技术难题，在 `docs/lessons/` 写一篇可复用的 Markdown 经验文档，并更新[经验索引](docs/lessons/README.md)。同一问题有新结论时补充原文，说明适用版本和变化，避免分散到多篇。常规改字、升版和重复构建无需单独成文。

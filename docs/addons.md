@@ -1,0 +1,62 @@
+# 独立安装包与生活装饰整包
+
+只要连纹玻璃就选 CTM，只要装饰就选 CIT。三款独立包可以同时启用。希望使用完整水野材质和小馆时，选生活装饰整包。**整包和独立包复用了同一批方块 ID，同一世界请选择其中一种安装方式。** 切换组合前先备份世界，并在旧组合下取回将要停用的方块和物品。包不会自动迁移旧存档。
+
+| CTM | 3D | CIT |
+| --- | --- | --- |
+| ![蓝色花窗](../packs/modules/CTM/pack_icon.png) | ![立体书架](../packs/modules/3D/pack_icon.png) | ![经典苹果](../packs/modules/CIT/pack_icon.png) |
+
+| 构建目标 | 版本 | 内容 | 脚本依赖 |
+| --- | --- | --- | --- |
+| `ctm` | 1.0.1 | 13 色连纹玻璃、17 种陶瓦、53 条兼容配方，另有下方 11 组随机贴图 | 2.13.0-beta |
+| `3d` | 1.0.1 | 11 种栅栏、10 种门、工作台、书架、矮草和蕨，共 34 个模型方块。另有资源包睡莲和 13 条兼容配方 | 2.13.0-beta |
+| `cit` | 1.0.0 | 创意栏 881 件装饰，连同摆放方向和组合部件共 960 个方块 ID，含两种旋转工具和装饰互动 | 2.12.0 和 UI 2.0.0，免实验 |
+| `life` | 2.0.0 | 以上三组功能、完整水野基础材质和其他原版随机纹理，共 1,024 个方块 ID、68 条配方 | 2.13.0-beta 和 UI 2.0.0 |
+
+使用带 `-beta` 的包时，在世界设置中打开「Beta API」。生活装饰保留原仓库 UUID，CTM 和 3D 沿用独立包 1.0.0 的 UUID。这里的 CIT 来自合作仓库，使用自己的 UUID，不能作为另一个 CIT 仓库的原位升级包。
+
+CTM 的 125 款随机贴图包括橡木、云杉、白桦、丛林、金合欢、深色橡木六种木板各 16 款，泥土、砂土、砂砾各 4 款，普通石砖 12 款，苔石 5 款。木板按坐标选图，未复刻 Java 固定平铺顺序。3D 包保留草蕨自然混生和开花睡莲，撞船判定由原版处理。
+
+## 构建与核对
+
+使用 Python 3.11+、Node.js 20+。在仓库根目录运行以下命令。
+
+```powershell
+npm ci
+npm run addons
+npm run test:addons
+```
+
+每个目标都会写出 `dist/Mizuno_<目标>_<版本>.mcaddon` 和 `dist/packs/<目标>/BP`、`RP`。文件夹名称分别为 `CTM`、`3D`、`CIT` 和 `Life`。每个安装包含两个互相依赖的 mcpack，导入后启用对应行为包。无需单独导入其他目标。
+
+| 操作 | 命令 |
+| --- | --- |
+| 只构建一个产品 | `python tools/project.py addon --pack ctm`，也可换成 `3d`、`cit`、`life` |
+| 核对该产品的目录和安装包 | `python tools/project.py check --pack ctm` |
+| 从共用源直接打生活装饰整包 | `python tools/project.py addon` |
+| 从已展开的三套 BP/RP 合成生活装饰 | `python tools/project.py combine` |
+| 从另一个三包目录合成 | `python tools/project.py combine --from-packs D:\MizunoModules` |
+| 生成含整包的暖木陈列馆 | `python tools/gallery.py`，另需安装 `nbtlib==2.0.4` |
+
+日常编辑使用 `packs/BP`、`packs/RP` 共用源。独立包的清单、图标和补充图集放在 [packs/modules](../packs/modules)。[拆包规则](../tools/addons.py)按完整 ID 和实际资源引用取材，[脚本入口](../tools/pack_scripts.mjs)按静态依赖生成。同一模型或脚本只需维护一份。重新构建会刷新对应的 `dist/packs`，请把需要长期保留的修改写回源目录。
+
+`combine` 需要三个同一轮构建的目录及仓库源文件，可用于带回独立目录里的贴图、模型等修改。整包从共用源补齐全局材质、索引、清单、图标和统一脚本入口。两个模块改了同一份共用文件且内容不同，或修改了自动生成的映射、拆分图集和翻译时，合包会停止并指出文件。增删文件、调整映射或修改这些索引时，先更新共用源，再运行 `npm run addons`。普通构建与合包应得到相同的整包，除非有意修改了输入。
+
+## 生成图标
+
+在仓库内输入木牌文字和模型文件即可。省略第三个参数时输出为当前目录的 `pack_icon.png`，已有同名文件会被替换。
+
+```powershell
+npm run icon -- 3D packs/RP/models/blocks/mzc/je_bookshelf.geo.json dist/bookshelf.png
+npm run icon -- CTM packs/BP/blocks/glass_blue.json dist/window.png
+npm run icon -- CIT packs/RP/models/blocks/mzc/apple_0.geo.json dist/apple.png --yaw 180
+npm run icons
+```
+
+最后一条命令重建三个独立产品的图标。木牌支持 1 到 12 个英文字母、数字、空格或 `- _ . + &`。渲染器按 128×128 像素输出，沿用等比透视、单像素硬边和贴地投影。
+
+- 同一几何对应多个方块时，用 `--block packs/BP/blocks/glass_red.json` 选择材质。直接输入共用玻璃几何时默认取蓝色花窗。
+- 包外单贴图模型可加 `--texture path/to/texture.png`，图集位于其他位置时用 `--rp path/to/RP`。用 `--yaw 180` 切换正面。
+- 工具读取基岩版静态立方体模型和 PNG 贴图，采用默认状态和首个纹理变体。动态骨骼、连纹邻接和客户端群系染色仍需进游戏复核。
+
+详见[拆包经验](lessons/modular-packs.md)和[图标采样经验](lessons/icon-sampling.md)。

@@ -15,18 +15,19 @@ git pull --ff-only
 
 ## 最快打包路径
 
-日常交付使用独立装饰包和暖木陈列馆，在小房间测试。[星灯雪镇](#重建星灯雪镇)是单独的圣诞地图。在根目录运行以下命令，使用 Python 3.11 标准库即可。
+使用 Python 3.11+ 和 Node.js 20+，在仓库根目录执行以下命令。详细的单包构建、从三个目录合包和图标生成命令见[构建说明](docs/addons.md)。
 
 ```powershell
-python tools/project.py check
-python tools/project.py addon
-python tools/gallery.py
+npm ci
+npm test
+npm run addons
+npm run test:addons
 ```
 
-- `check` 逐个核对当前源文件与仓库内对应版本的装饰包和小房间，并检查六款床架的床头、床尾模型与贴图引用。开发改动尚未打包时出现差异是正常的。
-- `addon` 将当前装饰打包至 `dist`。命令按清单检查包依赖，具体版本取自 BP 的 manifest。
-- `gallery.py` 将当前装饰和小馆导览打包至 `dist`。
-- 开发包沿用原有 UUID 与版本，建议在独立测试环境使用。正式发布前一并更新清单版本、依赖、发行文件名、核对脚本和发行记录。
+- `npm run addons` 在 `dist` 生成 CTM、3D、CIT 和生活装饰四套安装包，展开目录在 `dist/packs`。
+- `python tools/project.py addon --pack cit` 只导出 CIT。省略 `--pack` 会生成生活装饰整包。执行 `python tools/project.py combine` 可从已展开的独立目录重新合成生活装饰。
+- `npm run test:addons` 检查本地四套目录与安装包。旧命令 `python tools/project.py check` 供已有对应发行文件时核对历史交付使用。
+- 暖木陈列馆使用整包和原有 UUID。另装 `python -m pip install nbtlib==2.0.4` 后运行 `python tools/gallery.py` 即可。星灯雪镇和水野四季馆沿用各自的发布分支与资源。
 
 ## 暖木陈列馆小地图
 
@@ -34,19 +35,19 @@ python tools/gallery.py
 
 新增装饰的底部消息统一调用 `packs/BP/scripts/feedback.js` 的 `feedback(player, text)`。消息直接显示，小馆玩家还会收到一次性标签 `mzc_gallery_feedback`。导览每 6 刻检查并移除标签，为该玩家保留至少 80 刻的阅读时间。连续消息会重新计时。持续瞄准同一维度、位置和类型的展品时，导览会一直等到准星移开。
 
-使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样、展台清理、双人消息隔离和准星提示恢复。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位，以及 5 款绿植和 4 幅画的单格摆放与旋转。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。交付文件不含测试脚本和实验开关。
+使用 Node.js 22 运行 `node --experimental-vm-modules work/atrium/roomcheck.mjs` 检查菜单、分类、翻页、取样、展台清理、双人消息隔离和准星提示恢复。按下文准备基岩版测试服务器后，运行 `python work/atrium/roomtest.py` 在小馆成品的临时副本内检查初次生成、插花、工具、试转与全部壁挂展位，以及 5 款绿植和 4 幅画的单格摆放与旋转。运行 `python work/atrium/bedroomtest.py` 核对茶室和展台的 8 张床架，再逐款检查四个朝向的放置、旋转锁定、原版床安装、剪刀拆回和破坏。测试优先读取 dist 中的同版本小馆。开发版小馆按整包依赖开启 Beta API，GameTest 只加入测试副本。
 
 服务器能检查两格的状态，实际显示还需在客户端确认。进入小房间后，用指南针回茶室，绕两张床架查看床头、床尾与中间的接缝，再切到床架展台逐款检查。
 
 ## 原版方块放置测试
 
-从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，装饰包沿用稳定版 `@minecraft/server` 2.12.0。
+从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，CTM、3D 和整包使用 `@minecraft/server` 2.13.0-beta，独立 CIT 使用稳定版 2.12.0。
 
-放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 60 种会转换的原版物品，并检查 72 个目标 ID 能否解析。另测 16 种应保持原版的物品以及骨粉催长的高海草。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。
+放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 55 种会转换的原版物品，并检查 64 个目标 ID 能否解析。另测 21 项原版行为和矮草、蕨各连续种植 18 格。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。
 
 ## 原版方块随机纹理
 
-`packs/RP` 已整合水野工艺 1.21.110 的完整材质和 Java 随机款。合作项目沿用原有的清单、图标、中英文装饰名称和 BP 依赖。合入新材质时按键合并 `blocks.json`、`textures/terrain_texture.json` 和 `textures/flipbook_textures.json`，保留 `mzc:` 方块、`mzc_` 贴图和仍在使用的动画。相同纹理在普通石砖、虫蚀变种与旧版石砖索引中使用相同的顺序和权重。
+`packs/RP` 已整合水野工艺 1.21.110 的完整材质和 Java 随机款。整包沿用原有的包 UUID、图标和中英文装饰名称。合入新材质时按键合并 `blocks.json`、`textures/terrain_texture.json` 和 `textures/flipbook_textures.json`，保留 `mzc:` 方块、`mzc_` 贴图和仍在使用的动画。相同纹理在普通石砖、虫蚀变种与旧版石砖索引中使用相同的顺序和权重。
 
 运行 `python tools/check_random_textures.py` 检查权重、路径、切面、双格上下半与水生动画。进入游戏时只启用本项目的配套 BP 和 RP，在不同坐标连续放置多块砂砾和蛋糕，再观察高海草接缝及海带茎错帧。服务器测试无法验证客户端选图。
 
@@ -214,7 +215,7 @@ python tools/gallery.py
 
 `python leafpreview.py` 使用实际模型和纹理绘制接缝示例。`python leaftest.py` 用模拟玩家测试双杖、消耗和返还、遮挡与跨存档恢复。`python roomtest.py` 在小房间对四款花叶和四款藤蔓逐件转一档再回正。服务端只能核对方块和显示实体的状态。请在客户端打开「壁挂试转」第 11 页，查看第三排白花橡叶、短藤蔓和相邻展品，再把花叶上下叠两格，沿水平方向补一格，检查拼接、装叶、剪叶和拆开后的显示。
 
-`python railcheck.py --write` 根据 1.2.8 的方块定义更新栅栏和门，保留原模型、ID 和已有状态。同名物品接管创造分类和放置。参见 [Bedrock Wiki 的自定义栅栏](https://wiki.bedrock.dev/blocks/custom-fences)、[方块放置物品](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_block_placer?view=minecraft-bedrock-stable)和 [26.70 更新说明](https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog)。门用稳定版 `@minecraft/server` 2.12.0 提供的 `onNeighborChanged` 更新接墙高度。`python railtest.py` 检查所有连接组合、放置、含水、红石、接墙和燃料。可另用 [Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 在独立副本中检查包结构。
+`python railcheck.py --write` 根据 1.2.8 的方块定义更新栅栏和门，保留原模型、ID 和已有状态。同名物品接管创造分类和放置。参见 [Bedrock Wiki 的自定义栅栏](https://wiki.bedrock.dev/blocks/custom-fences)、[方块放置物品](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_block_placer?view=minecraft-bedrock-stable)和 [26.70 更新说明](https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog)。栅栏门通过 `onNeighborChanged` 更新接墙高度。`python railtest.py` 检查所有连接组合、放置、含水、红石、接墙和燃料。可另用 [Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 在独立副本中检查包结构。
 
 ## 插花模型与交互
 
