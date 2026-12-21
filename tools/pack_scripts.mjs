@@ -9,6 +9,8 @@ const main = "scripts/main.js";
 const registry = "scripts/model_materials.js";
 const owners = new Map([
     ["scripts/ctm.js", ["CTM"]],
+    ["scripts/terrain_placement.js", ["CTM"]],
+    ["scripts/masonry_walls.js", ["3D"]],
     ["scripts/rail.js", ["3D"]],
     ["scripts/placement.js", ["3D"]],
     ["scripts/model_placement.js", ["3D", "CTM"]],
@@ -46,6 +48,8 @@ const mapping = new Map();
 const assigned = new Set();
 for (const kind of ["CTM", "3D"]) {
     const blocks = new Set(targets[kind]);
+    // Every disguised block must have an inventory route. Single slab
+    // ingredients remain native and are never mapped to double slab items.
     mapping.set(kind, rows.filter(([source, primary]) => {
         if (!blocks.has(primary)) return false;
         for (const id of pairs.get(source).slice(1)) {

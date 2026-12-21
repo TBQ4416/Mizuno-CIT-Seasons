@@ -13,7 +13,9 @@ export function installModelLoot(originals) {
     }
     const silk = tool=>tool?.getComponent("minecraft:enchantable")?.hasEnchantment("silk_touch");
     const needsTool = id=>id==="minecraft:hardened_clay" ||
-        id.endsWith("_terracotta") || id==="minecraft:nether_brick_fence";
+        id.endsWith("_terracotta") || id==="minecraft:nether_brick_fence" || id.endsWith("_wall") ||
+        id.endsWith("sandstone") || id==="minecraft:chiseled_stone_bricks" ||
+        (id.endsWith("_double_slab") && id!=="minecraft:birch_double_slab");
     const plant = id=>id==="minecraft:fern" || id==="minecraft:short_grass";
 
     world.beforeEvents.playerBreakBlock.subscribe(e=>{
@@ -41,7 +43,8 @@ export function installModelLoot(originals) {
         // Only touch the new block drop. A named or previously dropped item
         // in this cell must never be consumed as part of the correction.
         const tableItem=plant(source) ? "minecraft:wheat_seeds" :
-            source==="minecraft:bookshelf" ? "minecraft:book" : source;
+            source==="minecraft:bookshelf" ? "minecraft:book" :
+            source==="minecraft:grass_path" ? "minecraft:dirt" : source.replace(/_double_slab$/, "_slab");
         const found=[];
         for (const drop of dropsAt(block)) {
             if (previous.has(drop.id)) continue;

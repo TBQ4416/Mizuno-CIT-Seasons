@@ -16,6 +16,9 @@ def placement_cases():
         if target.startswith('mzc:je_'):
             family = re.sub(r'_\d+$', '', target.removeprefix('mzc:je_'))
             source = aliases.get(family, family)
+        elif target.startswith('mzc:ctm_'):
+            source = target.removeprefix('mzc:ctm_')
+            assert 'minecraft:item_visual' in block['components'], target
         elif 'mzc:ctm' in block['components']:
             name = target.removeprefix('mzc:')
             if name.startswith('glass_'):
@@ -25,7 +28,7 @@ def placement_cases():
         else:
             continue
         cases[source].append(target)
-    assert len(cases) == 55 and sum(map(len, cases.values())) == 64
+    assert len(cases) == 75 and sum(map(len, cases.values())) == 84
     assert {k: len(v) for k, v in cases.items() if len(v) > 1} == {
         'bookshelf': 3, 'fern': 5, 'short_grass': 4,
     }
@@ -44,7 +47,8 @@ def placement_cases():
         assert placer['replace_block_item'] and placer['aligned_placement'] == (name not in ('fern', 'short_grass'))
     assert registered == cases, 'Material registry differs from the independently derived block catalogue'
     for family in ('stone', 'dirt_path', 'sculk', 'deepslate', 'lily_pad'):
-        assert not list((BP/'blocks').glob(f'je_{family}*.json')), family
+        assert not list((BP/'blocks').glob(f'je_{family}.json')), family
+        assert not list((BP/'blocks').glob(f'je_{family}_[0-9]*.json')), family
         assert not (BP/'items'/f'je_{family}.json').exists(), family
     return cases
 
@@ -52,10 +56,10 @@ def placement_cases():
 def test(check_only=False):
     cases = placement_cases()
     if check_only:
-        print('55 native placers, 64 models, 5 retired families')
+        print('75 native placers, 84 models, 5 retired item families')
         return
     from railtest import run_test
-    run_test('placementtest', {'placed': 55, 'models': 64, 'vanilla': 21, 'planted': 36},
+    run_test('placementtest', {'placed': 75, 'models': 84, 'vanilla': 20, 'planted': 36},
              {'scripts/cases.js': 'export const cases = ' + js(cases) + ';\n'})
 
 

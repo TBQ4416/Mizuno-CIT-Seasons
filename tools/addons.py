@@ -39,7 +39,7 @@ def strings(data):
 
 
 def owner(block):
-    if "mzc:ctm" in block["components"]:
+    if "mzc:ctm" in block["components"] or "mzc:vertical" in block["components"]:
         return "CTM"
     if block["description"]["identifier"].startswith("mzc:je_"):
         return "3D"
@@ -85,7 +85,7 @@ def behavior(bp):
                 continue
             kind = next(iter(links), "CIT")
         elif file.startswith(("feature_rules/", "features/")):
-            kind = "3D"
+            kind = "CTM" if file.split("/")[-1].startswith("ctm_path") else "3D"
         elif file.startswith(("entities/", "structures/", "item_catalog/")):
             kind = "CIT"
         elif file.startswith("loot_tables/") and not file.startswith("loot_tables/mzc/vanilla/"):
@@ -100,7 +100,10 @@ def art(kind, rp, out):
     """CIT client entities may display vanilla items. Leave world textures to the user."""
     for file, raw in rp.items():
         if file.startswith("models/blocks/mzc/"):
-            if file.endswith("/connected_glass.geo.json"):
+            if file.endswith("/ctm_path.geo.json"):
+                if kind == "CTM":
+                    out[file] = raw
+            elif file.endswith("/connected_glass.geo.json"):
                 if kind == "CTM":
                     out[file] = raw
                 elif kind == "3D":
@@ -108,6 +111,9 @@ def art(kind, rp, out):
                     obj["minecraft:geometry"][0]["description"]["identifier"] = INVENTORY
                     out["models/blocks/mzc/je_inventory_cube.geo.json"] = encode(obj)
             elif kind == ("3D" if file.startswith("models/blocks/mzc/je_") else "CIT"):
+                out[file] = raw
+        elif file == "animations/mzc_ctm_till.animation.json":
+            if kind == "CTM":
                 out[file] = raw
         elif kind == "CTM" and file.startswith("block_culling/"):
             out[file] = raw

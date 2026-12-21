@@ -43,7 +43,9 @@ npm run test:addons
 
 从根目录运行 `python work/atrium/placementtest.py` 和 `python work/atrium/railtest.py`。使用独立的 Windows 测试服 `work/server/dedicated`、空白允许列表和 `requirements.txt` 中的 Python 依赖。GameTest 仅用于临时世界，CTM、3D 和整包使用 `@minecraft/server` 2.13.0-beta，独立 CIT 使用稳定版 2.12.0。
 
-放置测试从 `packs/BP/blocks` 的 `je_` 和 `mzc:ctm` 定义反推预期结果，逐个试放 55 种会转换的原版物品，并检查 64 个目标 ID 能否解析。另测 21 项原版行为和矮草、蕨各连续种植 18 格。增加新款时请同时检查 `packs/BP/scripts/placement.js`、测试用的基岩版名称对照和数量断言。
+放置测试从 `packs/BP/blocks` 中的 `mzc:je_`、`mzc:ctm_` 和带有 `mzc:ctm` 组件的定义反推预期结果，逐个试放 75 种会转换的原版物品，并检查 84 个目标 ID 能否解析。另测 20 项原版行为和矮草、蕨各连续种植 18 格。增加新款时请同时检查 `packs/BP/scripts/model_materials.js`、物品栏视图、配方和数量断言。
+
+运行 `python work/atrium/terraintest.py` 检查台阶、墙和土径。用 `python work/atrium/hoetest.py` 检查两人瞄准、切换物品、移开视线和断开连接时土径保持原状。第一人称挥锄需在客户端另行确认。
 
 ## 原版方块随机纹理
 
@@ -343,16 +345,17 @@ python walltest.py
 python wallupgrade.py
 ```
 
-如需单独复现当前版本的玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
+如需单独复现 1.2.8 的历史玻璃升级，可在 `work/atrium` 运行下列命令。输出目录必须为空或尚未创建。之后还可用 `legacycheck.py`、`migrate.py`、`glasslab.py` 依次检查旧存档与跨区块连接。
 
 ```powershell
 $env:MZC_PACK_ROOT = 'build/rebuild128'
 try {
     python roofpane.py
-    node capcheck.cjs
 } finally {
     Remove-Item Env:MZC_PACK_ROOT
 }
+# 当前版本还需检查玻璃端面、石英和土径，使用现行 packs。
+node capcheck.cjs
 ```
 
 ## 听音室与配乐

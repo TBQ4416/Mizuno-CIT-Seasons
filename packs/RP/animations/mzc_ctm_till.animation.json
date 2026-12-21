@@ -1,0 +1,48 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.mzc.ctm.till": {
+      "animation_length": 0.3,
+      "loop": false,
+      "blend_weight": "(variable.attack_time ?? 0.0) > 0.0 ? 0.0 : 1.0",
+      "bones": {
+        "rightarm": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.05": ["v.is_first_person ? -55 : -45", "v.is_first_person ? 32 : -19", "v.is_first_person ? 16 : -6"],
+            "0.10": ["v.is_first_person ? -54 : -48", "v.is_first_person ? 36 : -13", "v.is_first_person ? 18 : -11"],
+            "0.15": ["v.is_first_person ? -37 : -33", "v.is_first_person ? 24 : 6", "v.is_first_person ? 12 : -12"],
+            "0.20": ["v.is_first_person ? -19 : -27", "v.is_first_person ? 12 : 8", "v.is_first_person ? 6 : -10"],
+            "0.25": ["v.is_first_person ? -5 : -14", "v.is_first_person ? 3 : 4", "v.is_first_person ? 1 : -5"],
+            "0.30": [0, 0, 0]
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.05": ["v.is_first_person ? -0.45 : 0", "v.is_first_person ? 4.6 : 0", "v.is_first_person ? 0.3 : 0"],
+            "0.10": ["v.is_first_person ? -3.4 : 0", "v.is_first_person ? 2.8 : 0", "v.is_first_person ? 0.9 : 0"],
+            "0.15": ["v.is_first_person ? -5.6 : 0", "v.is_first_person ? -1.8 : 0", "v.is_first_person ? 1.4 : 0"],
+            "0.20": ["v.is_first_person ? -6.2 : 0", "v.is_first_person ? -6.1 : 0", "v.is_first_person ? 1.6 : 0"],
+            "0.25": ["v.is_first_person ? -4.6 : 0", "v.is_first_person ? -5.2 : 0", "v.is_first_person ? 1.2 : 0"],
+            "0.30": [0, 0, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.06": [0, "v.is_first_person ? 0 : 7", 0],
+            "0.17": [0, "v.is_first_person ? 0 : -8", 0],
+            "0.30": [0, 0, 0]
+          }
+        },
+        "leftarm": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.08": ["v.is_first_person ? 0 : -14", 0, 0],
+            "0.18": ["v.is_first_person ? 0 : -9", 0, 0],
+            "0.30": [0, 0, 0]
+          }
+        }
+      }
+    }
+  }
+}

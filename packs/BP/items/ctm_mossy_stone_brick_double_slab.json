@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:item":{"description":{"identifier":"mzc:ctm_mossy_stone_brick_double_slab","menu_category":{"category":"none"}},"components":{"minecraft:block_placer":{"block":"mzc:ctm_mossy_stone_brick_double_slab","aligned_placement":true,"replace_block_item":true},"minecraft:display_name":{"value":"tile.mzc:ctm_mossy_stone_brick_double_slab.name"}}}}

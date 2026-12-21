@@ -53,7 +53,9 @@ async function run() {
         await wait(10);
         const bag = p.getComponent("minecraft:inventory").container;
         const next = ()=>{
-            const i=index++, b=at(4+(i%8)*5,3+Math.floor(i/8)*5);
+            // Keep z=58 and 61 clear for plants as the material table grows.
+            const i=index++, b=at(4+(i%10)*4,3+Math.floor(i/10)*4);
+            check(b.z<56,"placement grid would overlap plant rows");
             b.below().setType("minecraft:dirt");
             b.south(2).below().setType("minecraft:stone");
             return b;
@@ -90,7 +92,9 @@ async function run() {
             if (wet) b.setType("minecraft:water");
             if (name==="fence_gate") b.east().setType("minecraft:cobblestone_wall");
             const ctm = name.endsWith("_stained_glass") || name.endsWith("_terracotta") || name==="hardened_clay";
-            if (ctm) b.west().setType(targets[0]);
+            const fixed = /^mzc:glass_(brown|light_gray|lime|magenta|pink)$/.test(targets[0]);
+            const joining = fixed ? b.below() : b.west();
+            if (ctm) joining.setType(targets[0]);
             await place(b,name);
             check(targets.includes(b.typeId),name+" became "+b.typeId);
             if (wet) check(b.isWaterlogged,name+" lost water");
@@ -103,7 +107,7 @@ async function run() {
                 await wait(5);
                 check(!state(b,"mzc:gate_open") && b.isWaterlogged,"gate did not close");
             }
-            if (ctm) for (const tile of [b,b.west()]) {
+            if (ctm) for (const tile of [b,joining]) {
                 check(Object.values(tile.permutation.getAllStates()).some(v=>v>0),name+" missing seam update");
             }
             placed++;
@@ -124,7 +128,7 @@ async function run() {
         }
         // Vanilla mechanisms must survive both model retirement and RP variations.
         let vanilla=0;
-        for (const name of ["stone","sculk","grass_path","waterlily",
+        for (const name of ["stone","sculk","waterlily",
                             "cake","large_fern","tall_grass","gravel","cracked_stone_bricks",
                             "mossy_stone_bricks","stone_bricks","mossy_cobblestone","grass_block",
                             "dirt","coarse_dirt","infested_stone_bricks","infested_cracked_stone_bricks",

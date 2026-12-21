@@ -106,3 +106,72 @@ test("other stations and the player's vanilla preference still work",async()=>{
     assert.deepEqual(writes,[]);
     assert.equal(slots.get(9).typeId,"minecraft:blue_stained_glass");
 });
+
+for (const split of [false,true]) {
+    test((split?"split":"Life")+" terrain items convert in either direction without consuming single slabs",async()=>{
+        const {all,slots,tags,tick,ui,change}=await fixture(split);
+        const terrain=all.filter(([,info])=>info.id.startsWith("mzc:ctm_"));
+        assert.equal(terrain.length,12);
+        for(const [i,[id,info]] of terrain.entries()){
+            slots.set(i,new Stack(id,i+2));
+            change(i);
+            assert.equal(slots.get(i).typeId,info.id);
+            assert.equal(slots.get(i).amount,i+2);
+        }
+        slots.set(20,new Stack("minecraft:quartz_slab",9));
+        change(20);
+        slots.set(21,Object.assign(new Stack("minecraft:grass_path",8),{nameTag:"Named"}));
+        change(21);
+        const bench=ui("minecraft:crafting_table");
+        bench.open();tick();bench.close();
+        for (const [i,[,info]] of terrain.entries()) assert.equal(slots.get(i).typeId,info.id);
+        tags.add("mzc_keep_vanilla");tick();
+        for(const [i,[id]] of terrain.entries()){
+            assert.equal(slots.get(i).typeId,id);
+            assert.equal(slots.get(i).amount,i+2);
+        }
+        tags.clear();tick();
+        assert.equal(slots.get(20).typeId,"minecraft:quartz_slab");
+        assert.equal(slots.get(21).typeId,"minecraft:grass_path");
+        assert.equal(slots.get(21).nameTag,"Named");
+        for (const [i,[,info]] of terrain.entries()) assert.equal(slots.get(i).typeId,info.id);
+    });
+}
+
+test("a successful hoe action plays exactly one stroke and the till sound",async()=>{
+    let interact;
+    const jobs=[],events=[];
+    const dim={id:"overworld",heightRange:{max:320},playSound:id=>events.push(id)};
+    const path="mzc:ctm_grass_path";
+    const block={dimension:dim,isValid:true,y:64,typeId:path,above:()=>({isAir:true}),
+        center:()=>({}),setType(id){this.typeId=id;}};
+    const wear={damage:1,maxDurability:10,getDamageChance:()=>100};
+    const tool={typeId:"minecraft:iron_hoe",getComponent:c=>c==="durability"?wear:undefined};
+    const bag={getItem:()=>tool,setItem:()=>{}};
+    const player={dimension:dim,isValid:true,selectedSlotIndex:0,playerPermissionLevel:1,
+        getGameMode:()=>"survival",getComponent:()=>({container:bag}),playAnimation:id=>events.push(id)};
+    const api={
+        "@minecraft/server":{BlockPermutation:{},BlockVolume:{},Direction:{Down:"down"},
+            GameMode:{Survival:"survival",Creative:"creative"},PlayerPermissionLevel:{Member:1,Operator:2},
+            system:{run:fn=>jobs.push(fn),runInterval(){}},world:{
+                beforeEvents:{playerInteractWithBlock:{subscribe:fn=>interact=fn}},
+                afterEvents:{playerInteractWithBlock:{subscribe(){}}}
+            }},
+        "./ctm.js":{refreshTerrain(){}}, "./vertical.js":{},
+        "./model_materials.js":{models:new Map([["minecraft:grass_path",{id:path}]])}
+    };
+    const script=new vm.SourceTextModule(source("terrain_placement.js"));
+    await script.link(name=>new vm.SyntheticModule(Object.keys(api[name]),function(){
+        for(const [key,value] of Object.entries(api[name]))this.setExport(key,value);
+    }));
+    await script.evaluate();
+    const click=(blockFace="up")=>interact({player,block,itemStack:tool,blockFace,cancel:false});
+    const flush=()=>jobs.splice(0).forEach(fn=>fn());
+    click("down");flush();
+    click();player.selectedSlotIndex=2;flush();
+    assert.deepEqual(events,[]);
+    click();click();flush();
+    assert.equal(block.typeId,"minecraft:farmland");
+    assert.equal(wear.damage,2);
+    assert.deepEqual(events,["use.gravel","animation.mzc.ctm.till"]);
+});

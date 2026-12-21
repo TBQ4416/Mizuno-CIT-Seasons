@@ -1,9 +1,8 @@
+import {groundPlants, observeGrowth} from "./plant_growth.js";
 import {models, originals, materialId} from "./model_materials.js";
 import {needsVanilla} from "./native_links.js";
 import {variant} from "./model_placement.js";
 import {BlockPermutation, Direction, GameMode, LiquidType, PlayerPermissionLevel, system, world} from "@minecraft/server";
-
-const groundPlants = new Set(["minecraft:short_grass","minecraft:fern"]);
 
 function placedVariant(source, block, states) {
     const {id,count} = models.get(source);
@@ -90,7 +89,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
     if (e.cancel || e.itemStack?.typeId!=="minecraft:bone_meal") return;
     const {block,player}=e;
     const id=block.typeId, source=originals.get(id);
-    if (!groundPlants.has(source)) return;
+    if (!groundPlants.has(source)) return observeGrowth(player,block);
     e.cancel=true;
     if (!e.isFirstEvent) return;
     const slot=player.selectedSlotIndex;

@@ -30,7 +30,7 @@ world.afterEvents.playerPlaceBlock.subscribe(({block, player})=>{
         states[facing] = source.getState(facing);
         states["mzc:gate_open"] = source.getState("open_bit");
         states["mzc:in_wall"] = source.getState("in_wall_bit");
-    } else if (id.startsWith("mzc:je_") && !id.endsWith("_fence")) {
+    } else if (id.startsWith("mzc:je_") && !id.endsWith("_fence") && !id.endsWith("_wall")) {
         states[facing] = headings[Math.round(player.getRotation().y/90) & 3];
     }
     const index = count>1 ? variant(block.location,count) : 0;

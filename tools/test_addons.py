@@ -69,7 +69,7 @@ def audit(kind, bp, rp):
     for key, value in fields(blocks + items):
         if key in ("minecraft:geometry", "geometry"):
             name = value if isinstance(value, str) else value["identifier"]
-            check(name in models, f"Missing geometry {name}")
+            check(name in models or name == "minecraft:geometry.full_block", f"Missing geometry {name}")
         elif key == "texture":
             # The legacy full RP resolves some vanilla inventory icons from Bedrock.
             check(value in terrain or (kind == "Life" and not value.startswith("mzc_")), f"Missing tile {value}")
@@ -98,7 +98,7 @@ def audit(kind, bp, rp):
             check(target in held, f"Missing inventory item {target}")
             mapped.extend(target if not i else f"{target}_{i}" for i in range((count or [1])[0]))
 
-    expected = {"CTM": (30, 30, 53), "3D": (34, 25, 13), "CIT": (960, 0, 2), "Life": (1024, 55, 68)}
+    expected = {"CTM": (42, 42, 75), "3D": (42, 33, 13), "CIT": (960, 0, 2), "Life": (1044, 75, 90)}
     actual = len(ids), len(sources), len(recipes)
     check(actual == expected[kind], f"{kind} blocks, materials, recipes: {actual}")
     if kind in ("CIT", "Life"):
@@ -121,7 +121,13 @@ def audit(kind, bp, rp):
               "Global base assets leaked into a standalone RP")
     if kind == "CIT":
         check(all(k.startswith("mzc_") for k in terrain), "Vanilla terrain overrides in CIT")
+    check(("scripts/plant_growth.js" in bp) == (kind in ("3D", "Life")), "Plant handler ownership")
     if kind in ("3D", "Life"):
+        check(b'from "./plant_growth.js"' in bp["scripts/placement.js"], "Plant handler is unreachable")
+        for name in ("short_grass", "fern"):
+            feature = json.loads(bp[f"features/mix_{name}.json"])["minecraft:single_block_feature"]
+            check(feature["may_replace"] == [f"minecraft:{name}"], "Growth must preserve species")
+            check(feature["description"]["identifier"] == f"mzc:mix_{name}", "Plant feature ID")
         block_map = json.loads(rp["blocks.json"])
         for source in sources:
             name = source.removeprefix("minecraft:")
@@ -130,7 +136,30 @@ def audit(kind, bp, rp):
                 texture = block_map[name]["textures"]
                 for key in texture.values() if isinstance(texture, dict) else [texture]:
                     check(key in terrain, f"Missing appearance {key} for {name}")
+    placed = {key for key in ids if key.startswith("mzc:ctm_")}
+    stroke = "animations/mzc_ctm_till.animation.json"
+    check((stroke in rp) == (kind in ("CTM", "Life")), "Hoe animation ownership")
     if kind in ("CTM", "Life"):
+        check(len(placed) == 12 and placed <= held, "Missing terrain inventory conversion")
+        for item in placed:
+            check("minecraft:" + item.removeprefix("mzc:ctm_") in sources, "Missing original " + item)
+        check(not any(s.endswith("_slab") and not s.endswith("_double_slab") for s in sources),
+              "Single slabs must still merge through vanilla placement")
+        anim = json.loads(rp[stroke])["animations"]["animation.mzc.ctm.till"]
+        check(not anim["loop"] and "rightarm" in anim["bones"], "Missing hoe stroke")
+        check(b'playAnimation("animation.mzc.ctm.till"' in bp["scripts/terrain_placement.js"], "Missing swing trigger")
+        check({"scripts/terrain_placement.js", "scripts/vertical.js", "feature_rules/ctm_path_pass.json",
+               "features/ctm_path_column.json", "features/ctm_path.json"} <= bp.keys(), "Missing terrain handlers")
+        rule = json.loads(bp["features/ctm_path.json"])["minecraft:single_block_feature"]
+        check(rule["may_replace"] == ["minecraft:grass_path"] and rule["places_block"] == "mzc:ctm_grass_path",
+              "Only grass_path may be replaced")
+        for i in range(47):
+            check(terrain[f"mzc_ctm_quartz_{i}"]["textures"] == [f"textures/blocks/mzc/ctm/quartz_{i}"],
+                  "Quartz tile ordering")
+        images = list(range(47)) + [i+j for i in (0, 2, 14, 24, 25, 27, 38) for j in (50, 100)]
+        for slot, image in enumerate(images):
+            check(terrain[f"mzc_ctm_path_{slot}"]["textures"] == [f"textures/blocks/mzc/ctm/path_{image}"],
+                  "Path variants")
         check("scripts/ctm.js" in bp and "block_culling/mzc_ctm_glass.json" in rp, "Missing CTM seams")
         check({"oak_planks", "coarse_dirt", "gravel", "stone_bricks", "cobblestone_mossy"} <= terrain.keys(),
               "Missing CTM terrain variants")
