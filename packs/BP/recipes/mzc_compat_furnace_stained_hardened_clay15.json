@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_furnace":{"description":{"identifier":"mzc:compat_furnace_stained_hardened_clay15"},"unlock":[{"item":"mzc:terracotta_black"}],"tags":["furnace"],"input":"mzc:terracotta_black","output":"minecraft:black_glazed_terracotta","priority":520}}

@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_shapeless":{"description":{"identifier":"mzc:compat_stonecutter_sandstone_wall"},"tags":["stonecutter"],"priority":4,"ingredients":[{"item":"mzc:ctm_sandstone","data":0}],"unlock":[{"item":"mzc:ctm_sandstone","data":0}],"result":{"item":"minecraft:sandstone_wall","count":1}}}

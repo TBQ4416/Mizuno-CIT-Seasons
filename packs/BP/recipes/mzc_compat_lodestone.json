@@ -1,0 +1,1 @@
+{"format_version":"1.21.60","minecraft:recipe_shaped":{"description":{"identifier":"mzc:compat_lodestone"},"tags":["crafting_table"],"pattern":["SSS","S#S","SSS"],"key":{"S":{"item":"mzc:ctm_chiseled_stone_bricks"},"#":{"item":"minecraft:iron_ingot"}},"unlock":[{"item":"minecraft:iron_ingot"}],"result":{"item":"minecraft:lodestone","count":1}}}

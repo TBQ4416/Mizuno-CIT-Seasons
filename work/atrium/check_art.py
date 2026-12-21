@@ -35,6 +35,7 @@ def verify(root):
         expected = {f"{color}_{i}" for color in colors for i in range(47 if color == "cyan" else 4)}
         if len(colors) != 13 or len(expected) != 95 or originals.keys() != expected:
             raise ValueError("Expected one 47-tile cyan set and twelve 4-tile vertical sets")
+        ends = set()
         for color in colors:
             path = f"assets/minecraft/optifine/ctm/glass_{color}/{color}_stained_glass.properties"
             rules = dict(line.strip().split("=", 1) for line in z.read(path).decode("utf-8-sig").splitlines()
@@ -43,12 +44,25 @@ def verify(root):
                               {"faces": "sides", "method": "vertical", "tiles": "0 1 2 3"})
             if rules != {"matchTiles": f"{color}_stained_glass", **expected_rules}:
                 raise ValueError(f"Unexpected original connection rules: {path}")
-        local = {p.relative_to(rp / CTM).as_posix() for p in (rp / CTM).rglob("*.png")}
+            # The five fixed ends are defined by the block models, outside OptiFine.
+            model = f"assets/minecraft/models/block/{color}_stained_glass.json"
+            if model in z.namelist():
+                block = json.loads(z.read(model))
+                side = f"block/{color}_stained_glass"
+                if block["parent"] != "block/cube_column" or block["textures"] != {"side": side, "end": side + "_top"}:
+                    raise ValueError(f"Unexpected original glass end: {model}")
+                ends.add(color)
+                originals[color + "_top"] = f"assets/minecraft/textures/{side}_top.png"
+        if ends != {"brown", "light_gray", "lime", "magenta", "pink"}:
+            raise ValueError(f"Unexpected glass column models: {sorted(ends)}")
+        expected.update(color + "_top" for color in ends)
+        # Other CTM families share this folder and atlas prefix.
+        glass = rf"(?:{'|'.join(colors)})_(?:\d+|top)"
+        local = {p.name for p in (rp / CTM).glob("*.png") if re.fullmatch(glass, p.stem)}
         wanted = {f"{name}.png" for name in expected}
         if local != wanted:
             raise ValueError(f"Missing or additional glass files: {sorted(local ^ wanted)[:8]}")
-        keys = {key for key, row in atlas.items() if key.startswith(("mzc_ctm_", "mzc_cap_"))
-                or CTM in str(row["textures"])}
+        keys = {key for key in atlas if re.fullmatch(r"mzc_(?:ctm|cap)_" + glass, key)}
         aliases = {"mzc_ctm_" + key for key in expected}
         if keys != aliases:
             raise ValueError(f"Unexpected glass atlas entries: {sorted(keys ^ aliases)[:8]}")
@@ -57,7 +71,7 @@ def verify(root):
                 raise ValueError(f"Incorrect terrain atlas path for {name}")
             if (rp / CTM / f"{name}.png").read_bytes() != z.read(source):
                 raise ValueError(f"Texture must match the original bytes: {source}")
-    return {"originals": len(originals), "colors": sorted(colors)}
+    return {"originals": len(originals), "colors": sorted(colors), "ends": sorted(ends)}
 
 
 if __name__ == "__main__":

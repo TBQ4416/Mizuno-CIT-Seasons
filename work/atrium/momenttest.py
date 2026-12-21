@@ -1,11 +1,9 @@
 """Exercise the interactive shelves in a disposable copy of the packaged gallery."""
-import io
 import json
 import re
-import struct
 import time
 from collections import defaultdict
-from baker import D, BP, OUT, Session, manifest, nbt, newdir, read, save, unzip
+from baker import Session, gallery_copy, save
 
 
 def trace_effects(scripts, modules):
@@ -93,25 +91,8 @@ def check_effects(lines, keys, extras):
 
 def test(name="moments", script="momenttest.js", modules=("teatime", "alchemy", "workshop"),
          expected=19, verify=check_effects):
-    version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    w = newdir(name)
-    unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", w)
-    (w/"db").mkdir(exist_ok=True)
-    level = nbt(w/"level.dat")
-    assert int(level["RandomSeed"]) == 23072016 and not any(level.get("experiments", {}).values())
-    level["experiments"] = nbt(D.parent/"bed121/lab.dat")["experiments"]
-    raw = io.BytesIO()
-    level.write(raw, byteorder="little")
-    save(w/"level.dat", struct.pack("<II", 10, len(raw.getvalue())) + raw.getvalue())
+    w = gallery_copy(name, "Interactive shelves test", script)
     trace_effects(w/"behavior_packs/mzc/scripts", modules)
-    temp = w/"behavior_packs/test"
-    m = manifest("Interactive shelves test", "temporary/"+name)
-    m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-    save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/script).read_bytes())
-    stack = read(w/"world_behavior_packs.json")
-    stack.append(dict(pack_id=m["header"]["uuid"], version=m["header"]["version"]))
-    save(w/"world_behavior_packs.json", stack)
 
     def run(s):
         s.command("tickingarea add -15 -60 -28 15 -54 10 "+name+" true")

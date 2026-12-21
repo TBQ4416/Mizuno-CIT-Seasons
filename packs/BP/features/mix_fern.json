@@ -1,0 +1,47 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:single_block_feature": {
+    "description": {
+      "identifier": "mzc:mix_fern"
+    },
+    "places_block": [
+      {
+        "block": "minecraft:fern",
+        "weight": 4
+      },
+      {
+        "block": "mzc:je_fern_2",
+        "weight": 1
+      },
+      {
+        "block": "mzc:je_fern_3",
+        "weight": 1
+      },
+      {
+        "block": "mzc:je_fern_4",
+        "weight": 1
+      }
+    ],
+    "enforce_survivability_rules": true,
+    "enforce_placement_rules": false,
+    "randomize_rotation": true,
+    "may_replace": [
+      "minecraft:fern"
+    ],
+    "may_attach_to": {
+      "bottom": [
+        "minecraft:dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:grass_block",
+        "minecraft:podzol",
+        "minecraft:mycelium",
+        "minecraft:farmland",
+        "minecraft:mud",
+        "minecraft:muddy_mangrove_roots",
+        "minecraft:dirt_with_roots",
+        "minecraft:moss_block",
+        "minecraft:pale_moss_block"
+      ]
+    }
+  }
+}

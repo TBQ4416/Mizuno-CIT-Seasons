@@ -4,12 +4,25 @@
   "version": "1.2.29",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "cd work/atrium && node capcheck.cjs",
+    "check:changelog": "node tools/check_changelog.mjs",
+    "recipes:sync": "node tools/sync_recipes.mjs",
+    "recipes:check": "node tools/sync_recipes.mjs --check",
+    "recipes:watch": "node tools/sync_recipes.mjs --watch",
+    "test:recipes": "node --test tools/recipe_pairs.test.mjs",
+    "icon": "node tools/pack_icon.cjs",
+    "icons": "npm run icon -- CTM packs/BP/blocks/glass_blue.json packs/modules/CTM/pack_icon.png && npm run icon -- 3D packs/BP/blocks/je_bookshelf.json packs/modules/3D/pack_icon.png && npm run icon -- CIT packs/BP/blocks/apple_0.json packs/modules/CIT/pack_icon.png --yaw 180",
+    "addons": "python tools/project.py addon --pack all",
+    "test:icons": "node --test tools/pack_icon.test.cjs",
+    "test:addons": "python tools/project.py check --pack all && python tools/test_addons.py",
+    "test:inventory": "node --experimental-vm-modules --test tools/bench_inventory.test.mjs",
+    "test": "npm run check:changelog && npm run test:recipes && npm run test:inventory && npm run test:icons && cd work/atrium && node capcheck.cjs",
     "test:guide": "python tools/project.py textures && cd work/atrium && node --experimental-vm-modules control.mjs",
     "test:browser": "node work/atrium/noel_atlas_test.cjs"
   },
   "devDependencies": {
-    "pngjs": "7.0.0",
-    "playwright-core": "1.66.0"
+    "acorn": "8.19.2",
+    "acorn-walk": "8.3.5",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "mizuno_be_3d",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "waterlily_carried": {
+      "textures": "textures/blocks/carried_waterlily"
+    }
+  }
+}

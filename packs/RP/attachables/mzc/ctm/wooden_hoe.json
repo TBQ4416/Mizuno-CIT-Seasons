@@ -1,0 +1,50 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "minecraft:wooden_hoe",
+      "item": {
+        "minecraft:wooden_hoe": "q.is_owner_identifier_any('minecraft:player')"
+      },
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/items/wood_hoe",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.mzc.ctm.hoe"
+      },
+      "animations": {
+        "first_person": "animation.mzc.ctm.hoe.first_person",
+        "third_person": "animation.mzc.ctm.hoe.third_person",
+        "actions_and_stuff": "animation.mzc.ctm.hoe.actions_and_stuff"
+      },
+      "scripts": {
+        "parent_setup": "c.item_slot == 'main_hand' ? { v.oreville_mainhand_custom_pos = 1.0; v.oreville_mainhand_visible = 1.0; }; c.item_slot == 'off_hand' ? { v.oreville_offhand_custom_pos = 1.0; v.oreville_offhand_visible = 1.0; };",
+        "pre_animation": [
+          "v.mzc_as = q.is_attached ? (c.owning_entity -> v.actions_and_stuff) : 0.0;"
+        ],
+        "animate": [
+          {
+            "first_person": "c.is_first_person && !v.mzc_as"
+          },
+          {
+            "third_person": "!c.is_first_person && !v.mzc_as"
+          },
+          {
+            "actions_and_stuff": "v.mzc_as"
+          }
+        ],
+        "initialize": [
+          "v.mzc_as = 0.0;"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "resource_pack_name": "mizuno_be_ctm",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "black_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_black"
+    },
+    "blue_stained_glass": {
+      "textures": "textures/blocks/glass_blue"
+    },
+    "blue_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_blue"
+    },
+    "brown_stained_glass": {
+      "textures": "textures/blocks/glass_brown"
+    },
+    "brown_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_brown"
+    },
+    "cyan_stained_glass": {
+      "textures": "textures/blocks/glass_cyan"
+    },
+    "cyan_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_cyan"
+    },
+    "gray_stained_glass": {
+      "textures": "textures/blocks/glass_gray"
+    },
+    "gray_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_gray"
+    },
+    "green_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_green"
+    },
+    "hardened_clay": {
+      "textures": "textures/blocks/hardened_clay"
+    },
+    "light_blue_stained_glass": {
+      "textures": "textures/blocks/glass_light_blue"
+    },
+    "light_blue_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_light_blue"
+    },
+    "light_gray_stained_glass": {
+      "textures": "textures/blocks/glass_silver"
+    },
+    "light_gray_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_silver"
+    },
+    "lime_stained_glass": {
+      "textures": "textures/blocks/glass_lime"
+    },
+    "lime_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_lime"
+    },
+    "magenta_stained_glass": {
+      "textures": "textures/blocks/glass_magenta"
+    },
+    "magenta_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_magenta"
+    },
+    "orange_stained_glass": {
+      "textures": "textures/blocks/glass_orange"
+    },
+    "orange_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_orange"
+    },
+    "pink_stained_glass": {
+      "textures": "textures/blocks/glass_pink"
+    },
+    "pink_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_pink"
+    },
+    "purple_stained_glass": {
+      "textures": "textures/blocks/glass_purple"
+    },
+    "purple_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_purple"
+    },
+    "red_stained_glass": {
+      "textures": "textures/blocks/glass_red"
+    },
+    "red_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_red"
+    },
+    "white_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_white"
+    },
+    "yellow_stained_glass": {
+      "textures": "textures/blocks/glass_yellow"
+    },
+    "yellow_terracotta": {
+      "textures": "textures/blocks/hardened_clay_stained_yellow"
+    }
+  }
+}

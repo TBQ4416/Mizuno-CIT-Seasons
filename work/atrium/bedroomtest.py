@@ -1,31 +1,11 @@
 """Exercise the shipped warm gallery beds in a disposable server copy."""
-import io
 import json
-import struct
 import time
-from baker import D, BP, OUT, Session, manifest, nbt, newdir, read, save, unzip
+from baker import Session, gallery_copy, save
 
 
 def test():
-    version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    w = newdir("bedroom")
-    unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", w)
-    (w/"db").mkdir(exist_ok=True)
-    dat = w/"level.dat"
-    level = nbt(dat)
-    assert int(level["RandomSeed"]) == 23072016 and not any(level.get("experiments", {}).values())
-    level["experiments"] = nbt(D.parent/"bed121/lab.dat")["experiments"]
-    raw = io.BytesIO()
-    level.write(raw, byteorder="little")
-    save(dat, struct.pack("<II", 10, len(raw.getvalue()))+raw.getvalue())
-    temp = w/"behavior_packs/test"
-    m = manifest("Small room bed test", "temporary/bedroom")
-    m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-    save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/"bedroomtest.js").read_bytes())
-    stack = read(w/"world_behavior_packs.json")
-    stack.append(dict(pack_id=m["header"]["uuid"], version=m["header"]["version"]))
-    save(w/"world_behavior_packs.json", stack)
+    w = gallery_copy("bedroom", "Small room bed test", "bedroomtest.js")
 
     def run(s):
         s.command("tickingarea add -15 -60 -28 15 -54 10 bedroom true")

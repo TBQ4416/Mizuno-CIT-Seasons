@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:item":{"description":{"identifier":"mzc:glass_blue","menu_category":{"category":"none"}},"components":{"minecraft:block_placer":{"block":"mzc:glass_blue","aligned_placement":true,"replace_block_item":true},"minecraft:display_name":{"value":"tile.stained_glass.blue.name"}}}}

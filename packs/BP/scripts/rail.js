@@ -2,7 +2,8 @@ import {system} from "@minecraft/server";
 
 const facing="minecraft:cardinal_direction", opened="mzc:gate_open", lowered="mzc:in_wall";
 const acrossX=d=>d==="north"||d==="south";
-const isWall=b=>b?.typeId.startsWith("minecraft:") && b.typeId.endsWith("_wall");
+const isWall=b=>b?.typeId.endsWith("_wall") &&
+    (b.typeId.startsWith("minecraft:") || b.typeId.startsWith("mzc:je_"));
 function wallState(b,dir){
     const sides=acrossX(dir)?[b.east(),b.west()]:[b.north(),b.south()];
     if(sides.some(isWall))return true;
