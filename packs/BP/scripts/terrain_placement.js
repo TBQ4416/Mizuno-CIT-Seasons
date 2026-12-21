@@ -61,7 +61,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
         // Cancelling the vanilla interaction suppresses its UseItem swing.
         // Play one additive stroke only after the action and cost commit.
         block.dimension.playSound("use.gravel",block.center(),{pitch:0.8});
-        player.playAnimation("animation.mzc.ctm.till",{blendOutTime:0.03});
+        player.playAnimation("animation.mzc.ctm.till",{
+            controller:"controller.animation.mzc.ctm.till",
+            blendOutTime:0,
+            // A native swing or a tool change ends the stroke permanently.
+            stopExpression:"q.any_animation_finished || (v.attack_time ?? 0.0) > 0.0 || "+
+                `!q.is_item_name_any('slot.weapon.mainhand', 0, '${hoe.typeId}')`
+        });
     });
 });
 

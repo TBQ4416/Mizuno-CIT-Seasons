@@ -49,7 +49,38 @@ def unique(values, label):
     return set(values)
 
 
+def check_hoe_attachables(kind, rp):
+    tools = {"wooden": "wood", "stone": "stone", "copper": "copper", "iron": "iron",
+             "golden": "gold", "diamond": "diamond", "netherite": "netherite"}
+    from check_hoe_pose import (CONTROLLER, GEOMETRY, HELD, REMOVED_CONTROLLER, TILL,
+                                check_attachment, check_motion)
+
+    paths = {f"attachables/mzc/ctm/{name}_hoe.json" for name in tools}
+    check(REMOVED_CONTROLLER not in rp, f"Obsolete hoe controller in {kind}")
+    expected = paths | {GEOMETRY, HELD, TILL, CONTROLLER}
+    if kind not in ("CTM", "Life"):
+        check(expected.isdisjoint(rp), f"Hoe overrides leaked into {kind}")
+        return
+    check(expected <= rp.keys(), f"Missing hoe files in {kind}: {expected - rp.keys()}")
+    check("entity/player.entity.json" not in rp, "Do not replace the whole player to animate hoes")
+    model, = json.loads(rp[GEOMETRY])["minecraft:geometry"]
+    check_motion(lambda file: json.loads(rp[file]))
+    for mat, sprite in tools.items():
+        doc = json.loads(rp[f"attachables/mzc/ctm/{mat}_hoe.json"])["minecraft:attachable"]["description"]
+        check_attachment(doc)
+        item = f"minecraft:{mat}_hoe"
+        check(doc["identifier"] == item and doc["item"] == {item: "q.is_owner_identifier_any('minecraft:player')"},
+              f"Incorrect hoe owner or item {mat}")
+        check(doc["geometry"]["default"] == model["description"]["identifier"], f"Missing mesh {mat}")
+        tex = f"textures/items/{sprite}_hoe"
+        check(doc["textures"] == {"default": tex, "enchanted": "textures/misc/enchanted_item_glint"}
+              and doc["materials"]["enchanted"] == "entity_alphatest_glint"
+              and doc["render_controllers"] == ["controller.render.item_default"], f"Hoe glint {mat}")
+        check((tex + ".png" in rp) == (kind == "Life"), f"Unexpected sprite ownership {mat}")
+
+
 def audit(kind, bp, rp):
+    check_hoe_attachables(kind, rp)
     blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
     items = [d["minecraft:item"] for d in definitions(bp, "items")]
     ids = unique((b["description"]["identifier"] for b in blocks), "block")
@@ -147,7 +178,13 @@ def audit(kind, bp, rp):
               "Single slabs must still merge through vanilla placement")
         anim = json.loads(rp[stroke])["animations"]["animation.mzc.ctm.till"]
         check(not anim["loop"] and "rightarm" in anim["bones"], "Missing hoe stroke")
-        check(b'playAnimation("animation.mzc.ctm.till"' in bp["scripts/terrain_placement.js"], "Missing swing trigger")
+        check("variable.attack_time" in anim["blend_weight"] and anim["animation_length"] == .3,
+              "Scripted till must yield to an active native swing")
+        placement = bp["scripts/terrain_placement.js"]
+        check(placement.count(b'playAnimation("animation.mzc.ctm.till"') == 1, "Expected a single till trigger")
+        check(all(part in placement for part in (b'controller:"controller.animation.mzc.ctm.till"',
+              b"q.any_animation_finished", b"v.attack_time", b"q.is_item_name_any", b"${hoe.typeId}")),
+              "A finished, interrupted or unequipped hoe stroke must stop")
         check({"scripts/terrain_placement.js", "scripts/vertical.js", "feature_rules/ctm_path_pass.json",
                "features/ctm_path_column.json", "features/ctm_path.json"} <= bp.keys(), "Missing terrain handlers")
         rule = json.loads(bp["features/ctm_path.json"])["minecraft:single_block_feature"]

@@ -7,23 +7,27 @@
       "blend_weight": "(variable.attack_time ?? 0.0) > 0.0 ? 0.0 : 1.0",
       "bones": {
         "rightarm": {
-          "rotation": {
-            "0.0": [0, 0, 0],
-            "0.05": ["v.is_first_person ? -55 : -45", "v.is_first_person ? 32 : -19", "v.is_first_person ? 16 : -6"],
-            "0.10": ["v.is_first_person ? -54 : -48", "v.is_first_person ? 36 : -13", "v.is_first_person ? 18 : -11"],
-            "0.15": ["v.is_first_person ? -37 : -33", "v.is_first_person ? 24 : 6", "v.is_first_person ? 12 : -12"],
-            "0.20": ["v.is_first_person ? -19 : -27", "v.is_first_person ? 12 : 8", "v.is_first_person ? 6 : -10"],
-            "0.25": ["v.is_first_person ? -5 : -14", "v.is_first_person ? 3 : 4", "v.is_first_person ? 1 : -5"],
-            "0.30": [0, 0, 0]
-          },
           "position": {
             "0.0": [0, 0, 0],
-            "0.05": ["v.is_first_person ? -0.45 : 0", "v.is_first_person ? 4.6 : 0", "v.is_first_person ? 0.3 : 0"],
-            "0.10": ["v.is_first_person ? -3.4 : 0", "v.is_first_person ? 2.8 : 0", "v.is_first_person ? 0.9 : 0"],
-            "0.15": ["v.is_first_person ? -5.6 : 0", "v.is_first_person ? -1.8 : 0", "v.is_first_person ? 1.4 : 0"],
-            "0.20": ["v.is_first_person ? -6.2 : 0", "v.is_first_person ? -6.1 : 0", "v.is_first_person ? 1.6 : 0"],
-            "0.25": ["v.is_first_person ? -4.6 : 0", "v.is_first_person ? -5.2 : 0", "v.is_first_person ? 1.2 : 0"],
-            "0.30": [0, 0, 0]
+            "0.025": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -0.225 : -0.25) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 2.3 : 0.65) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 0.15 : 0) : 0"],
+            "0.05": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -0.45 : -1.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 4.6 : 3.25) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 0.3 : -0.25) : 0"],
+            "0.1": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -3.4 : -4) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 2.8 : 6.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 0.9 : 0) : 0"],
+            "0.15": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -5.6 : -5.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -1.8 : 4.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 1.4 : 1) : 0"],
+            "0.2": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -6.2 : -5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -6.1 : 0) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 1.6 : 2) : 0"],
+            "0.25": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -4.6 : -2) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -5.2 : -0.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 1.2 : 1.25) : 0"],
+            "0.275": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -2.3 : -0.5) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -2.6 : -0.25) : 0", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 0.6 : 0.25) : 0"],
+            "0.3": [0, 0, 0]
+          },
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.025": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -27.5 : 0) : -22.5", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 16 : 4) : -9.5", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 8 : -3) : -3"],
+            "0.05": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -55 : -2) : -45", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 32 : 19) : -19", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 16 : -14) : -6"],
+            "0.1": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -54 : -5) : -48", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 36 : 54) : -13", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 18 : -39) : -11"],
+            "0.15": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -37 : 0) : -33", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 24 : 67) : 6", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 12 : -44) : -12"],
+            "0.2": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -19 : 18) : -27", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 12 : 48) : 8", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 6 : -31) : -10"],
+            "0.25": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -5 : 20) : -14", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 3 : 15) : 4", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 1 : -17) : -5"],
+            "0.275": ["v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? -2.5 : 6) : -7", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 1.5 : 4) : 2", "v.is_first_person ? ((v.actions_and_stuff ?? 0.0) ? 0.5 : -5) : -2.5"],
+            "0.3": [0, 0, 0]
           }
         },
         "body": {
@@ -40,6 +44,37 @@
             "0.08": ["v.is_first_person ? 0 : -14", 0, 0],
             "0.18": ["v.is_first_person ? 0 : -9", 0, 0],
             "0.30": [0, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.player.first_person.attack_rotation_item": {
+      "loop": true,
+      "animation_length": 0.3,
+      "anim_time_update": "0.3 * math.clamp(v.attack_time, 0.0, 1.0)",
+      "bones": {
+        "rightarm": {
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.025": [-0.25, 0.65, 0.0],
+            "0.05": [-1.5, 3.25, -0.25],
+            "0.1": [-4.0, 6.5, 0.0],
+            "0.15": [-5.5, 4.5, 1.0],
+            "0.2": [-5.0, 0.0, 2.0],
+            "0.25": [-2.0, -0.5, 1.25],
+            "0.275": [-0.5, -0.25, 0.25],
+            "0.3": [0, 0, 0]
+          },
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.025": [0.0, 4.0, -3.0],
+            "0.05": [-2.0, 19.0, -14.0],
+            "0.1": [-5.0, 54.0, -39.0],
+            "0.15": [0.0, 67.0, -44.0],
+            "0.2": [18.0, 48.0, -31.0],
+            "0.25": [20.0, 15.0, -17.0],
+            "0.275": [6.0, 4.0, -5.0],
+            "0.3": [0, 0, 0]
           }
         }
       }

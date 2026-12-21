@@ -112,7 +112,10 @@ def art(kind, rp, out):
                     out["models/blocks/mzc/je_inventory_cube.geo.json"] = encode(obj)
             elif kind == ("3D" if file.startswith("models/blocks/mzc/je_") else "CIT"):
                 out[file] = raw
-        elif file == "animations/mzc_ctm_till.animation.json":
+        elif file.startswith(("attachables/mzc/ctm/", "models/entity/mzc/ctm/",
+                              "animations/mzc_ctm_", "animation_controllers/mzc_ctm_")):
+            # The hoe meshes bind to the held item. Their texture paths resolve
+            # against the active pack stack, without replacing vanilla tools.
             if kind == "CTM":
                 out[file] = raw
         elif kind == "CTM" and file.startswith("block_culling/"):
