@@ -14,7 +14,7 @@ import soft_vv as vv
 import noel_water
 
 FILE = WORK/'noel/Mizuno_Town_Soft.mcpack'
-VERSION = [1, 2, 3]
+VERSION = [1, 2, 4]
 MER = 'metalness_emissive_roughness'
 CUSTOM = 'textures/blocks/mzc/'
 BASE_SHA = 'ca1cb50005b386ebab68c7216b3fe54b3c9723e96c8a430850ec0694a224a739'
@@ -114,6 +114,15 @@ def build(previous=None):
         del data[OLD_GRADE]
     data.update({k:js(v).encode() for k,v in profiles().items()})
     relight(data)
+    # The six bed frames keep their original colour maps. Flatten only the
+    # town's optional MERS layer, without giving the frames any emission.
+    for i in range(6):
+        stem = CUSTOM + f'cit_bed_{i}'
+        with Image.open(io.BytesIO(data[stem+'.png'])) as color:
+            mask = Image.new('RGBA', color.size, (0, 0, 255, 0))
+        buf = io.BytesIO()
+        mask.save(buf, format='PNG')
+        data[stem+'_soft_mers.png'] = buf.getvalue()
     for key in noel_water.SURFACES:
         data[key] = noel_water.surface(key, data[key])
     manifest = json.loads(data['manifest.json'])

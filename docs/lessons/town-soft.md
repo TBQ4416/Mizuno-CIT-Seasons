@@ -1,6 +1,6 @@
 # 雪镇随机木板、装饰和灯具怎样共用柔光材质
 
-适用于星灯雪镇 1.2.1 至 1.2.5、生活装饰 2.5.0 和地图内的雪镇柔光 1.2.1 至 1.2.3。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
+适用于星灯雪镇 1.2.1 至 1.4.3、生活装饰 2.5.0 至 2.5.2 和地图内的雪镇柔光 1.2.1 至 1.2.4。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
 
 ## 从贴图路径复现
 
@@ -54,3 +54,11 @@
 雪天用 `distance.weather` 和 `volumetric.density.weather`，只在降水时提高低空雾密度。后者从 Y=66 起减淡，到 Y=124 消散。晴天沿用 1.2.4 的密度曲线。无需命令叠加雾层，也不改群系的积雪规则。Creator Tools 0.23.1 尚未收录天气体积雾及水色混合参数，字段按 [Mojang 雾格式](https://mojang.github.io/bedrock-samples/Fogs.html)和[微软雾参考](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/fogsreference/fogs)核对。
 
 运行 `python -B work/atrium/noel_delivery.py retexture check weather` 和 `python -B work/atrium/noel_visual_test.py`。已核对两套静水各 32 帧、两套流水各 16 帧的尺寸、接缝和变化，水面不自发光。与 1.2.4 逐文件对比，有 32,300 项完全相同，17 项变化仅涉及水面、天气雾、群系引用和版本信息。服务端在雪原完成晴天、降水、转晴测试，手工雪层高度不变。客户端仍需对照旧世界检查斜视水面的灰白反光、灯影波动及远树在转晴后的清晰度。用新版新建世界，保留旧存档便可回退。
+
+## 1.4.3 白天室内墙面和深色木梁泛白
+
+在雪镇 1.4.2 开启灵动视效，晴天正午站在青墙与深木梁下，沿梁向远处看。反馈截图中，几种材质都蒙着灰蓝色。对照[雪镇群系参数](../../work/atrium/noel_grading.py)，晴天空气的最大雾密度为 0.039，Y=60 至 128 逐渐减淡，室内楼层仍在浓雾段。白天天空补光强度为 0.96。按[微软体积雾说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/volumetricfoglightshaftscustomization)与[天空间接光说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)，两者都可能降低室内对比度。仅凭截图无法区分各自的影响。只改床架材质也无法处理整间屋子的泛白。
+
+雪镇柔光 1.2.4 把晴天雾密度上限降至 0.010，正午天空强度调到 0.82。保留雪天密度 0.103、午夜天空强度 0.88 和所有灯芯亮度。同一群系室内外共享晴天雾，夜间和室外也会更清透。六张[床架材质](bed-trim.md)另行处理。没有改墙面、木梁底色或全局曝光。
+
+运行 `python -B work/atrium/noel_delivery.py retexture check weather` 和 `python -B work/atrium/noel_visual_test.py`。与 1.4.2 对比，32,345 个文件中有 29 个发生变化，世界数据库、导览、音频和其他材质保持一致。雪原服务端已通过晴天、降水、转晴测试，不能直接验证光照。客户端需同机位对比两版正午墙面、午夜灯光和下雪时远处的树线。用 1.4.3 新建世界并保留旧存档，回退时直接打开旧世界。

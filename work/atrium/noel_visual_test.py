@@ -1,4 +1,4 @@
-"""Regression checks on the shipped 1.2.3 world and its 1.4.2 atlas edition."""
+"""Regression checks on the shipped 1.2.3 world and its 1.4.3 atlas edition."""
 from io import BytesIO
 import json
 from zipfile import ZipFile
@@ -48,7 +48,10 @@ def check_cycle(z):
     assert all(.1 <= v <= 1 for v in light['sky']['intensity'].values())
     assert all(0 <= v <= 5 for v in light['ambient']['illuminance'].values())
     density = profiles['fog']['volumetric']['density']
-    assert 0 < density['air']['max_density'] < density['weather']['max_density'] < .15
+    assert 0 < density['air']['max_density'] <= .012
+    assert density['weather']['max_density'] == .103
+    sky = light['sky']['intensity']
+    assert .75 <= sky['0.0'] <= .85 and sky['0.5'] == .88
     for fog in density.values():
         assert fog['max_density_height'] < fog['zero_density_height'] <= 128
     fall = profiles['fog']['distance']['weather']
@@ -104,7 +107,7 @@ def compare(old, new):
         SOFT+'biomes/ice_plains.client_biome.json',
         *(SOFT+d+'/mzc_town.json' for d in ['lighting','atmospherics','color_grading','fogs'])}
     for k in ('levelname.txt','level.dat'):
-        assert old.read(k).replace(b'1.2.3', b'1.4.2') == new.read(k)
+        assert old.read(k).replace(b'1.2.3', b'1.4.3') == new.read(k)
     skip = {'levelname.txt','level.dat','world_resource_packs.json',
             SOFT+'manifest.json', SOFT+'texts/zh_CN.lang', SOFT+'texts/en_US.lang',
             SOFT+'local_lighting/local_lighting.json', SOFT+'water/water.json'} | check_water(old,new)
@@ -128,6 +131,16 @@ def compare(old, new):
     track = 'resource_packs/score/sounds/music/seasons/orbit.ogg'
     assert old.read(track) != new.read(track)
     skip.update((track, data))
+    for index in range(6):
+        stem = SOFT+f'textures/blocks/mzc/cit_bed_{index}'
+        layers = json.loads(new.read(stem+'.texture_set.json'))['minecraft:texture_set']
+        assert layers == {'color': f'cit_bed_{index}',
+                          'metalness_emissive_roughness_subsurface': f'cit_bed_{index}_soft_mers'}
+        assert old.read(stem+'.png') == new.read(stem+'.png')
+        mask = stem+'_soft_mers.png'
+        with Image.open(BytesIO(new.read(mask))) as image:
+            assert image.mode == 'RGBA' and image.getextrema() == ((0,0),(0,0),(255,255),(0,0))
+        skip.add(mask)
     peaks = {}
     for k in keys.intersection(old.namelist()) - skip:
         a, b = old.read(k), new.read(k)

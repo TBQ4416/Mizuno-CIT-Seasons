@@ -266,7 +266,7 @@ python -m pip install -r requirements.txt
 
 ### 雪镇内置装饰升级
 
-重建雪镇 1.4.2 的地图与光影时，在已准备好下方构建环境和展位数据的工作区先运行 `npm run addons`，再运行 `python -B work/atrium/noel_delivery.py retexture check test`，再运行 `python -B work/atrium/noel_visual_test.py` 和 `node work/atrium/noel_map_test.cjs`。脚本以 1.2.3 为固定输入并校验摘要，直接生成日月、灯光、水面与天气雾。保留世界数据库，从 `dist` 嵌入新构建的生活装饰，更新世界名称、漫游手册、地图界面与包引用。恢复旧音频后只合成雪夜书院的《月光》，请先按下文准备 GeneralUser GS 和 tinysoundfont。地图取自仓库内的离线导览 1.2.0，用本机微软雅黑渲染文字，详见[地图界面](docs/lessons/town-map.md)。另见[雪镇光照与体积雾](docs/lessons/town-soft.md)。
+重建雪镇 1.4.3 的地图与光影时，在已准备好下方构建环境和展位数据的工作区先运行 `npm run addons`，再运行 `python -B work/atrium/noel_delivery.py retexture check test`，再运行 `python -B work/atrium/noel_visual_test.py` 和 `node work/atrium/noel_map_test.cjs`。脚本以 1.2.3 为固定输入并校验摘要，直接生成日月、灯光、水面与天气雾。保留世界数据库，从 `dist` 嵌入新构建的生活装饰，更新世界名称、漫游手册、地图界面与包引用。从仓库内的雪镇 1.4.2 回读并校验雪夜书院的《月光》，保留全部录音的原始字节。地图取自仓库内的离线导览 1.2.0，用本机微软雅黑渲染文字，详见[地图界面](docs/lessons/town-map.md)。另见[雪镇光照与体积雾](docs/lessons/town-soft.md)。
 
 如需从 1.2.2 底图同时重建内饰和光影，运行 `python -B work/atrium/noel_delivery.py rooms check test`。脚本在临时副本上更新方块、手册中的保护范围和餐点数据，核对舞会、其他录音和装饰包。展位编号、传送位置与视线沿用 1.2.0 离线导览。验证方法见[室内陈设与导览](docs/lessons/town-rooms.md)。另运行 `node work/atrium/noel_audio_test.cjs` 检查多人播放、重试和出入场。
 
@@ -292,10 +292,10 @@ npm run test:browser
 ```
 
 - `plan nav` 用底图的选框重算旧路线。旧款式的 ID 在新包中已经停用。迁移时保留 1,059 个公开编号，开放 6 个原本隐藏的展位。
-- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.1，重铺剧场舞池、更新两块播放牌并布置室内陈设。嵌入整包、雪镇柔光 1.2.3、漫游手册 1.4.2 和冬夜配乐与导览图 1.3.2。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
+- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.2，重铺剧场舞池、更新两块播放牌并布置室内陈设。嵌入整包、雪镇柔光 1.2.4、漫游手册 1.4.2 和冬夜配乐与导览图 1.3.2。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
 - `check` 从成品解压到独立目录，核对两个内置装饰包与整包逐文件一致。服务端复开前后核对所有展位、水槽、告示牌及雪层。`weather` 和 `test` 从同一成品另取副本，用模拟玩家测试指南针、底面文字入口、天气、材料和两个建造区。后者还会走访九区、集章并观看完整剧场。个人开关与整包共用 `mzc_keep_vanilla` 标签。
 - 交付世界启用 Beta API，供生活装饰使用 `@minecraft/server 2.13.0-beta`。模拟选择菜单的代码、GameTest 测试模块和模拟玩家均只添加到临时副本中。
-- `noel_atlas.py` 复用原始图册底图和曲目未变的九段试听，从新生成的 `orbit.ogg` 截取前 20 秒作为书院试听。输出图册 1.2.1，保留 1.2.0 供游戏内地图取图。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.4.2.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
+- `noel_atlas.py` 复用原始图册底图和曲目未变的九段试听，从新生成的 `orbit.ogg` 截取前 20 秒作为书院试听。输出图册 1.2.1，保留 1.2.0 供游戏内地图取图。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.4.3.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
 
 ### 原始场景与影音制作
 

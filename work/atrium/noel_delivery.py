@@ -28,9 +28,9 @@ from deliver import archiveTree, zipfiles, checkzip
 
 ROOM_BASE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
 PREVIOUS = OUT/'Mizuno_Christmas_1.2.3.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.4.2.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.4.3.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.4.2'
+WORLD_TITLE = TITLE+' 1.4.3'
 LIBRARY = 'sounds/music/seasons/orbit.ogg'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
@@ -369,7 +369,12 @@ def refresh_template(interior=None):
         save(DIR/'recital.ogg', old.read('resource_packs/score/sounds/music/seasons/recital.ogg'))
         prefix = 'resource_packs/mizuno/'
         noel_materials.build(old)
-        guide = refresh_guide()
+        # A material-only update must not re-encode the shipped library track.
+        with zipfile.ZipFile(OUT/'Mizuno_Christmas_1.4.2.mcworld') as previous:
+            recording = previous.read('resource_packs/score/'+LIBRARY)
+            assert sha(recording) == '7a7788c6d76a1164124f3544da76c0a903d32de0bf1f49ca9e9e2be540b1ee41'
+            save(SCORE/LIBRARY, recording)
+        guide = build_guide()
         refs = pack_refs('resource')
         check_upgrade(json.loads(old.read('world_resource_packs.json')), refs)
         patch = {'levelname.txt': WORLD_TITLE, 'world_resource_packs.json': js(refs)}

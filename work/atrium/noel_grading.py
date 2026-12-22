@@ -85,12 +85,13 @@ def daylight():
                             'flash':{'illuminance':10.0, 'color':'#E45DFF'}},
         ambient={'color':_day('#FFF8EC','#FFE7D2','#CDD9F1','#F5E5DF'),
                  'illuminance':_day(.024,.022,.026,.022)},
-        sky={'intensity':_day(.96,.83,.88,.87)}, emissive={'desaturation':.035})
+        sky={'intensity':_day(.82,.83,.88,.87)}, emissive={'desaturation':.035})
 
 
 def mist():
     # Retain ice plains' underwater transition. Air has no distance cutoff.
-    # Fog falls off above the tree line, keeping roof and globe views clear.
+    # Rooms near Y=64 share outdoor air. Keep clear air thin at that height
+    # and let the separate precipitation profile carry the snow haze.
     water = {'fog_start':0.0, 'fog_end':60.0, 'fog_color':'#14559b', 'render_distance_type':'fixed'}
     water['transition_fog'] = {'init_fog':{**water, 'fog_end':.01}, 'min_percent':.25,
                                'mid_seconds':5, 'mid_percent':.60, 'max_seconds':30}
@@ -99,7 +100,7 @@ def mist():
     weather = {'fog_start':.29, 'fog_end':.82, 'fog_color':'#A3B4C4', 'render_distance_type':'render'}
     return _profile('1.21.90','fog','mist',distance={'water':water, 'weather':weather}, volumetric={
         'density':{
-            'air':{'max_density':.039, 'max_density_height':60.0, 'zero_density_height':128.0},
+            'air':{'max_density':.010, 'max_density_height':60.0, 'zero_density_height':128.0},
             'weather':{'max_density':.103, 'max_density_height':66.0, 'zero_density_height':124.0},
         },
         'media_coefficients':{'air':{'scattering':[.031,.035,.040], 'absorption':[.001]*3}},
