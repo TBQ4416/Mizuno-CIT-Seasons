@@ -7,12 +7,13 @@ import re
 from contextlib import nullcontext
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from noel_grading import COLD, cold_grade
+from noel_grading import profiles, OLD_GRADE
+from noel_glow import limits, emission, relight
 from common import D, Image, RP, WORK, js, read, sha
 import soft_vv as vv
 
 FILE = WORK/'noel/Mizuno_Town_Soft.mcpack'
-VERSION = [1, 2, 1]
+VERSION = [1, 2, 2]
 MER = 'metalness_emissive_roughness'
 CUSTOM = 'textures/blocks/mzc/'
 BASE_SHA = 'ca1cb50005b386ebab68c7216b3fe54b3c9723e96c8a430850ec0694a224a739'
@@ -72,7 +73,6 @@ def _build_data():
 
     # Each set must resolve its own colour and surface maps in this pack.
     # Existing hand-painted light masks are never inferred from brightness.
-    data[COLD] = js(cold_grade()).encode()
     index = json.loads(data[vv.INDEX])
     lamps = {}
     buf = io.BytesIO()
@@ -99,6 +99,20 @@ def _build_data():
             assert key not in data, key
             data[key] = raw
     data[vv.INDEX] = js(index).encode()
+    return data
+
+
+def build(previous=None):
+    if previous is None:
+        data = _build_data()
+    else:
+        # Reuse the exact shipped surfaces, including the off-state variants.
+        prefix = 'resource_packs/mizuno/'
+        data = {k[len(prefix):]:previous.read(k) for k in previous.namelist() if k.startswith(prefix)}
+        assert json.loads(data['manifest.json'])['header']['version'] == [1,2,1]
+        del data[OLD_GRADE]
+    data.update({k:js(v).encode() for k,v in profiles().items()})
+    relight(data)
     manifest = json.loads(data['manifest.json'])
     for part in [manifest['header'], *manifest['modules']]:
         part['version'] = VERSION
@@ -108,11 +122,6 @@ def _build_data():
         key = f'texts/{lang}.lang'
         name = f'pack.name=§bMizuno Craft§r · {title} VV ' + '.'.join(map(str, VERSION))
         data[key] = re.sub(r'pack\.name=[^\r\n]*', name, data[key].decode()).encode()
-    return data
-
-
-def build():
-    data = _build_data()
     FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = FILE.with_suffix('.writing')
     with ZipFile(tmp, 'w') as z:
@@ -141,13 +150,25 @@ def verify(path):
         delegated = _life_tables(base.namelist())
         assert not any(soft+k in names for k in delegated)
         assert all(life+k in names for k in delegated)
-        assert doc(soft+COLD) == cold_grade()
+        assert soft+OLD_GRADE not in names
+        settings = profiles()
+        for key, profile in settings.items():
+            assert doc(soft+key) == profile, key
         tables = {k: doc(life+k) for k in TABLES}
         _check_tables({k: json.loads(base.read(k)) for k in TABLES}, tables)
-        # Preserve the original lighting, animated water, base images and surface maps.
-        changed = delegated | {'manifest.json', vv.INDEX, 'texts/en_US.lang', 'texts/zh_CN.lang'}
+        # Only green in a selected MER(S) may differ. Compare the other
+        # channels individually, including alpha (subsurface scattering).
+        changed = delegated | settings.keys() | {'manifest.json', vv.INDEX, 'texts/en_US.lang', 'texts/zh_CN.lang'}
         for key in set(base.namelist()) - changed:
-            assert z.read(soft+key) == base.read(key), key
+            raw = z.read(soft+key)
+            if limits(key):
+                with Image.open(io.BytesIO(base.read(key))) as src, Image.open(io.BytesIO(raw)) as dst:
+                    assert src.mode == dst.mode == 'RGBA' and src.size == dst.size, key
+                    for i,(a,b) in enumerate(zip(src.split(),dst.split())):
+                        expected_channel = emission(a,limits(key)) if i==1 else a
+                        assert expected_channel.tobytes() == b.tobytes(), key
+            else:
+                assert raw == base.read(key), key
 
         index = set(doc(soft+vv.INDEX))
         added = index - set(json.loads(base.read(vv.INDEX)))
@@ -186,7 +207,8 @@ def verify(path):
                     assert src.mode == dest.mode == 'RGB' and src.size == dest.size == size
                     r, g, b = src.split()
                     dim = g.point([0]+[max(1,round(i*37/255)) for i in range(1,256)])
-                    assert not ImageChops.difference(dest,Image.merge('RGB',(r,dim,b))).getbbox(), stem
+                    glow = emission(dim,limits(stem+'_soft_mer.png'))
+                    assert not ImageChops.difference(dest,Image.merge('RGB',(r,glow,b))).getbbox(), stem
                 continue
             assert layers[vv.MERS] == leaf+'_soft_mers'
             for field, mode in [(vv.MERS, 'RGBA'), ('normal', 'RGB')]:

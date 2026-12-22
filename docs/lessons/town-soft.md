@@ -1,6 +1,6 @@
 # 雪镇随机木板、装饰和灯具怎样共用柔光材质
 
-适用于星灯雪镇 1.2.1、生活装饰 2.5.0 和地图内的雪镇柔光 1.2.1。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
+适用于星灯雪镇 1.2.1 至 1.2.4、生活装饰 2.5.0 和地图内的雪镇柔光 1.2.1 至 1.2.2。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
 
 ## 从贴图路径复现
 
@@ -24,9 +24,23 @@
 
 本机 Creator Tools 0.23.1 的旧水面和点光源规则会误报两个既有字段。[水面说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/watercustomization)从 1.26.0 起支持 `biome_water_color_contribution`，[灯光说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)从 1.21.120 起使用 `local_lighting/local_lighting.json`。两份文件都与独立柔光包逐字节一致。
 
-## 复测与回退
+## 1.2.1 复测与回退
 
 1. 按[雪镇构建说明](../../CONTRIBUTING.md#雪镇内置装饰升级)打包。运行[成品检查](../../work/atrium/noel_delivery.py)时，`noel_materials.verify` 会读取世界里的资源包顺序、图集、原图和伴随贴图，核对图层尺寸、通道和亮度范围。
 2. 成品中应有 5,060 套纹理集，包括先前 3,026 套和 2,034 套自定义方块材质。先前的随机贴图等新增了 237 张 MERS 和 236 张法线。抽查橡木板第 3 号图的粗糙度为 215 至 223，砂砾第 1 号图为 234 至 242，两者的金属度和自发光均为零。两种材质的参数已有区别。
 3. 服务端加载测试不能验证客户端着色。仍需在支持灵动视效的设备上新导入地图，切换普通画面和灵动视效，检查木桥上不同木板的反光、海带动画、睡莲透明处及港口的水面，留意缺图、整片发亮或动画停帧。
 4. 请将 1.2.1 作为新世界导入，对照 1.2.0 查看雪幕剧场的吊灯和雪地、球壳青色连接玻璃与彩陶墙面。回退时打开原存档或重新导入 1.2.0。
+
+## 1.2.4 如何增强灯芯泛光并保留雪地层次
+
+在 1.2.3 的雪幕剧场门口，对比吊灯、木梁和门外积雪，再把指南针的「参观设置 → 场景时间」从「夕阳」切到「夜色」。上一版把 49 张装饰发光贴图的峰值统一限制在 37/255 以内，小面积火苗也受影响。单改调色会连带改变浅色木材和积雪。只写全局光照也会受到[群系专用光照](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)的覆盖。
+
+雪镇柔光 1.2.2 用[发光曲线](../../work/atrium/noel_glow.py)分别调整 55 张原版和 34 张自定义 MER 或 MERS 的绿色通道。装饰火苗的峰值从 37 调至 144，装饰灯笼从 37 调至 124，海晶灯从 23 调至 52。零值保持为零，避免灯框也发亮。光晕由[灵动视效的渲染管线](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/introvibrantvisuals)根据光照和曝光呈现。上述数值是贴图通道值，不能推算屏幕上光晕的半径。
+
+[雪镇群系配置](../../work/atrium/noel_grading.py)在 `minecraft:ice_plains` 绑定四个独立标识，分别控制方向光、[天空散射](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/atmosphericscustomization)、调色和[体积雾](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/volumetricfoglightshaftscustomization)。保留水面和水下环境音。正午日光为暖白，日落转杏金，午夜提高银蓝月光和月亮周围的散射。天空曲线首尾同色，防止跨正午时跳变。地面附近的雾偏灰蓝，从 Y=60 起下降，到 Y=128 消散。客户端群系不修改天气和积雪规则。
+
+### 校验与复测
+
+- 本机 Creator Tools 0.23.1 与 Bedrock Schemas 1.26.60 的规则仍将环境光和天空强度视为常量。微软光照文档说明从 1.26.0 起可用关键帧。保留曲线，按每个时间点单独校验数值，两套规则均通过。Creator Tools 的旧点光源规则不认 `minecraft:local_light_settings`，此项用 Bedrock Schemas 校验。后者把雾标识要求为布尔值，此处沿用游戏自带雪原的字符串类型，并用 Creator Tools 的雾规则检查。
+- 对 1.2.3 底图运行[更新步骤](../../CONTRIBUTING.md#雪镇内置装饰升级)。[成品对比脚本](../../work/atrium/noel_visual_test.py)实测 89 张发光图仅绿色通道发生变化，日月曲线、群系引用和水面引用均通过检查。世界数据库、行为包和配乐逐文件一致。服务端重载核对 19,570 个模型，九馆、天气切换和舞会流程通过。
+- 客户端观感仍需实机确认。对照旧世界，在同一视频设置下检查午后雪纹、夕阳边缘、夜间月晕和远处树梢，再从水晶球观景台观察雾层。确认灯框仍暗，关闭的灯没有光晕。另行导入新版，回退时打开原存档即可。

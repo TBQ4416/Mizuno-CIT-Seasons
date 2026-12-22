@@ -26,10 +26,11 @@ from noel_timing import SECONDS
 from inspectdb import assess, get, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
-PREVIOUS = OUT/'Mizuno_Christmas_1.2.2.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.2.3.mcworld'
+ROOM_BASE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
+PREVIOUS = OUT/'Mizuno_Christmas_1.2.3.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.2.4.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.2.3'
+WORLD_TITLE = TITLE+' 1.2.4'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
@@ -337,71 +338,58 @@ def winter():
             print('Preserved', len(untouched), 'other files', flush=True)
 
 
-def retexture():
-    """Preview a regenerated soft layer on the current release without rebuilding its music."""
-    noel_materials.build()
-    prefix = 'resource_packs/mizuno/'
-    refs = 'world_resource_packs.json'
-    expected = pack_refs('resource')
-    with zipfile.ZipFile(FILE) as old, zipfile.ZipFile(noel_materials.FILE) as pack:
-        check_upgrade(json.loads(old.read(refs)), expected)
-        keep = {k for k in old.namelist() if not k.startswith(prefix) and k != refs}
-        assert 'db/CURRENT' in keep and prefix+'manifest.json' in old.namelist()
-        with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
-            for k in sorted(keep):
-                new.writestr(copy(old.getinfo(k)), old.read(k))
-            new.writestr(copy(old.getinfo(refs)), js(expected))
-            for k in pack.namelist():
-                info = zipfile.ZipInfo(prefix+k, pack.getinfo(k).date_time)
-                new.writestr(info, pack.read(k), zipfile.ZIP_DEFLATED)
-        with zipfile.ZipFile(CANDIDATE) as new:
-            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | {refs}
-            assert all(old.read(k) == new.read(k) for k in keep)
-
-
-def refresh_rooms(interior):
-    """Patch the shipped template. Preserve the stage, Ogg streams and soft visuals byte for byte."""
-    assert sha(PREVIOUS) == 'dc74685c236c4bef1909a94c385da14e03ab11ca904c85289bece8b5d5713c11'
-    with zipfile.ZipFile(PREVIOUS) as old:
+def refresh_template(interior=None):
+    """Keep all non-visual content intact on a lighting-only update."""
+    if interior is None:
+        source = PREVIOUS
+        assert sha(source) == '9ee4df0a65577e9495f8d8ccd4e04a9a5e674f73327e3e1fa0857fd7d27b619c'
+    else:
+        source = ROOM_BASE
+        assert sha(source) == 'dc74685c236c4bef1909a94c385da14e03ab11ca904c85289bece8b5d5713c11'
+    with zipfile.ZipFile(source) as old:
         # Use the recordings and bindings from this exact release, even on a clean build.
         for key in old.namelist():
             if key.startswith('resource_packs/score/sounds/') and not key.endswith('/'):
                 save(SCORE/key.removeprefix('resource_packs/score/'), old.read(key))
         save(DIR/'recital.ogg', old.read('resource_packs/score/sounds/music/seasons/recital.ogg'))
-        # Use the exact shipped materials as the comparison pack. The interior pass
-        # must not regenerate textures when the material compiler evolves.
         prefix = 'resource_packs/mizuno/'
-        with zipfile.ZipFile(noel_materials.FILE, 'w', zipfile.ZIP_DEFLATED) as soft:
-            for key in old.namelist():
-                if key.startswith(prefix):
-                    soft.writestr(key[len(prefix):], old.read(key))
+        noel_materials.build(old)
         guide = build_guide()
-
-        refs = pack_refs('behavior')
-        check_upgrade(json.loads(old.read('world_behavior_packs.json')), refs)
-        data = 'behavior_packs/guide/scripts/data.js'
-        patch = {'levelname.txt': WORLD_TITLE, 'world_behavior_packs.json': js(refs),
-                 'behavior_packs/guide/manifest.json': (guide/'manifest.json').read_bytes(),
-                 data: (guide/'scripts/data.js').read_bytes()}
-        # Keep tour numbers, aims and stops exactly as shipped. Only new
-        # food copies and the protected block columns may change.
-        def route(raw):
-            return [s for s in raw.split(b'\n') if not s.startswith((b'export const COLUMNS=', b'export const MEALS='))]
-        assert route(old.read(data)) == route(patch[data])
+        refs = pack_refs('resource')
+        check_upgrade(json.loads(old.read('world_resource_packs.json')), refs)
+        patch = {'levelname.txt': WORLD_TITLE, 'world_resource_packs.json': js(refs)}
+        with zipfile.ZipFile(noel_materials.FILE) as pack:
+            patch.update({prefix+k:pack.read(k) for k in pack.namelist()})
+        if interior is not None:
+            refs = pack_refs('behavior')
+            check_upgrade(json.loads(old.read('world_behavior_packs.json')), refs)
+            data = 'behavior_packs/guide/scripts/data.js'
+            patch.update({'world_behavior_packs.json': js(refs),
+                          'behavior_packs/guide/manifest.json': (guide/'manifest.json').read_bytes(),
+                          data: (guide/'scripts/data.js').read_bytes()})
+            def route(raw):
+                return [s for s in raw.split(b'\n') if not s.startswith((b'export const COLUMNS=', b'export const MEALS='))]
+            assert route(old.read(data)) == route(patch[data])
         with TemporaryDirectory(dir=DIR) as tmp:
             folder = Path(tmp)
-            for k in old.namelist():
-                if k.startswith('db/') or k == 'level.dat':
-                    save(folder/k, old.read(k))
+            save(folder/'level.dat', old.read('level.dat'))
             n = nbt(folder/'level.dat')
-            assert n['LevelName'] == old.read('levelname.txt').decode() == TITLE+' 1.2.2'
+            expected = '1.2.3' if interior is None else '1.2.2'
+            assert n['LevelName'] == old.read('levelname.txt').decode() == TITLE+' '+expected
             n['LevelName'] = nb.String(WORLD_TITLE)
             write_level(folder, n)
-            noel_ballroom.apply(folder, interior)
             patch['level.dat'] = (folder/'level.dat').read_bytes()
-            patch.update({k: raw for raw,k in database_files(folder)})
-        assert 'db/CURRENT' in patch
-        keep = {k for k in old.namelist() if k not in patch and not k.startswith('db/')}
+            if interior is not None:
+                for k in old.namelist():
+                    if k.startswith('db/'):
+                        save(folder/k, old.read(k))
+                noel_ballroom.apply(folder, interior)
+                patch.update({k: raw for raw,k in database_files(folder)})
+                assert 'db/CURRENT' in patch
+        exclude = (prefix,) if interior is None else (prefix, 'db/')
+        keep = {k for k in old.namelist() if k not in patch and not k.startswith(exclude)}
+        if interior is None:
+            assert 'db/CURRENT' in keep and 'behavior_packs/guide/scripts/data.js' in keep
         with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
             for k in sorted(keep):
                 new.writestr(copy(old.getinfo(k)), old.read(k))
@@ -584,6 +572,6 @@ if __name__ == '__main__':
     layout = noel_ballroom.arrange()
     interior = noel_furnish.arrange()
     for task in sys.argv[1:]:
-        {'test':lambda: test_candidate('test'), 'pack':lambda: archive(layout, interior), 'rooms':lambda: refresh_rooms(interior),
-         'retexture':retexture, 'decor':lambda: refresh_decor(layout, interior),
+        {'test':lambda: test_candidate('test'), 'pack':lambda: archive(layout, interior), 'rooms':lambda: refresh_template(interior),
+         'retexture':refresh_template, 'decor':lambda: refresh_decor(layout, interior),
          'winter':winter, 'weather':lambda: test_candidate('weather'), 'check':reopen}[task]()
