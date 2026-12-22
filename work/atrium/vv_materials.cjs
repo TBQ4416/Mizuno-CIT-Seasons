@@ -23,6 +23,10 @@ const surfaces = {
     ice:     [  0, 155, 10, .042],
     glass:   [  0, 146,  0, .020],
     liquid:  [  0,  82,  0, .340],
+    // Painted panes, jars and small water surfaces inside Life models.
+    pane:    [  0, 168,  0, 0],
+    still:   [  0, 150,  0, .080],
+    unlit:   [  0, 218,  0, 0],
     metal:   [127, 167,  0, .078],
     patina:  [ 49, 197,  0, .107],
     copper:  [110, 177,  0, .093],
@@ -69,6 +73,59 @@ function surface(group, name, path) {
     if (/(log|stem|wood|bamboo).*(_top|_end)$/.test(name)) return "endWood";
     if (/wood|plank|log|stem|stripped|door|bookshelf|crafting|barrel|chest|jukebox|composter|ladder|scaffold|bamboo|fence|loom|cartography|fletcher|noteblock|trapdoor|sign|boat|stick|torch|lectern/.test(name)) return "timber";
     return group === "items" ? "sprite" : "rock";
+}
+
+// Life's atlas uses colour names for connected glass and numbered files
+// for wall textures. Resolve their families before interpreting CIT names.
+function lifeSurface(path, name) {
+    const folder = path.split("/")[3];
+    if (folder === "tiles") return "clay";
+    if (folder === "glass") return "pane";
+    if (folder === "ctm") {
+        if (name.startsWith("path_")) return "soil";
+        if (name.startsWith("quartz_")) return "glaze";
+        if (name.startsWith("mzc_ctm_birch_double_slab")) return "timber";
+        if (name.startsWith("mzc_ctm_brick_double_slab")) return "clay";
+        if (/^(black|blue|brown|cyan|gray|green|light_blue|light_gray|lime|magenta|orange|pink|purple|red|white|yellow)_/.test(name)) return "pane";
+        return "rock";
+    }
+    if (folder === "rail") return name === "fence_nether_brick" ? "rock" : "timber";
+    if (folder === "je") {
+        if (/^(fern|grass)_/.test(name)) return "foliage";
+        if (/^(bookshelf|crafting_table|oak_planks)/.test(name)) return "timber";
+        return name === "je_brick_wall" ? "clay" : "rock";
+    }
+    if (name.startsWith("item_")) return surface("items", name.slice(5), path);
+    if (name.startsWith("block_")) {
+        const block = name.slice(6);
+        if (/^(carrots|beetroots|potatoes|peony|rose_bush|hay_block)/.test(block)) return "foliage";
+        if (/^flower_pot/.test(block)) return "clay";
+        if (/^cake/.test(block)) return "matte";
+        return surface("blocks", block, path);
+    }
+    // The original lit MERs are dielectric with roughness 196–220.
+    // Turning off a lantern should not turn it into polished metal.
+    if (name.endsWith("_off")) return "unlit";
+    if (name.startsWith("movement_")) return "timber";
+    if (!name.startsWith("cit_")) return "matte";
+    const cit = name.slice(4);
+    if (/^water_still/.test(cit)) return "still";
+    if (/^painting|_sign_text_|^(paper|weighing_paper|map|book|enchanted_book|butterfly)/.test(cit)) return "matte";
+    if (/bottle|_jar$|potion|^globe/.test(cit)) return "pane";
+    if (/^wooden_flower_pot|^tulip_planter/.test(cit)) return "timber";
+    if (/^(terracotta|brick|flower_pot|cactus_pot)/.test(cit)) return "clay";
+    if (/^plate_gold|^cutlery_gold|^gold_|^light_weighted/.test(cit)) return "gold";
+    if (/^(plate|sink|bowl|glowstone)/.test(cit)) return "ceramic";
+    if (/^(iron_|main_item_iron|cauldron|lantern|cutlery|kettle|cooking_pot|heavy_weighted)/.test(cit)) return "metal";
+    if (/(^|_)bucket|^typewriter|^compass/.test(cit)) return "metal";
+    if (/^(bed_|party_flag|lifebuoy|sheep|white_(carpet|banner))/.test(cit)) return "cloth";
+    if (/^(leather|rabbit_hide)/.test(cit)) return "leather";
+    if (/leaves|sapling|^(fern|vine|grass|bamboo|cactus|wheat|nether_wart)/.test(cit)) return "foliage";
+    if (/tulip|^(allium|azure_bluet|blue_orchid|cornflower|dandelion|lily_of_the_valley|oxeye_daisy|poppy|wither_rose)/.test(cit)) return "foliage";
+    if (/basket|chest|_sign|_log|trapdoor|_fence|^wall_shelf/.test(cit)) return "timber";
+    if (/^(barrel|clock|crafting_table|cutting_board|handle|item_frame|shield|stick|torch)/.test(cit)) return "timber";
+    if (cit.startsWith("snow_block")) return "snow";
+    return "matte";
 }
 
 // A bright coat of paint does not make a lamp. Masks refer to the actual
@@ -160,7 +217,13 @@ function compile(path, width, height, input, tga) {
     // Classify those by material, while retaining their real texture keys.
     const file = path.split("/").at(-1);
     const name = group === "blocks" && /^\d+$/.test(file) ? path.split("/").at(-2) : file;
-    const base = surface(group, name, path);
+    const life = path.startsWith("textures/blocks/mzc/");
+    const base = life ? lifeSurface(path, name) : surface(group, name, path);
+    const tool = life && name.startsWith("item_");
+    // Don't interpret UV islands, lettering or cutout borders as bumps.
+    // The two water strips use their own frame-local, low-amplitude ripples.
+    const flat = life && base !== "still" && (/^(cit|item|life|movement)_/.test(name)
+        || input.some((v,i) => i%4 === 3 && v < 255));
     const water = base === "liquid";
     const frame = group === "blocks" && height % width === 0 ? width : height;
     const count = width * height;
@@ -181,8 +244,9 @@ function compile(path, width, height, input, tga) {
         opacity[i]=1;
         const light = intensity[i] = .25*r + .60*g + .15*b;
         const x = i%width, y = Math.floor(i/width)%frame;
-        const glow = Math.round(emission(group, name, x, y, r, g, b, light));
-        const material = finish(base, group, name, r, g, b, glow);
+        const glow = life ? 0 : Math.round(emission(group, name, x, y, r, g, b, light));
+        const material = tool ? finish(base, "items", name.slice(5), r, g, b, glow)
+                              : finish(base, group, name, r, g, b, glow);
         const [metal, rough, scatter, gain] = surfaces[material];
         const spec = (light-128) / 127;
         mers[4*i] = metal ? Math.round(metal*(.92+.08*spec)) : 0;
@@ -192,8 +256,8 @@ function compile(path, width, height, input, tga) {
         mers[4*i+3] = Math.round(scatter*(.9+.1*spec));
         // Entity UV islands, painted details, particles and item sprites
         // stay flat. Add no fake silhouettes on luminous pixels.
-        if (group === "blocks" && gain && !glow) {
-            relief[i]=gain;
+        if (group === "blocks" && gain && !glow && !flat) {
+            relief[i]=life ? gain*.5 : gain;
             raised=true;
         }
     }
@@ -201,7 +265,7 @@ function compile(path, width, height, input, tga) {
     let normal;
     if (raised) {
         const vectors = Buffer.alloc(3*count);
-        const bound = water ? 15 : 18;
+        const bound = life ? 7 : water ? 15 : 18;
         for (let i=0; i<count; ++i) {
             const x=i%width, y=Math.floor(i/width)%frame;
             const row=i-x, col=i-y*width;
@@ -221,10 +285,30 @@ function compile(path, width, height, input, tga) {
     return [png(width, height, mers, 6), normal];
 }
 
-// The zip builder supplies decoded, read-only samples; stdout is just the
-// numeric map payloads, keyed by the same extension-free Bedrock paths.
+// Preserve the authored metal, roughness and exact lit-pixel mask. These
+// inputs are existing three-channel MER images, not albedo samples.
+function softenLamp(encoded) {
+    const {width, height, data, colorType} = PNG.sync.read(Buffer.from(encoded, "base64"));
+    if (colorType !== 2) throw Error("Expected RGB lamp MER");
+    const rgb = Buffer.alloc(width*height*3);
+    for (let i=0; i<width*height; ++i) {
+        const g = data[4*i+1];
+        rgb[3*i] = data[4*i];
+        rgb[3*i+1] = g ? Math.max(1, Math.round(g*37/255)) : 0;
+        rgb[3*i+2] = data[4*i+2];
+    }
+    return png(width, height, rgb, 2);
+}
+
+// Both modes use extension-free Bedrock paths as keys.
+const lamps = process.argv.includes("--soft-lamps");
 const result = {};
-for (const [path,[w,h,rgba,tga]] of Object.entries(JSON.parse(fs.readFileSync(0,"utf8")))) {
-    result[path] = compile(path, w, h, Buffer.from(rgba, "base64"), tga);
+for (const [path, sample] of Object.entries(JSON.parse(fs.readFileSync(0,"utf8")))) {
+    if (lamps) {
+        result[path] = softenLamp(sample);
+    } else {
+        const [w,h,rgba,tga] = sample;
+        result[path] = compile(path, w, h, Buffer.from(rgba, "base64"), tga);
+    }
 }
 process.stdout.write(JSON.stringify(result));

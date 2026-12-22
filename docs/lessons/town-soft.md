@@ -1,6 +1,6 @@
-# 雪镇接入生活装饰后，怎样让随机木板沿用柔光材质
+# 雪镇随机木板、装饰和灯具怎样共用柔光材质
 
-适用于星灯雪镇 1.1.0、生活装饰 2.5.0 和地图内的雪镇柔光 1.2.0。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
+适用于星灯雪镇 1.2.1、生活装饰 2.5.0 和地图内的雪镇柔光 1.2.1。地图面向基岩版 26.70 及以上版本，生活装饰依赖 `@minecraft/server` 2.13.0-beta 和 `@minecraft/server-ui` 2.0.0。柔光图层由构建工具生成，不依赖脚本逐帧切换贴图。
 
 ## 从贴图路径复现
 
@@ -10,13 +10,23 @@
 
 ## 保留整包选款规则
 
-[雪镇柔光构建脚本](../../work/atrium/noel_materials.py)先检查生活装饰是否完整包含旧地形图集的键、方块定义及动画路径。检查通过后，地图内只让生活装饰提供这三张表。加载顺序为配乐、生活装饰、雪镇柔光。雪镇柔光沿用原柔光包的 UUID，保留灯光、水面和 2,789 套原有材质。独立柔光包保持原样。
+[雪镇柔光构建脚本](../../work/atrium/noel_materials.py)先检查生活装饰是否完整包含旧地形图集的键、方块定义及动画路径。检查通过后，地图内只让生活装饰提供这三张表。1.2.1 的资源包优先级从高到低为配乐、雪镇柔光、生活装饰。雪镇柔光沿用原柔光包的 UUID，保留灯光、水面和 2,789 套原有材质。独立柔光包保持原样。
 
 新增路径在雪镇柔光里附带与生活装饰逐字节一致的底色，并通过[材质生成器](../../work/atrium/vv_materials.cjs)生成 MERS 和法线。MERS 的四个通道依次控制金属度、自发光、粗糙度和次表面散射，见[灵动视效资源包说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/vvresourcepacks?view=minecraft-bedrock-stable)。数字文件名会回退到父目录判断材质，让 `oak_planks/3` 采用木材参数，`gravel/1` 采用土石参数。睡莲透明占位图没有可见表面，省略法线。
+
+## 1.2.1 如何补齐自定义装饰
+
+1.2.0 已声明 PBR，生成材质时却跳过了 `textures/blocks/mzc/`。按地形图集去重后，该目录有 2,034 张底色。1,985 张没有纹理集，另 49 张用了生活装饰的发光贴图，绿色通道峰值达到 255。只检查清单或随机木板会漏掉这两种问题。
+
+1.2.1 在雪镇柔光包中补齐 1,985 套 MERS，新增的这些贴图不自发光。按材质分类后，1,038 张使用微弱法线，横纵通道偏离中性值 128 最多 7。连接玻璃、画中文字和透明轮廓等保留平面，避免边沿出现假凹凸。其余 49 张沿用装饰原有的 MER。只把非零自发光按 37/255 缩放并保留最小值 1，金属度、粗糙度和原有发光位置不变。雪镇柔光包优先提供这 49 套同名纹理集，同时让生活装饰继续提供模型、界面和动画绑定。
+
+[雪原群系](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/biomes/ice_plains.client_biome.json)指定了 `minecraft:cold_color_grading`。按[微软调色说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/colorgradingtonemappingcustomization)在[地图调色配置](../../work/atrium/noel_grading.py)中沿用该标识，保留色温，降低中间调对比度和饱和度，开启高光调节并将增益设为 0.96。此处不改变降雪和方块光照等级。
+
+本机 Creator Tools 0.23.1 的旧水面和点光源规则会误报两个既有字段。[水面说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/watercustomization)从 1.26.0 起支持 `biome_water_color_contribution`，[灯光说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)从 1.21.120 起使用 `local_lighting/local_lighting.json`。两份文件都与独立柔光包逐字节一致。
 
 ## 复测与回退
 
 1. 按[雪镇构建说明](../../CONTRIBUTING.md#雪镇内置装饰升级)打包。运行[成品检查](../../work/atrium/noel_delivery.py)时，`noel_materials.verify` 会读取世界里的资源包顺序、图集、原图和伴随贴图，核对图层尺寸、通道和亮度范围。
-2. 离线构建得到 3,026 套纹理集，新增 237 张 MERS 和 236 张法线。抽查橡木板第 3 号图的粗糙度为 215 至 223，砂砾第 1 号图为 234 至 242，两者的金属度和自发光均为零。两种材质的参数已有区别。
+2. 成品中应有 5,060 套纹理集，包括先前 3,026 套和 2,034 套自定义方块材质。先前的随机贴图等新增了 237 张 MERS 和 236 张法线。抽查橡木板第 3 号图的粗糙度为 215 至 223，砂砾第 1 号图为 234 至 242，两者的金属度和自发光均为零。两种材质的参数已有区别。
 3. 服务端加载测试不能验证客户端着色。仍需在支持灵动视效的设备上新导入地图，切换普通画面和灵动视效，检查木桥上不同木板的反光、海带动画、睡莲透明处及港口的水面，留意缺图、整片发亮或动画停帧。
-4. 请将 1.1.0 作为新世界导入，保留原有个人存档。回退时打开原存档或重新导入 1.0.2，避免将新版生活装饰的方块和物品带回旧包。
+4. 请将 1.2.1 作为新世界导入，对照 1.2.0 查看雪幕剧场的吊灯和雪地、球壳青色连接玻璃与彩陶墙面。回退时打开原存档或重新导入 1.2.0。

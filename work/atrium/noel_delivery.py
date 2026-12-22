@@ -25,16 +25,17 @@ from noel_timing import SECONDS
 from inspectdb import assess, get, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
-FILE = OUT/'Mizuno_Christmas_1.2.0.mcworld'
+PREVIOUS = OUT/'Mizuno_Christmas_1.2.0.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.2.1.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.2.0'
+WORLD_TITLE = TITLE+' 1.2.1'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
 LIFE_PACKS = {'behavior_packs/mzc/':'mizuno_life_bp.mcpack',
               'resource_packs/mzc/':'mizuno_life_rp.mcpack'}
 PACKS = {'behavior': {'guide':DIR/'guide', 'mzc':BP},
-         'resource': {'score':SCORE, 'mzc':RP, 'mizuno':noel_materials.FILE}}
+         'resource': {'score':SCORE, 'mizuno':noel_materials.FILE, 'mzc':RP}}
 
 
 def resource_manifest(name, raw):
@@ -70,6 +71,14 @@ def pack_refs(layer):
         else:
             refs.append(reference(source))
     return refs
+
+
+def check_upgrade(prior, stack):
+    # The town-specific light masks must outrank the generic Life MERs.
+    versions = {p['pack_id']: p['version'] for p in prior}
+    assert len(versions) == len(prior) == len(stack)
+    assert versions.keys() == {p['pack_id'] for p in stack}
+    assert all(versions[p['pack_id']] <= p['version'] for p in stack)
 
 
 def configure_life(n):
@@ -228,8 +237,7 @@ def refresh_decor(layout):
     with zipfile.ZipFile(BASE_TOWN) as old, TemporaryDirectory(dir=DIR) as tmp:
         for path, stack in refs.items():
             prior = json.loads(old.read(path))
-            assert [p['pack_id'] for p in prior] == [p['pack_id'] for p in stack]
-            assert all(a['version'] <= b['version'] for a,b in zip(prior, stack))
+            check_upgrade(prior, stack)
         w = Path(tmp)
         for k in old.namelist():
             if k.startswith('db/') or k == 'level.dat':
@@ -330,21 +338,31 @@ def retexture():
     prefix = 'resource_packs/mizuno/'
     refs = 'world_resource_packs.json'
     expected = pack_refs('resource')
-    with zipfile.ZipFile(FILE) as old, zipfile.ZipFile(noel_materials.FILE) as pack:
-        current = json.loads(old.read(refs))
-        assert current[:-1] == expected[:-1] and current[-1]['pack_id'] == expected[-1]['pack_id']
-        assert current[-1]['version'] <= expected[-1]['version']
-        keep = {k for k in old.namelist() if not k.startswith(prefix) and k != refs}
+    assert sha(PREVIOUS) == '242ca5a60c17c56e0be26b567fb0ab5d7cb600f2d97eeed5727374588ef07e00'
+    with zipfile.ZipFile(PREVIOUS) as old, zipfile.ZipFile(noel_materials.FILE) as pack:
+        check_upgrade(json.loads(old.read(refs)), expected)
+        changed = {refs, 'levelname.txt', 'level.dat'}
+        keep = {k for k in old.namelist() if not k.startswith(prefix) and k not in changed}
+        with TemporaryDirectory(dir=DIR) as tmp:
+            folder = Path(tmp)
+            save(folder/'level.dat', old.read('level.dat'))
+            n = nbt(folder/'level.dat')
+            assert n['LevelName'] == old.read('levelname.txt').decode() == TITLE+' 1.2.0'
+            n['LevelName'] = nb.String(WORLD_TITLE)
+            write_level(folder, n)
+            level_data = (folder/'level.dat').read_bytes()
         assert 'db/CURRENT' in keep and prefix+'manifest.json' in old.namelist()
         with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
             for k in sorted(keep):
                 new.writestr(copy(old.getinfo(k)), old.read(k))
             new.writestr(copy(old.getinfo(refs)), js(expected))
+            new.writestr(copy(old.getinfo('levelname.txt')), WORLD_TITLE)
+            new.writestr(copy(old.getinfo('level.dat')), level_data)
             for k in pack.namelist():
                 info = zipfile.ZipInfo(prefix+k, pack.getinfo(k).date_time)
                 new.writestr(info, pack.read(k), zipfile.ZIP_DEFLATED)
         with zipfile.ZipFile(CANDIDATE) as new:
-            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | {refs}
+            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | changed
             assert all(old.read(k) == new.read(k) for k in keep)
             print('Preserved', len(keep), 'other files in town', flush=True)
 
