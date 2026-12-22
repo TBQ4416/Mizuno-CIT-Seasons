@@ -1,5 +1,6 @@
 import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
-import {deviceMenu} from "./menu.js";
+import {Direction} from "@minecraft/server";
+import {deviceMenu,setReader} from "./menu.js";
 import {WIDE} from "./data.js";
 import {snow, snowfield} from "./visit.js";
 import {perform} from "./show.js";

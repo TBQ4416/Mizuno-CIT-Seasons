@@ -21,6 +21,25 @@ import {feedbackTag} from "./quiet.js";
 
 import {atlasStops,atlasTitles,atlasPages,detailTitles,sideTitles,deviceTitle} from "./atlas.js";
 
+// A compass on the underside of a block opens the native text view for
+// this visit only. Carry it across callbacks, never across visits or players.
+const readers=new Set();
+export function setReader(p,enabled){
+    if(enabled)readers.add(p.id);
+    else readers.delete(p.id);
+}
+export function closePlayer(id){
+    readers.delete(id);
+    open.delete(id);
+}
+function formContent(p,title,body,rows){
+    if(!readers.has(p.id))return {title,body,rows};
+    // Drop placeholders before constructing both the native buttons and
+    // their callbacks. Avoid listing the twelve map pins twice in indexes.
+    if(Object.values(sideTitles).includes(title))rows=rows.slice(0,8);
+    return {title:title.replace("星灯雪镇 · ","文字导览 · "),body,rows:rows.filter(r=>r[2])};
+}
+
 // The compass, signs and nested lists all share this same map frame.
 // Only the keyboard input needs a ModalForm. No native action list beneath it.
 function device(p){
@@ -226,7 +245,7 @@ function album(p){
 }
 
 function guide(p){
-    return choose(p,"星灯雪镇","指南针直接打开地图，点地名传送。选「九馆索引」找店铺，或放大后点地图编号。在「导览设备」切换电脑和手机布局。\n\n空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取材料。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在地图右侧选择。吃完的展馆餐点约 45 秒后补齐。\n\n在「材料与互动用品」领取立体墙、连纹石材和双层台阶。书架、染色玻璃等材料会自动转成水野款。在「参观设置」关闭后，背包里的普通材料会转回原版，已建好的方块保持原样。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里点「下雪」或「晴天」立即生效，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。翻到设置第二页可开关方块转换和展馆保护。听不到配乐时，请检查游戏的主音量和音乐音量。",[
+    return choose(p,"星灯雪镇","指南针直接打开地图，点地名传送。点方块底面可用文字导览。选「九馆索引」找店铺，或放大后点地图编号。在「导览设备」切换电脑和手机布局。\n\n空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取材料。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在地图右侧选择。吃完的展馆餐点约 45 秒后补齐。\n\n在「材料与互动用品」领取立体墙、连纹石材和双层台阶。书架、染色玻璃等材料会自动转成水野款。在「参观设置」关闭后，背包里的普通材料会转回原版，已建好的方块保持原样。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里点「下雪」或「晴天」立即生效，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。翻到设置第二页可开关方块转换和展馆保护。听不到配乐时，请检查游戏的主音量和音乐音量。",[
         ["搜索展品","spyglass",search],["九馆地图","map_filled",mapMenu],
         ["音乐音量","record_cat",music],["参观设置","clock_item",settings],home
     ]);

@@ -20,7 +20,7 @@ const ctx = {
     count:()=>0, recent:()=>[], COMPASS:"minecraft:compass"
 };
 vm.runInNewContext(atlas+menu.slice(0,menu.indexOf("async function display("))+
-    "function display(p,title,body,rows){return {title,body,rows};}\n"+
+    "function display(p,title,body,rows){return formContent(p,title,body,rows);}\n"+
     menu.slice(menu.indexOf("const home=")),ctx);
 
 // Exhaust the tiny subset of JSON UI expressions emitted by visible().
@@ -39,18 +39,35 @@ function visible(control,title){
     }
     return s==="true";
 }
-const root=ui.third_party_server_screen.$screen_content.split(".")[1];
-const factories=ui[root].controls;
-assert.equal(factories.length,1);
-assert.equal(factories[0].server_form_factory.control_ids.long_form,"@server_form.mzc_actions");
-assert.equal(factories[0].server_form_factory.control_ids.custom_form,"@server_form.mzc_input");
+// Compare with the named panel that displayed the 1.3.0 map in the game.
+// A replacement root can satisfy all page checks without ever being mounted.
+assert.ok(!ui.third_party_server_screen);
+function append(template,array){
+    const [patch]=template.modifications;
+    assert.equal(patch.array_name,array);
+    assert.equal(patch.operation,"insert_back");
+    return patch.value;
+}
+const [entry]=append(ui.main_screen_content,"controls");
+const mount=entry.mzc_atlas_factory;
+assert.deepEqual(ui.main_screen_content.size,["100%","100%"]);
+assert.deepEqual(mount.size,ui.main_screen_content.size);
+assert.equal(mount.type,"panel");
+assert.equal(mount.factory.name,"server_form_factory");
+assert.deepEqual(mount.factory.control_ids,{long_form:"@server_form.mzc_atlas",custom_form:"@server_form.mzc_query"});
+for(const name of ["mzc_atlas","mzc_query"]){
+    assert.ok(!ui[name].bindings);
+    assert.ok(!ui[name].controls[0].atlas_frame.bindings);
+    assert.ok(ui[name].min_size.every(n=>n>0));
+}
 
 function route(title,custom=false,expectMap=true){
-    const [stock,map]=ui[custom?"mzc_input":"mzc_actions"].controls.map(c=>Object.values(c)[0]);
-    assert.equal(visible(stock,title),!expectMap,title);
-    assert.equal(visible(map,title),expectMap,title);
-    if(!custom)for(const name of ["long_form_panel","long_form_scrolling_content","dynamic_button"])
-        assert.equal(visible(ui[name],title),!expectMap,title+" "+name);
+    const guards=custom?["custom_form"]:["long_form","long_form_panel","long_form_scrolling_content",
+                                         "long_form_dynamic_buttons_panel","dynamic_button"];
+    for(const name of guards){
+        const bindings=ui[name].bindings||append(ui[name],"bindings");
+        assert.equal(visible({bindings},title),!expectMap,title+" "+name);
+    }
     const matching=cards(custom?"mzc_query":"mzc_atlas").filter(c=>visible(c,title));
     assert.equal(matching.length,Number(expectMap),title);
     return matching[0]?.controls;
@@ -72,7 +89,7 @@ const expected=[...HALLS.slice(0,9).map(h=>h[4]),...HALLS.flatMap(h=>h[5]),HALLS
 assert.equal(new Set(expected).size,66);
 
 async function tour(mode){
-    const visitor={hall:0,location:{x:0,z:20},hasTag:()=>false};
+    const visitor={id:"player"+mode,hall:0,location:{x:0,z:20},hasTag:()=>false};
     const picker=await ctx.main(visitor);
     const overview=await links(picker)[mode][2](visitor);
     assert.equal(visitor.atlasDevice,mode?"phone":"pc");
@@ -97,6 +114,21 @@ async function tour(mode){
     const directory=links(rows[14][2](visitor));
     assert.equal(directory[2][2](visitor).body.split("\n")[0],HALLS[2][0]+"   1 / 2");
     assert.equal(directory[10][2](visitor),HALLS[2][4]);
+    ctx.setReader(visitor,true);
+    const plain=await ctx.main(visitor);
+    route(plain.title,false,false);
+    const textSettings=plain.rows[21][2](visitor);
+    route(textSettings.title,false,false);
+    assert.equal(textSettings.rows.length,7);
+    assert.equal(textSettings.rows[5][0],"返回总图");
+    const second=textSettings.rows[6][2](visitor);
+    assert.equal(second.rows[0][0],"装饰提示 · 开");
+    assert.equal(second.rows[5][0],"翻到上页");
+    route((await second.rows[6][2](visitor)).title,false,false);
+    const other=await ctx.main({...visitor,id:"independent"});
+    assert.equal(other.title,overview.title);
+    ctx.closePlayer(visitor.id);
+    assert.equal((await ctx.main(visitor)).title,overview.title);
     const music=links(rows[20][2](visitor));
     assert.match(music[0][2](visitor).body,/50%/);
     assert.equal(visitor.volume,50);

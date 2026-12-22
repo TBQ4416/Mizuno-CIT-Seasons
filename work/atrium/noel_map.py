@@ -9,7 +9,7 @@ from noel_map_art import W, H, Page, atlas, detail
 TITLES = {'pc':'星灯雪镇 · 电脑地图','phone':'星灯雪镇 · 手机地图'}
 DETAIL = {'pc':'星灯雪镇 · 电脑详图 · ','phone':'星灯雪镇 · 手机详图 · '}
 SIDE = {'pc':'星灯雪镇 · 电脑侧栏','phone':'星灯雪镇 · 手机侧栏'}
-PICKER = '选择导览设备'
+PICKER = '星灯雪镇 · 选择导览设备'
 SEARCH = '星灯雪镇 · 查找展品'
 TEX = 'textures/mzc_atlas/'
 UI = 'ui/server_form.json'
@@ -109,18 +109,16 @@ def frame(cards):
 
 
 def ui(cards):
-    # One factory dispatches each form exactly once. Don't insert a second
-    # factory next to vanilla's: its scrolling content can outlive the frame.
-    ordinary=f"(((#title_text - '星灯雪镇 · ') = #title_text) and (not (#title_text = '{PICKER}')))"
-    other_input=f"(not (#title_text = '{SEARCH}'))"
-    def router(name,normal):
-        return dict(type='panel',size=['100%','100%'],controls=[
-            {'standard':dict(type='panel',size=['100%','100%'],bindings=visible(normal),
-                             controls=[{'native@server_form.'+name:{}}])},
-            {'town@server_form.'+('mzc_atlas' if name=='long_form' else 'mzc_query'):
-                dict(bindings=visible('(not '+normal+')'))}])
-    factory=dict(type='factory',control_ids={'long_form':'@server_form.mzc_actions',
-                                             'custom_form':'@server_form.mzc_input'})
+    # Keep the built-in screen host. This is the named panel factory that
+    # rendered the map in 1.3.0; no intermediate root or view predicate.
+    def append(array, values):
+        return {'modifications':[dict(array_name=array,operation='insert_back',value=values)]}
+    factory={'mzc_atlas_factory':dict(type='panel',size=['100%','100%'],factory={
+        'name':'server_form_factory','control_ids':{
+            'long_form':'@server_form.mzc_atlas','custom_form':'@server_form.mzc_query'}})}
+    # Don't overwrite the vanilla dynamic list's #form_button_contents binding.
+    ordinary=visible("((#title_text - '星灯雪镇 · ') = #title_text)")
+    other_input=visible(f"(not (#title_text = '{SEARCH}'))")
     states=[{'default':{'type':'panel'}},
             *[{state:dict(type='image',size=['100%','100%'],texture=TEX+state,layer=3)}
               for state in ('hover','pressed')]]
@@ -135,14 +133,13 @@ def ui(cards):
         return {'controls':children,'$button_bindings':[press,label,
             dict(binding_type='view',source_property_name="(not (#form_button_text = ' '))",target_property_name='#visible')]}
     return {'namespace':'server_form',
-            'third_party_server_screen':{'$screen_content':'server_form.mzc_screen'},
-            'mzc_screen':dict(type='panel',size=['100%','100%'],controls=[{'server_form_factory':factory}]),
-            'mzc_actions':router('long_form',ordinary),'mzc_input':router('custom_form',other_input),
-            # Guard the actual list and its rows too. Bedrock 26.71 clips
-            # scroll content independently from the native dialog background.
-            'long_form_panel':dict(bindings=visible(ordinary)),
-            'long_form_scrolling_content':dict(bindings=visible(ordinary)),
-            'dynamic_button':dict(bindings=visible(ordinary)),
+            'main_screen_content':dict(size=['100%','100%'],**append('controls',[factory])),
+            'long_form':append('bindings',ordinary),
+            'long_form_panel':dict(bindings=ordinary),
+            'long_form_scrolling_content':dict(bindings=ordinary),
+            'long_form_dynamic_buttons_panel':append('bindings',ordinary),
+            'dynamic_button':dict(bindings=ordinary),
+            'custom_form':append('bindings',other_input),
             'mzc_hit@common.button':dict(layer=5,sound_volume=.55,controls=states),
             'mzc_travel@server_form.mzc_hit':{'$pressed_button_name':'button.form_button_click',
                                               '$button_bindings':[press]},
@@ -199,10 +196,20 @@ def verify_map(z):
     cards=layout['mzc_atlas']['controls'][0]['atlas_frame']['controls']
     defs={line.split('=',1)[0].split()[-1]:json.loads(line.split('=',1)[1][:-1])
           for line in z.read(guide).decode().splitlines()}
-    assert layout['third_party_server_screen']['$screen_content']=='server_form.mzc_screen'
-    assert json.dumps(layout).count('"server_form_factory"')==1
-    assert layout['mzc_screen']['controls'][0]['server_form_factory']['control_ids']=={
-        'long_form':'@server_form.mzc_actions','custom_form':'@server_form.mzc_input'}
+    assert 'third_party_server_screen' not in layout
+    host=layout['main_screen_content']
+    assert host['size']==['100%','100%']
+    change,=host['modifications']
+    assert (change['array_name'],change['operation'])==('controls','insert_back')
+    panel=change['value'][0]['mzc_atlas_factory']
+    assert panel['type']=='panel' and panel['size']==host['size']
+    assert panel['factory']==dict(name='server_form_factory',control_ids={
+        'long_form':'@server_form.mzc_atlas','custom_form':'@server_form.mzc_query'})
+    for name in ('mzc_atlas','mzc_query'):
+        assert 'bindings' not in layout[name]
+    assert all(title.startswith('星灯雪镇 · ') for title in
+               [defs['deviceTitle'],*defs['atlasTitles'].values(),*defs['sideTitles'].values(),
+                *defs['detailTitles'].values()])
     cards+=layout['mzc_query']['controls'][0]['atlas_frame']['controls']
     assert len(cards)==6+len(defs['atlasPages']) and len(defs['atlasStops'])==14
     files={guide,score+UI,score+TEX+'hover.png',score+TEX+'pressed.png',score+TEX+'row.png',score+TEX+'arrow.png'}

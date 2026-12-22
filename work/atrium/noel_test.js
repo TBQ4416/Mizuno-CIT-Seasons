@@ -15,7 +15,7 @@ const wait=n=>new Promise(done=>system.runTimeout(done,n));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
 const near=(p,[x,y,z])=>Math.hypot(p.location.x-x,p.location.y-y,p.location.z-z)<.2;
-const deviceTitle="选择导览设备",mapTitles={pc:"星灯雪镇 · 电脑地图",phone:"星灯雪镇 · 手机地图"};
+const deviceTitle="星灯雪镇 · 选择导览设备",mapTitles={pc:"星灯雪镇 · 电脑地图",phone:"星灯雪镇 · 手机地图"};
 const detailTitles={pc:"星灯雪镇 · 电脑详图",phone:"星灯雪镇 · 手机详图"};
 const detailPages=[];
 const pins=[...HALLS.slice(0,9).map(h=>h[0]),"圣诞水晶球","南门车站","雪幕剧场","东岭雪原","筑梦庭院"];
@@ -33,7 +33,7 @@ globalThis.noelChoose=(p,title,rows)=>{
     const names=rows.map(([text])=>plain(text).replace(/^已盖章 /,""));
     if(Object.values(detailTitles).includes(expected))detailPages.push(JSON.stringify(names));
     const overview=Object.values(mapTitles).includes(plain(title));
-    const sidebar=names[6]==="返回总图";
+    const sidebar=names[6]==="返回总图"&&!title.startsWith("文字导览");
     const landmarks=overview?pins:sidebar?pins.slice(0,12):[];
     const offset=sidebar?8:0;
     for(const [index,pin] of landmarks.entries())if(!names[offset+index]?.startsWith(pin)){
@@ -91,7 +91,8 @@ async function test(weatherOnly=false){
         steps=path.slice();
         turns=0;
         if(!Array.isArray(steps[0]))steps[0]=[mapTitles[prop(p,"atlasDevice","")],steps[0]];
-        if(compass)await use(0,{x:0,y:63,z:19});
+        if(compass==="under")await use(0,{x:0,y:67,z:20},Direction.Down);
+        else if(compass)await use(0,{x:0,y:63,z:19});
         else await main(p,focus);
         await until(()=>!steps.length,"menu "+path);
         await wait(7);
@@ -158,6 +159,19 @@ async function test(weatherOnly=false){
         await choose([[deviceTitle,"电脑"],[mapTitles.pc,null]],true);
         await choose(["导览设备",[deviceTitle,null]]);
         check(prop(p,"atlasDevice","")==="pc","canceled switch changed device");
+        // The text fall-back must work without the map's title prefix.
+        const ceiling=d.getBlock({x:0,y:67,z:20});
+        const was=ceiling.permutation;
+        ceiling.setType("minecraft:stone");
+        p.lookAtLocation(ceiling.center());
+        await wait(6);
+        await choose([["文字导览 · 电脑地图","参观设置"],["文字导览 · 电脑侧栏","翻到下页"],
+                      ["文字导览 · 电脑侧栏","返回总图"],["文字导览 · 电脑地图",null]],"under");
+        ceiling.setPermutation(was);
+        p.lookAtLocation({x:.5,y:64,z:19.5});
+        await wait(5);
+        await choose([[mapTitles.pc,null]],true);
+        log("text reader pagination and compass reset OK");
         await zoom("pc");
         await choose(["导览设备",[deviceTitle,"手机"],[mapTitles.phone,null]]);
         check(prop(p,"atlasDevice","")==="phone","phone preference");

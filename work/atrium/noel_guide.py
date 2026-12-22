@@ -210,7 +210,7 @@ def _manifest():
     bp = read(BP / "manifest.json")
     score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
-                         uuid=uid("noel/guide"), version=[1, 4, 0],
+                         uuid=uid("noel/guide"), version=[1, 4, 1],
                          min_engine_version=bp["header"]["min_engine_version"])
     for m in doc["modules"]:
         m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])
@@ -290,10 +290,12 @@ def _menu():
             .replace('   mzc:"+r[0]', '   "+catalogId(r)')
             .replace('give(p,["mzc:"+item[0]])', 'give(p,[catalogId(item)])')
             .replace('r[0]+" "+r[1]', 'r[0]+" "+(SOURCES[r[0]]||"")+" "+r[1]')
-            .replace("async function choose(p,title,body,rows){", "async function display(p,title,body,rows){")
+            .replace("export function closePlayer(id){open.delete(id);}", "")
+            .replace("async function choose(p,title,body,rows){",
+                     "async function display(p,title,body,rows){\n ({title,body,rows}=formContent(p,title,body,rows));")
             .replace('for(const [s,icon]of rows)if(icon)f.button(s,icons+icon);else f.button(s);',
                      'for(const [s] of rows)f.button(s.split("\\n")[0]);')
-            .replace('new ModalFormData().title("查找展品")','new ModalFormData().title("星灯雪镇 · 查找展品")')
+            .replace('new ModalFormData().title("查找展品")','new ModalFormData().title(readers.has(p.id)?"查找展品":"星灯雪镇 · 查找展品")')
             .replace('prop(p,"headings",true)', 'prop(p,"headings",false)')
             .replace("NOTES[r[15]]||r[16]", '[r[16], NOTES[r[15]]].filter(Boolean).join("\\n\\n")'))
 
@@ -302,9 +304,10 @@ def _main():
     studio = 'if(action==="studio"){studio(p);return;}'
     old = (_read("main").replace("b.location.x-132","b.location.x-164")
            .replace(studio, studio + '\n  if(action==="snowfield"){snowfield(p);return;}')
-           .replace(' const focus=identify(b),quick=', ' const cancelShow=p.isSneaking&&!e.itemStack;\n const focus=identify(b),quick=')
+           .replace(' const focus=identify(b),quick=', ' const cancelShow=p.isSneaking&&!e.itemStack;\n const reader=compass&&e.blockFace===Direction.Down;\n const focus=identify(b),quick=')
+           .replace('  if(action==="kit")invoke(p,kit);','  setReader(p,reader);\n  if(action==="kit")invoke(p,kit);')
            .replace('  if(quick){', '  if(action==="theatre"){perform(p,cancelShow);return;}\n  if(quick){'))
-    assert 'perform(p,cancelShow)' in old and 'const cancelShow=' in old
+    assert 'perform(p,cancelShow)' in old and 'const cancelShow=' in old and 'setReader(p,reader)' in old
     return (old[:old.index("const identify=")]
             + _part(old, "world.afterEvents.playerSpawn", " if(!compass&&!action)")
             + " if(!compass&&!action){pauseHints(e);return;}\n"
