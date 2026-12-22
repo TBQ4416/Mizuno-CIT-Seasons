@@ -40,10 +40,10 @@ ANIMALS = [
 
 # Two pairs behind the velvet drapes, clear of the finale's tree and gifts.
 DANCERS = [
-    (-10.5, 70, -176.5, 0, '红金礼裙'),
-    (-7.5, 70, -176.5, 0, '孔雀蓝礼服'),
-    (8.5, 70, -176.5, 0, '松绿金穗裙'),
-    (11.5, 70, -176.5, 0, '奶白胡桃卫士装'),
+    (-10.5, 72, -176.5, 0, '红金礼裙'),
+    (-7.5, 72, -176.5, 0, '孔雀蓝礼服'),
+    (8.5, 72, -176.5, 0, '松绿金穗裙'),
+    (11.5, 72, -176.5, 0, '奶白胡桃卫士装'),
 ]
 
 # Orthogonal polylines with both neighbouring lanes clear for a ±0.48 offset.

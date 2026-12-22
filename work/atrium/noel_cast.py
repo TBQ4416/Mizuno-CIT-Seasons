@@ -1,5 +1,6 @@
 """Star Lantern Town. One client entity, residents, dancers and winter visitors."""
 from math import cos, sin, radians
+from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -60,6 +61,23 @@ for group, (title, style, wool, hats) in enumerate(_WINTER):
 # Alternate cuts within each district. Multiplication by 13 permutes all
 # 36 coats so the two neighbours on a lane always have different silhouettes.
 CAST[22:] = [CAST[22 + (13*i)%36] for i in range(36)]
+
+# The six pairs have matching sashes, alternating light and dark silhouettes.
+# Append only, so every original street and stage variant keeps its number.
+CAST.extend([
+    ('冬莓缎裙', 'b97051', '311e28', '982639', 'edc680', 'ffebbc', 'braid', 'holly', 'dress'),
+    ('冬莓礼服', 'f0bd93', '763629', '364c3e', 'ac3246', 'edc680', 'crop', 'bowler', 'coat'),
+    ('初雪舞裙', 'f1c99d', 'af7341', 'eee2c7', '5a8d92', 'e0bb65', 'bun', 'stick', 'dress'),
+    ('冰湖礼服', '82432f', '342024', '25516a', '8dc2bd', 'f8e7ba', 'curl', 'flat', 'coat'),
+    ('榛果丝绒', 'd39168', '4a2824', '743858', 'deb16c', 'f6dfa3', 'bob', 'bow', 'dress'),
+    ('蜜糖短褂', 'a46141', '241d20', 'a96c38', '783851', 'f9d884', 'stash', 'beret', 'vest'),
+    ('槲寄生裙', '864332', '2c2026', '347061', 'f5c894', 'eaa544', 'flow', 'wreath', 'dress'),
+    ('松林礼服', 'efb17b', '9c532b', '72363a', '2b6558', 'fac768', 'crop', 'plume', 'coat'),
+    ('月桂蓝裙', 'efb58d', '693126', '37517c', 'd4c6dd', 'f2d59e', 'tail', 'crown', 'dress'),
+    ('暮雪燕尾', 'ba7750', '37231c', 'e2d0b4', '3c5178', 'c29046', 'beard', 'bowler', 'coat'),
+    ('玫瑰绒裙', 'cc8657', '44242a', 'bd5d6a', '702e43', 'fff0c6', 'curl', 'band', 'dress'),
+    ('紫杉短褂', 'f0c9a5', '825838', '403052', 'c6686f', 'efc279', 'bob', 'beret', 'vest'),
+])
 
 
 def rgb(value):
@@ -328,7 +346,21 @@ class Tailor:
             return lining if d==0 else coat
 
         self.box('body',[-4,12,-2],[8,12,4],torso,[16,16],inflate=.25 if style=='puffer' else 0)
-        if i>=22:
+        if i>=58:
+            # Velvet collar, ribbon and brass clasp. Coat tails and pleats
+            # meet the boots without hiding the side steps.
+            self.box('body',[-4.5,22,-2.5],[9,1,5],facing,inflate=.06)
+            for x in (-2,0):
+                self.box('body',[x,20.5,-3.4],[2,2,1],facing,inflate=.02)
+            self.box('body',[-.5,21,-3.8],[1,1,1],trim)
+            if skirt:
+                for x in (-4,3):
+                    self.box('body',[x,8,-3.18],[1,3,1],facing,inflate=.03)
+            elif uniform:
+                for x in (-4,1):
+                    self.box('body',[x,7,1.7],[3,5,1],coat)
+                    self.box('body',[x,7,1.65],[3,1,1],trim,inflate=.03)
+        elif i>=22:
             self.box('body',[-4.5,22,-2.5],[9,2,5],facing,inflate=.09)
             sx = -3 if i%2 else 1
             length = 8 if style=='scarf' else 5
@@ -416,7 +448,7 @@ class Tailor:
                     bones=list(self.bones.values()))
 
 
-def _dance(mode, lead):
+def _dance(mode, lead, echo=False):
     """Pairs answer each other in mirror image, eight subdivisions per phrase."""
     slow, bow = mode == 0, mode == 2
     length = (3.2, 1.6, 3.2)[mode]
@@ -431,6 +463,8 @@ def _dance(mode, lead):
 
     if bow:
         bend = (0, 5, 20, 33, 33, 21, 7, 0, 0)
+        if echo:
+            bend = (0, 0, 4, 17, 32, 35, 22, 7, 0)
         turn('body', [(a, 0, 0) for a in bend])
         turn('head', [(a*.33, 0, 0) for a in bend])
         for bone, side in [('rightArm',-1), ('leftArm',1)]:
@@ -439,6 +473,10 @@ def _dance(mode, lead):
     else:
         sway = (0,.6,1,.6,0,-.6,-1,-.6,0)
         hop = (0,.18,.32,.18,0,.18,.32,.18,0) if slow else (0,.45,1,.2,0,.45,1,.2,0)
+        if echo:
+            # The two dancers on stage right answer one movement later.
+            sway = sway[6:8]+sway[:7]
+            hop = hop[6:8]+hop[:7]
         keys('root', 'position', [(lead*x*(.6 if slow else 1.15), h, 0) for x,h in zip(sway, hop)])
         turn('root', [(0,lead*x*(6 if slow else 13),0) for x in sway])
         turn('body', [(h*3,lead*x*5,lead*x*(3 if slow else 6)) for x,h in zip(sway,hop)])
@@ -453,10 +491,68 @@ def _dance(mode, lead):
     return dict(loop='hold_on_last_frame' if bow else True, animation_length=length, bones=bones)
 
 
+def _ball(mode, lead, delay):
+    """Half-beat keys at 150 BPM, timed to the partner turns in noel_dance.js."""
+    beats = (8, 4, 16, 16, 8)[mode]
+    bones = {}
+    for half in range(2*beats+1):
+        beat = half/2
+        def key(part, value, channel='rotation'):
+            track = bones.setdefault(part, {}).setdefault(channel, {})
+            track[f'{beat*.4:.2f}'] = [round(x, 3) for x in value]
+
+        if mode == 2:
+            # Alternating curtsy and bow; each couple rises before the next.
+            local = max(0, min(10, beat-delay-(1 if lead<0 else 0)))
+            bow = sin(radians(18*local))**2
+            reach = sin(radians(36*local))
+            key('body', [(19 if lead>0 else 37)*bow, lead*8*bow, 0])
+            key('head', [12*bow, 0, 0])
+            for part, side in [('right',-1),('left',1)]:
+                key(part+'Arm', [10+bow*(8 if lead>0 else side*24), -side*7*bow,
+                                 side*(14+(26 if lead>0 else 5)*bow+17*max(0, reach))])
+                key(part+'Leg', [side*bow*(16 if lead>0 else 3),0,side*bow*4])
+            continue
+
+        step = lead*cos(radians(180*beat))
+        lift = sin(radians(180*beat))**2
+        lean = lead*sin(radians(360*beat/(4 if mode==1 else 8)))
+        # In the bridge one partner turns while the other offers a hand.
+        response = sin(radians(22.5*(beat-delay-(8 if lead<0 else 0))))
+        jump = (.28, .68, 0, .18, .88)[mode]*lift
+        key('root', [lean*.38, jump, 0], 'position')
+        key('body', [3+3*jump, 7*lean, 4*lean])
+        key('head', [3*step, -9*lean, -5*lean])
+        for part, side in [('right',-1),('left',1)]:
+            hand = side*lead
+            if mode==0:
+                front, spread = (48+lean*8, 15) if hand>0 else (12, 42-lean*18)
+            elif mode==1:
+                front, spread = (51+step*7, 16) if hand>0 else (16, 73+lean*27)
+            elif mode==3:
+                front = 17+28*max(0,-response) if hand>0 else 8
+                spread = 23+110*max(0,response) if hand>0 else 48+16*response
+            else:
+                front, spread = 18+8*step, 68+hand*56*lean+12*lift
+            key(part+'Arm', [front,-side*6,side*spread])
+            stride = (13,22,0,12,24)[mode]
+            key(part+'Leg', [side*step*stride, 0, side*max(0,side*lean)*11])
+    return dict(loop='hold_on_last_frame' if mode==2 else True, animation_length=beats*.4, bones=bones)
+
+
+@lru_cache(maxsize=None)
+def _performance(i, mode):
+    lead = 1 if i%2 == 0 else -1
+    if 18 <= i <= 21:
+        return _dance(mode, lead, i>=20)
+    assert 58 <= i < 70
+    pair = (i-58)//2
+    return _ball(mode, lead, 2*min(pair,5-pair))
+
+
 def sample(i, mode, seconds):
     """Sample the same linear keys used in Bedrock. Rotations in degrees, positions in pixels."""
-    assert 18 <= i <= 21
-    anim = _dance(mode, 1 if i%2 == 0 else -1)
+    anim = _performance(i, mode)
     duration = anim['animation_length']
     t = min(seconds, duration) if mode == 2 else seconds % duration
     result = {}
@@ -464,8 +560,9 @@ def sample(i, mode, seconds):
         values = dict(rotation=[0,0,0],position=[0,0,0])
         for channel, keys in channels.items():
             frames = list(keys.values())
-            j = min(7, int(8*t/duration))
-            f = 8*t/duration-j
+            count = len(frames)-1
+            j = min(count-1, int(count*t/duration))
+            f = count*t/duration-j
             values[channel] = [a+(b-a)*f for a,b in zip(frames[j], frames[j+1])]
         result[name] = values
     return result
@@ -491,13 +588,23 @@ def _animations():
     for part, side in [('right',-1), ('left',1)]:
         walk['bones'][part+'Leg'] = {'rotation':[f'{side*28}.0 * math.sin(q.anim_time * 360.0)',0,0]}
         walk['bones'][part+'Arm'] = {'rotation':[f'{-side*21}.0 * math.sin(q.anim_time * 360.0)',0,side*5]}
-    return {
-        'idle': ('q.variant < 18 || (q.variant >= 22 && q.mark_variant != 1)', idle),
-        'walk': ('q.variant >= 22 && q.mark_variant == 1', walk),
-        **{f'dance_{mode}_{pair}': (f'(q.variant == {18+pair} || q.variant == {20+pair})'
-                                    f' && q.mark_variant == {mode}', _dance(mode, 1 if pair==0 else -1))
-           for pair in (0,1) for mode in (0,1,2)},
+    moves = {
+        'idle': ('q.variant < 18 || (q.variant >= 22 && q.variant < 58 && q.mark_variant != 1)', idle),
+        'walk': ('q.variant >= 22 && q.variant < 58 && q.mark_variant == 1', walk),
+        **{f'dance_{mode}_{i-18}': (f'q.variant == {i} && q.mark_variant == {mode}', _performance(i,mode))
+           for i in range(18,22) for mode in (0,1,2)},
     }
+    # Reuse identical clips across pairs. Only bows and the call-and-response
+    # bridge need the extra staggered tracks.
+    for mode in range(5):
+        for side in (0,1):
+            pairs = ((0,5),(1,4),(2,3)) if mode in (2,3) else (range(6),)
+            for group in pairs:
+                ids = [58+side+2*k for k in group]
+                condition = ' || '.join(f'q.variant == {i}' for i in ids)
+                moves[f'ball_{mode}_{ids[0]}'] = (f'q.mark_variant == {mode} && ({condition})',
+                                                _performance(ids[0],mode))
+    return moves
 
 
 def write_cast(rp: Path):
@@ -585,18 +692,18 @@ def preview(path: Path):
     small, label, heading, title = [font(s) for s in (17,22,24,44)]
     paper, pine, gold, red = '#f5e9cd', '#233f38', '#d5a65c', '#8b3830'
     width = 6*210+90
-    page = Image.new('RGB',(width,4100),paper)
+    page = Image.new('RGB',(width,4900),paper)
     draw = ImageDraw.Draw(page)
     draw.rectangle((0,0,width,150),fill=pine)
     draw.text((width//2,56),'星灯雪镇 · 冬日人物志',font=title,fill='#f7e7c6',anchor='mm')
-    draw.text((width//2,109),'小镇居民  18     /     剧场舞者  04     /     冬日行人  36',
+    draw.text((width//2,109),'小镇居民  18     /     舞台领舞  04     /     舞池舞伴  12     /     冬日行人  36',
               font=small,fill=gold,anchor='mm')
     for x in [70, width-70]:
         for j in range(-4,5):
             for dx,dy in ((j,0),(0,j),(j,j),(j,-j)):
                 draw.rectangle((x+dx*6-2,75+dy*6-2,x+dx*6+2,75+dy*6+2),fill=gold)
     top = 155
-    for group, first, end in [('小镇居民',0,18),('剧场舞者',18,22),('冬日行人',22,58)]:
+    for group, first, end in [('小镇居民',0,18),('舞台领舞',18,22),('舞池舞伴',58,70),('冬日行人',22,58)]:
         draw.text((52,top+36),group,font=heading,fill=red,anchor='lm')
         draw.line((176,top+36,width-52,top+36),fill='#caa977',width=2)
         top += 62
@@ -612,10 +719,11 @@ def preview(path: Path):
             draw.text((x-85,y+14),f'{i:02}',font=small,fill=red)
         top += ((end-first+5)//6)*367
     draw.rectangle((0,top+10,width,top+22),fill=pine)
-    page.crop((0,0,width,top+22)).save(path)
+    assert top+22 <= page.height
+    page.crop((0,0,width,top+22)).save(path,quality=94,subsampling=0)
 
 
 if __name__ == '__main__':
     demo = Path(__file__).parent/'build/noel/castdemo'
     write_cast(demo/'rp')
-    preview(demo/'Winter_Cast.png')
+    preview(demo/'Christmas_cast_ballroom.jpg')

@@ -4,15 +4,16 @@ import base64
 import io
 import json
 import subprocess
-
 from pathlib import Path
+
+import imageio_ffmpeg
 
 from common import OUT, RP, bp, read, js, save
 from noel_migrate import TARGETS
 from noel_score import DIR, SCORE, playlist
 
 BASE_ATLAS = OUT/'Mizuno_Christmas_Atlas.html'
-FILE = OUT/'Mizuno_Christmas_Atlas_1.1.0.html'
+FILE = OUT/'Mizuno_Christmas_Atlas_1.2.0.html'
 # Orthographic bounds in world blocks. North is up. Unit grid lines project
 # to pixels at multiples of six, with each block centre three pixels inside.
 BOUNDS = (-201, -199, 408, 374)
@@ -27,7 +28,6 @@ PREVIEW_START = dict(bloom=1.45, moss=1.8, tide=28.45, crumb=.75, amber=.75,
 
 def preview(slug):
     """An embedded 20-second excerpt. Keep the world audio untouched."""
-    import imageio_ffmpeg
     track = SCORE/'sounds/music/seasons'/f'{slug}.ogg'
     clip = subprocess.run([
         imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-ss', str(PREVIEW_START[slug]),
@@ -39,15 +39,21 @@ def preview(slug):
     return base64.b64encode(clip.stdout).decode('ascii')
 
 
-def townfolk():
+def townfolk(original=None):
     from noel_cast import CAST, portrait
-    from noel_spots import PEOPLE, WALK, ANIMALS
-    portraits = []
-    assert len(CAST) == 58
-    for i, entry in enumerate(CAST):
+    # Preserve the 58 archival portraits and their variant numbers. Six
+    # dancing couples occupy 58..69; each pair shares a colour and a wing.
+    portraits = list(original['portraits']) if original else []
+    assert len(CAST) == 70 and (not original or len(portraits) == 58)
+    assert all(name == CAST[i][0] for i, (name, _) in enumerate(portraits))
+    for i in range(len(portraits), len(CAST)):
         data = io.BytesIO()
         portrait(i, scale=5).save(data, "PNG", optimize=True)
-        portraits.append([entry[0], base64.b64encode(data.getvalue()).decode('ascii')])
+        portraits.append([CAST[i][0], base64.b64encode(data.getvalue()).decode('ascii')])
+    assert len({img for _, img in portraits}) == len(CAST)
+    if original:
+        return dict(original, portraits=portraits)
+    from noel_spots import PEOPLE, WALK, ANIMALS
     species = dict(fox="狐狸",cat="猫咪",wolf="小狗",rabbit="兔子")
     pets = [[] for _ in CENTRES]
     for x,y,z,_,kind in ANIMALS:
@@ -141,7 +147,7 @@ def catalog(original, redraw=False):
     places.extend([
         ['圣诞水晶球', -158, 0, 8, '玻璃穹顶 · 雪村礼拜堂 · 水晶球观景台', locations['圣诞水晶球']],
         ['南门车站', 0, 150, 6, '南门钟楼 · 雪夜邮车 · 月光冰场', locations['南门钟楼']],
-        ['雪幕剧场', 0, -158, 2, '银湾渔港以北 · 手动开幕', locations['雪幕剧场']],
+        ['雪幕剧场', 0, -158, 2, '银湾渔港以北 · 圣诞舞会 · 手动开演', locations['雪幕剧场']],
     ])
     # The two eastern plots lie well outside the town plan. Each inset is a
     # north-up orthographic view, with its entrance read from the travel menu.
@@ -157,7 +163,7 @@ def catalog(original, redraw=False):
         for plot, old in zip(plots, original['plots'], strict=True):
             assert all(plot[k] == old[k] for k in ('name', 'gate', 'z', 'depth'))
             plot.update({k: old[k] for k in ('w', 'h', 'picture')})
-    return dict(bounds=BOUNDS, townfolk=townfolk() if redraw else original['townfolk'],
+    return dict(bounds=BOUNDS, townfolk=townfolk(None if redraw else original['townfolk']),
                 plots=plots, halls=[a[0] for a in halls[:9]], places=places,
                 tracks=data['TRACKS'], categories=data['CATEGORIES'], items=rows, notes=data['NOTES'],
                 previews=[preview(track[0]) for track in data['TRACKS']] if redraw else original['previews'])
@@ -204,6 +210,15 @@ def render(data):
 
 def atlas(redraw=False):
     """Refresh the guide without rebuilding the town, its music or the theatre."""
+    show = DIR/'theatre.mp4'
+    reader = imageio_ffmpeg.read_frames(str(show))
+    try:
+        meta = next(reader)
+    finally:
+        reader.close()
+    # 144 s of music (including the bow at 137.6 s), then a 4 s curtain close.
+    if abs(meta['duration']-148) > .05 or not meta['audio_codec']:
+        raise ValueError('Rebuild the 2:28 ballroom highlights with noel_preview.py first')
     raw = BASE_ATLAS.read_text('utf8')
     original = json.JSONDecoder().raw_decode(raw, raw.index('const data=')+len('const data='))[0]
     data = catalog(original, redraw)
@@ -213,8 +228,9 @@ def atlas(redraw=False):
         return raw[start:raw.index('"', start)]
 
     background = render(data) if redraw else media('id="ground" src="data:image/jpeg;base64,')
-    movie = (base64.b64encode((DIR/'theatre.mp4').read_bytes()).decode('ascii') if redraw
-             else media('src="data:video/mp4;base64,'))
+    # The archival show had a separate curtain lead-in and only four dancers.
+    # Always take the new first-beat preview from noel_preview.py.
+    movie = base64.b64encode(show.read_bytes()).decode('ascii')
     save(FILE, document(data, background, movie))
     print(FILE, len(data['items']), 'exhibits')
 

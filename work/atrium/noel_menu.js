@@ -28,13 +28,13 @@ async function theatreVolume(p){
     const level=Number(r.formValues[0]);
     put(p,"volume",level);
     if(!level)leaveHall(p);
-    tell(p,level?"剧场将在下次开演时使用 "+level+"% 的音量。":"已静音，仍可观看舞台。");
+    tell(p,level?"剧场将在下次开演时使用 "+level+"% 的音量。":"已静音，仍可参加舞会。");
 }
 
 export async function main(p,focus=0){
     const n=here(p), building=n===9, listening=n===CODA, rows=[];
     const theatre=inHall(p.location);
-    if(theatre)rows.push([phase()===-1?"播放音乐 · 开幕\nAll I Want for Christmas Is You":"雪幕剧场 · 演出中\n空手潜行点播放牌可停演","record_cat",p=>perform(p)]);
+    if(theatre)rows.push([phase()===-1?"播放音乐 · 圣诞舞会\nAll I Want for Christmas Is You":"雪幕剧场 · 演出中\n空手潜行点播放牌可停演","record_cat",p=>perform(p)]);
     if(listening)rows.push(
         ["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n音量与停播","record_cat",music],
         ["从头重播\n"+CODA_TRACK[1],"record_cat",reprise],
@@ -54,7 +54,7 @@ export async function main(p,focus=0){
     rows.push(["材料与互动用品","bundle",kit]);
     if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
     rows.push(["参观设置\n天气、时间、提示与方块转换","clock_item",settings],["初次参观指南","paper",guide]);
-    const body=theatre?"§6雪幕剧场§r · 四幕器乐演出，约四分钟。点「播放音乐」或前排播放牌开幕。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
+    const body=theatre?"§6雪幕剧场§r · 圣诞舞会精华版 · 含合幕 2 分 28 秒。点「播放音乐」或入口播放牌，走进舞池和舞伴一起跳。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
         HALLS[n][1]+(building&&p.location.z< -96?"东岭雪原":HALLS[n][0])+"§r  ·  潜行用指南针点方块，"+(building?"返回原处。":"前往筑梦庭院。");
     return choose(p,"水野圣诞馆 · 星灯雪镇",body,rows);
 }
@@ -72,7 +72,7 @@ function mapMenu(p){
     const rows=HALLS.slice(0,9).map(([name,_,text,icon],j)=>[
         (marks(p)&(1<<j)?"§a已盖章 §r":"")+name+"\n"+text.split(" · ").slice(0,2).join(" · "),icon,p=>wing(p,j)
     ]);
-    rows.push(["雪幕剧场 · 北境彩蛋\n入座后手动开演","jukebox",p=>go(p,HALLS[2][5].find(t=>t[0]==="雪幕剧场"))]);
+    rows.push(["雪幕剧场 · 北境彩蛋\n圣诞舞会 · 手动开演","jukebox",p=>go(p,HALLS[2][5].find(t=>t[0]==="雪幕剧场"))]);
     rows.push(["筑梦庭院 · 自由建造","brick",studio],["东岭雪原 · 自由建造","snowball",snowfield],["圣诞集章册","nether_star",album],home);
     return choose(p,"九馆地图","北   冬青花房   银湾渔港   姜饼食街\n      彩陶花窗   星灯广场   红炉工坊\n南   初雪玩具   暖灯旅舍   雪夜书院",rows);
 }

@@ -14,6 +14,9 @@ _PEARL = 'quartz_pillar'
 _GLASS = 'yellow_stained_glass'
 _GREEN = 'dark_prismarine'
 _TILES = 'deepslate_tiles'
+PLAYBACK_SIGNS = ((-3,Y+8,-158),(3,Y+8,-158))
+PLAYBACK_TEXT = '雪幕剧场\n点击播放\n2分28秒\n空手潜行点按停演'
+OLD_PLAYBACK_TEXT = PLAYBACK_TEXT.replace('2分28秒','约四分钟')
 
 
 def _terrace(s):
@@ -221,8 +224,8 @@ def _tiers(s):
                         s.p(x,y+1,z+1,_RED if a<u<b else _WINE)
                     s.p(a*side,y+1,z+1,COP)
                     s.p(b*side,y+1,z+1,COP)
-    for x in (-3,3):
-        s.labelpoint(x,8,-159,'雪幕剧场\n点击播放\n约四分钟\n空手潜行点按停演',kind='theatre')
+    for x,y,z in PLAYBACK_SIGNS:
+        s.labelpoint(x,y-Y,z-1,PLAYBACK_TEXT,kind='theatre')
     s.spot(0,8,-156,0,13,-178,'雪幕剧场')
 
 def _boxes(s):
@@ -351,3 +354,266 @@ def build_theatre():
     _ceiling(s)
     o=V.shape[1]//2
     assert not V[o-16:o+17,o-186:o-172,8:27].any(), 'The stage must stay clear'
+
+
+# Absolute positions used by the conductor. Every moving light replaces a
+# full cube. The oak floor and the supporting goldwork never have to move.
+BALL_LIGHTS = {
+    'floor': [(x, Y+7, z) for z in (-169, -165, -161)
+              for x in (-10, -6, -2, 2, 6, 10)],
+    'crown': [(x, Y+17, -164+dz) for x, dz in
+              [(-2,-4),(2,-4),(4,-2),(4,2),(2,4),(-2,4),(-4,2),(-4,-2)]],
+    'trees': [(x, Y+18, -168) for x in (-13, 13)],
+}
+
+
+def _parquet(s):
+    # Remove the stalls, leave the entrance signs and the two balcony
+    # stairs in place. Extend the foyer level all the way to the footlights.
+    s.box(-16,3,-172,16,6,-152,WALNUT)
+    for side in (-1,1):
+        s.box(17*side,3,-170,21*side,6,-162,WALNUT)
+        s.col(17*side,-171,3,7,RIM)
+        s.col(21*side,-171,3,7,RIM)
+        s.flat(17*side,-170,21*side,-162,7,_WINE)
+        s.flat(18*side,-169,20*side,-163,7,_RED)
+    for x in span(-16,16):
+        u = abs(x)
+        for z in span(-170,-152):
+            v = abs(z+165)
+            # Oak and walnut lozenges surround a two-tone eight-point star.
+            k = (MAPLE,WALNUT,WALNUT,MAPLE)[(u+v)%4]
+            if u > 11:
+                k = RIM if u in (12,16) else WALNUT
+            elif z >= -159:
+                # Red velvet runners line up with the three entry arches.
+                d = min(u, abs(u-8)+1)
+                k = (_RED,_RED,_WINE,TRIM,RIM)[d]
+                if d==2 and z%3==0:
+                    k = GOLD
+            elif u==11 or v==5:
+                k = GOLD if (u+v)%4==0 else COP
+            elif u+v<=6:
+                k = RIM if u+v==6 else _GREEN
+                if not u or not v:
+                    k = GOLD if u+v in (0,4) else LIME
+                elif u==v or (u+v==3 and max(u,v)==2):
+                    k = TRIM if u==v else COP
+                elif (u,v) in ((1,3),(3,1)):
+                    k = _WINE
+            elif abs(u-8)+v<=3:
+                k = (GOLD,TRIM,_WINE,RIM)[abs(u-8)+v]
+            s.p(x,7,z,k)
+        # A shallow step down to a see-through guard at the stage apron.
+        s.stair(x,7,-171,'spruce',2)
+        s.p(x,7,-172,SUN if u%4==0 else RIM if u%2 else COP)
+        s.p(x,8,-172,'iron_bars')
+    for side in (-1,1):
+        for z in (-156,-153):
+            s.p(side*8,7,z,COP)
+            s.p(side*4,7,z,GOLD)
+
+
+def _gifts(s,x,z,colour,ribbon):
+    # A flat ribbon across the front and a bow on the lid.
+    for i in (-1,0,1):
+        s.p(x+i,8,z,ribbon if not i else colour)
+    s.p(x,9,z,slab('birch'))
+
+
+def _yule_tree(s,side):
+    # The bottom branches stop at the edge of the 23-block-wide dance floor.
+    t=s.sub(13*side,-168)
+    t.col(0,0,8,16,'spruce_log')
+    for h,r in [(10,2),(11,2),(12,1),(13,2),(14,1),(15,1),(16,0)]:
+        for x in span(-r,r):
+            for z in span(-r,r):
+                if x*side < -1 or abs(x)+abs(z)>r+int(h in (10,13)):
+                    continue
+                if not (x or z) and r:
+                    continue
+                colour = 'spruce_leaves'
+                if abs(x)+abs(z)>=r and r:
+                    bead=(x*side+2*z+3*h)%9
+                    colour={0:SUN,2:GOLD,5:_RED,7:'white_wool'}.get(bead,colour)
+                t.p(x,h,z,colour)
+    # Back the star with a golden stem. The centre is one of the show lights.
+    t.col(0,0,17,19,GOLD)
+    for dx in (-1,1):
+        t.p(dx,18,0,GOLD)
+    _gifts(t,0,2,_RED,GOLD)
+    _gifts(t,0,-2,_GREEN,TRIM)
+    for z,k in [(-1,'white_wool'),(0,_RED),(1,'green_wool')]:
+        t.p(-side,8,z,k)
+    t.p(-side,9,0,slab('oak'))
+    t.p(2*side,8,0,COP)
+    t.p(2*side,9,0,'lantern')
+
+
+def _salon(s,side):
+    # Under each balcony, a pair of facing velvet settles and a tea table.
+    # Keep the inner aisle at x=17 clear from the curtain to the staircase.
+    for z,face in ((-169,0),(-163,2)):
+        for u in (18,19,20):
+            s.stair(side*u,8,z,'dark_oak',face)
+            s.p(side*u,8,z+(-1 if face==0 else 1),_WINE if u!=19 else _RED)
+        s.p(21*side,8,z,RIM)
+        s.p(21*side,9,z,'lantern')
+    for u in (18,19,20):
+        s.p(u*side,8,-166,TRIM if u==19 else RIM)
+    s.p(19*side,9,-166,'lantern')
+    s.p(18*side,9,-166,slab('birch'))
+    s.p(20*side,9,-166,slab('oak'))
+    # Recessed, candlelit book cases behind the tea tables.
+    for z in span(-168,-164):
+        u=abs(z+166)
+        x=side*21
+        s.col(x,z,8,12,RIM)
+        if u==2:
+            s.p(x,11,z,COP)
+        elif u==1:
+            s.col(x,z,9,11,'bookshelf')
+        else:
+            s.p(x,9,z,_WINE)
+            s.p(x,10,z,SUN)
+            s.p(x,11,z,GOLD)
+        s.p(x,12,z,slab('dark_oak',True))
+    # Two buffets face the floor. The gold-edged linen, stacked plates,
+    # matching lamps and small flowering centrepiece stand on solid blocks.
+    for z in span(-165,-159):
+        x=13*side
+        k = _WINE if side==1 else _RED
+        s.p(x,8,z,COP if z in (-165,-159) else k)
+        if z in (-165,-159):
+            s.p(x,9,z,'lantern')
+        elif z==-162:
+            s.p(x,9,z,'moss_block')
+            s.p(x,10,z,'flowering_azalea')
+        else:
+            s.p(x,9,z,slab('birch' if z%2 else 'oak'))
+    # Foyer gift vitrines with striped wrapping and pearly, lit balusters.
+    for u,wrap in ((12,_RED),(15,'green_wool')):
+        _gifts(s,u*side,-153,wrap,GOLD if u==12 else LIME)
+    for u in (12,15):
+        s.p(u*side,8,-154,RIM)
+        s.p(u*side,9,-154,COP)
+        s.p(u*side,10,-154,'lantern')
+    for u in (13,14):
+        s.p(u*side,8,-154,'moss_block')
+        s.p(u*side,9,-154,'flowering_azalea')
+
+
+def _evergreen(s,r,y,z):
+    """A continuous bough draped from two end posts, with a central pendant."""
+    for x in span(-r,r):
+        h=y+round(2*(x/r)**2)
+        s.p(x,h,z,'spruce_leaves')
+        if x>-r and h!=prev:
+            s.p(x,prev,z,'spruce_leaves')
+        prev=h
+        if x in (-r,0,r):
+            s.p(x,h,z,GOLD)
+            s.p(x,h-1,z,_RED)
+            if not x:
+                s.p(x,h-2,z,HANG)
+        elif abs(x)%3==1:
+            s.p(x,h-1,z,COP if x%2 else _RED)
+
+
+def _garlands(s):
+    # Swags flank the upper boxes. Their end posts are anchored in the
+    # timber pelmets. A pair of light strings spans the open air above.
+    for side in (-1,1):
+        a=s.sub(14*side,-162,1)
+        for z in (-170,-162,-154):
+            s.col(14*side,z,18,24,'iron_chain')
+            s.p(14*side,24,z,GOLD)
+        for dz in (-4,4):
+            _evergreen(a.sub(dz,0),4,16,0)
+        for z in (-170,-162,-154):
+            s.p(14*side,19,z,COP)
+            for dz in (-1,1):
+                s.p(14*side,19,z+dz,_RED)
+                s.p(14*side,18,z+dz,_WINE)
+        for z in (-167,-161):
+            # Each string is independently hung from the ceiling, clear
+            # of the original four bronze pendant lamps.
+            for u in (5,13):
+                s.col(u*side,z,20,24,'iron_chain')
+                s.col(u*side,z,25,27,COP)
+            _evergreen(s.sub(9*side,z),4,18,0)
+    # Entrance wreath. A pair of red bows, a gold star and an inset halo
+    # are visible from the dance floor when looking towards the doors.
+    for x in (-14,-7,0,7,14):
+        s.col(x,-153,20,24,'iron_chain')
+    for side in (-1,1):
+        _evergreen(s.sub(7*side,-153),7,18,0)
+    for x in span(-4,4):
+        for dy in span(-4,4):
+            d=math.hypot(x,dy)
+            if 2.5<=d<4.5:
+                k = 'spruce_leaves' if d<4 else _GREEN
+                if d<4 and (abs(x),abs(dy)) in ((0,3),(3,0),(2,2)):
+                    k=GOLD if x*dy else SUN
+                s.p(x,16+dy,-154,k)
+    s.col(0,-154,16,19,'iron_chain')
+    s.col(0,-154,15,17,GOLD)
+    s.p(0,16,-154,SUN)
+    for side in (-1,1):
+        s.p(side,16,-154,GOLD)
+        s.box(side,13,-155,2*side,14,-155,_RED)
+        s.col(side,-155,11,12,_WINE)
+    s.p(0,13,-155,COP)
+    # The proscenium valance also carries a row of gilded swags. These
+    # hang on the audience side, beyond the moving scenery and curtain.
+    for x in (-15,-5,5,15):
+        _evergreen(s.sub(x,-170),5,21,0)
+        for a in (-5,5):
+            s.col(x+a,-170,24,25,COP)
+            s.p(x+a,25,-171,GOLD)
+
+
+def _ball_crown(s):
+    # The existing chandelier retains all its custom glass and lanterns.
+    # Anchor a second octagonal crown to its original bronze spokes.
+    c=s.sub(0,-164)
+    for side in (-1,1):
+        for z in (-165,-164):
+            s.col(3*side,z,19,21,'iron_chain')
+            s.p(3*side,18,z,COP)
+    for q in range(4):
+        t=c.sub(0,0,q)
+        t.box(-2,18,4,2,18,4,GOLD)
+        t.box(3,18,2,3,18,3,COP)
+        t.p(2,18,3,COP)
+        t.box(0,18,0,0,18,3,COP)
+        for x in (-2,2):
+            t.p(x,16,4,'calcite')
+            t.p(x,15,4,'amethyst_block')
+        t.p(0,17,4,HANG)
+    c.p(0,18,0,GOLD)
+    c.p(0,17,0,'packed_ice')
+    c.p(0,16,0,LAMP)
+    c.p(0,15,0,COP)
+    c.p(0,14,0,HANG)
+
+
+def ballroom():
+    """Remodel only the public hall of a restored, fully finished town."""
+    s=L(room='雪幕剧场')
+    _parquet(s)
+    # The old seats descended towards the stage. Lift both pairs of soloists
+    # above the new level floor and brass rail without touching the drapes.
+    for side in (-1,1):
+        for x in range(7,13):
+            s.box(side*x,7,-178,side*x,7,-176,_WINE)
+            s.box(side*x,8,-178,side*x,8,-176,'spruce_planks')
+            s.p(side*x,7,-176,SUN if x in (8,11) else GOLD if x in (7,12) else _RED)
+    for side in (-1,1):
+        _yule_tree(s,side)
+        _salon(s,side)
+    _garlands(s)
+    _ball_crown(s)
+    for lamps in BALL_LIGHTS.values():
+        for x,y,z in lamps:
+            s.p(x,y-Y,z,SUN)

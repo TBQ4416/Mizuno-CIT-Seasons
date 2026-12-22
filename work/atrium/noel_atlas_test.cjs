@@ -4,7 +4,7 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright-core");
 
-const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas_1.1.0.html");
+const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas_1.2.0.html");
 
 async function test() {
     const browser = await chromium.launch({channel: "chrome", headless: true});
@@ -18,7 +18,7 @@ async function test() {
         const at = selector => page.locator(selector);
         const images = selector => at(selector).evaluateAll(list => Promise.all(list.map(img => img.decode())));
         await page.goto(pathToFileURL(atlas).href, {timeout: 30000});
-        assert.match(await page.title(), /星灯雪镇 1\.1\.0/);
+        assert.match(await page.title(), /星灯雪镇 1\.2\.0/);
         assert.match(await at("footer").innerText(), /生活装饰 2\.5\.0/);
         assert.equal(await at("#hits").innerText(), "1,065");
         assert.equal(await at("#map .pin").count(), 12);
@@ -108,14 +108,53 @@ async function test() {
         await at("#castBook").click();
         assert.equal(await at("#portraits article").count(), 6);
         await at("#group").selectOption({label: "雪幕剧场"});
-        assert.equal(await at("#portraits article").count(), 4);
+        assert.equal(await at("#portraits article").count(), 16);
+        assert.equal(await at("#portraits article").filter({hasText: "舞台"}).count(), 4);
+        assert.equal(await at("#portraits article").filter({hasText: "西侧 · 第"}).count(), 6);
+        assert.equal(await at("#portraits article").filter({hasText: "东侧 · 第"}).count(), 6);
+        assert.equal(await at("#portraits img").evaluateAll(nodes=>new Set(nodes.map(img=>img.src)).size), 16);
+        assert.equal(await page.evaluate(()=>data.townfolk.portraits.length),70);
         await images("#portraits img");
         await at("#shutAlbum").click();
         await at(".pin").filter({hasText: "雪幕剧场"}).click();
         assert.ok(await at("#movie").isVisible());
+        await page.waitForFunction(()=>document.getElementById("movie").readyState>=1);
+        const duration=await at("#movie").evaluate(v=>v.duration);
+        assert.ok(Math.abs(duration-148)<=.05, "Unexpected preview duration: "+duration);
+        assert.match(await at("#show .credits").innerText(), /器乐精华版 · 150 BPM · 2 分 24 秒/);
+        assert.equal(await at("#movie").evaluate(v=>v.paused),true);
+        for (const [t, story] of [[0,"雪村"],[22.4,"钟楼"],[60.8,"面包房"],[99.2,"圣诞树"]]) {
+            await at('#chapters button[data-start="'+t+'"]').click();
+            await page.waitForFunction(start=>{
+                const video=document.getElementById("movie");
+                return !video.paused&&!video.seeking&&video.currentTime>start&&video.currentTime<start+3;
+            },t);
+            assert.equal(await at("#chapters [aria-current=true]").getAttribute("data-start"),String(t));
+            assert.ok((await at("#act").innerText()).includes(story));
+        }
+        await at("#meetDancers").click();
+        assert.equal(await at("#movie").evaluate(v=>v.paused),true);
+        assert.equal(await at("#portraits article").count(),16);
+        await page.keyboard.press("Escape");
+        assert.ok(await at("#show").isVisible());
+        for (const [t, story] of [[137.55,"圣诞树"],[137.6,"鞠躬谢礼"],[143.95,"鞠躬谢礼"],[144,"红幕合拢"]]) {
+            await at("#movie").evaluate((v,time)=>{v.currentTime=time;},t);
+            await page.waitForFunction(expected=>!document.getElementById("movie").seeking&&
+                document.getElementById("act").textContent.includes(expected),story);
+            assert.equal(await at("#chapters [aria-current=true]").count(),t<144?1:0);
+        }
+        await at("#endShow").click();
+        await page.waitForFunction(()=>document.getElementById("movie").currentTime===0);
+        await page.setViewportSize({width:390,height:844});
+        await at("#ballroom").click();
+        assert.equal(await at("#chapters [aria-current=true]").getAttribute("data-start"),"0");
+        assert.ok(await at("#show").evaluate(el=>el.scrollWidth<=el.clientWidth));
+        await at("#meetDancers").click();
+        assert.ok(await at("#album").evaluate(el=>el.scrollWidth<=el.clientWidth));
+        await at("#shutAlbum").click();
         await at("#endShow").click();
         assert.deepEqual(errors, []);
-        console.log("Offline atlas OK: 1,065 slots, 20 new thumbnails, 84 material aliases, 42 animated paintings, cat game, search, audio, globe, plots, residents and theatre.");
+        console.log("Offline atlas OK: 1,065 slots, 20 new thumbnails, 84 material aliases, 42 animated paintings, cat game, search, audio, globe, plots, 70 portraits and four ballroom chapters.",duration,"seconds.");
     } finally {
         await browser.close();
     }

@@ -9,7 +9,7 @@ const locations=SCORE.cells.map(([x,y,z])=>({x,y,z}));
 const audible=new Set();
 let job, timer, materials;
 const secondsPerTick=.05;
-const note=(p,s)=>p.onScreenDisplay.setActionBar("§6雪幕剧场 §r· "+s);
+const note=(p,s)=>p.onScreenDisplay.setActionBar("§6圣诞舞会 §r· "+s);
 const gain=p=>Number(p.getDynamicProperty("seasons:volume")??55)/100;
 export function inHall({x,y,z}){
     return x>=-22&&x<23&&z>=-188&&z< -142&&y>=62&&y<100;
@@ -20,6 +20,7 @@ export function onStage({x,y,z}){
 const inside=p=>p.dimension.id==="minecraft:overworld"&&inHall(p.location);
 const audience=()=>world.getAllPlayers().filter(inside);
 export const phase=()=>job?.phase??-1;
+export const playedFrames=()=>job?.index??0;
 const restoring=3;
 
 function write(index,kind){
@@ -27,6 +28,16 @@ function write(index,kind){
     if(!b)return false;
     if(b.typeId!==SCORE.blocks[kind])b.setPermutation(materials[kind]);
     return true;
+}
+// The ballroom itself stays walkable throughout. Only move a spectator
+// who flew behind the rail into an area that is about to be rebuilt.
+function clearSet(viewers){
+    for(const p of viewers){
+        const {x,y,z}=p.location;
+        if(x< -16.3||x>17.3||z< -186.3||z> -171.7||y<67||y>88)continue;
+        p.teleport({x:.5,y:71,z:-169.5},{facingLocation:{x:.5,y:76,z:-179}});
+        note(p,"布景正在移动，已回到舞池。");
+    }
 }
 function startJob(phase){
     if(!materials)materials=SCORE.blocks.map(k=>BlockPermutation.resolve(k));
@@ -55,11 +66,11 @@ function beginSong(){
     job.wall=Date.now();
     dance(0);
     for(const p of audience()){
-        if(gain(p)<=0){note(p,"已静音 · 仍可观看演出");continue;}
+        if(gain(p)<=0){note(p,"已静音 · 仍可走进舞池");continue;}
         p.stopMusic();
         p.playMusic("seasons.music.recital",{volume:gain(p),loop:false,fade:0});
         audible.add(p.id);
-        note(p,"§fAll I Want for Christmas Is You §7· 冬夜器乐版");
+        note(p,"§fAll I Want for Christmas Is You §7· 走进舞池吧！");
     }
 }
 function flakes(viewers,elapsed){
@@ -67,7 +78,7 @@ function flakes(viewers,elapsed){
     const v=new MolangVariableMap();
     v.setFloat("variable.vx",.036);
     v.setFloat("variable.vz",.022);
-    const loc={x:Math.random()*23-11,y:81.5+Math.random(),z:-175+Math.random()*2};
+    const loc={x:Math.random()*22-10.5,y:79+Math.random(),z:-175+Math.random()*15};
     for(const p of viewers){
         if(p.getDynamicProperty("seasons:snow")===false)continue;
         try{p.spawnParticle("mzc:winter_snow",loc,v);}catch{}
@@ -85,6 +96,7 @@ function advance(){
                 system.clearRun(timer);job=undefined;timer=undefined;
                 return;
             }
+            clearSet(viewers);
             const limit=Math.min(job.index+80,locations.length);
             while(job.index<limit){
                 if(!write(job.index,SCORE.base[job.index]))return;
@@ -101,6 +113,7 @@ function advance(){
             flakes(viewers,elapsed);
         }
         const frames=SCORE.runs[job.phase];
+        if(job.index<frames.length&&frames[job.index][0]<=elapsed)clearSet(viewers);
         let budget=160;
         while(job.index<frames.length&&frames[job.index][0]<=elapsed&&budget>0){
             const changes=frames[job.index][1];
@@ -117,8 +130,7 @@ function advance(){
             return;
         }
         job.phase++;job.index=0;job.started=system.currentTick;
-        if(job.phase===1)beginSong();
-        else silence();
+        silence();
     }catch(e){
         if(job?.phase===restoring){
             system.clearRun(timer);job=undefined;timer=undefined;
@@ -127,10 +139,10 @@ function advance(){
     }
 }
 export function enterHall(p){
-    audible.delete(p.id);
+    if(audible.has(p.id))return;
     p.stopMusic();
     if(!job&&world.getDynamicProperty(dirty))startJob(restoring);
-    note(p,job?"演出进行中 · 谢幕后可重新点播":"点座位前的播放牌或用指南针开演 · 约四分钟");
+    note(p,job?"舞会进行中 · 欢迎加入，谢幕后可重新点播":"点入口播放牌或用指南针开场 · 可自由走进舞池");
 }
 export function leaveHall(p){
     if(audible.delete(p.id))p.stopMusic();
@@ -145,6 +157,6 @@ export function perform(p,stop=false){
     }
     if(stop){note(p,"站起后点播放牌开始。");return;}
     if(audience().some(v=>onStage(v.location))){note(p,"请先离开舞台布景区。");return;}
-    startJob(0);
-    for(const q of audience())note(q,"§f请入座，演出即将开始。");
+    startJob(1);
+    beginSong();
 }

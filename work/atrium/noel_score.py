@@ -6,7 +6,7 @@ DIR = WORK / 'noel'
 SCORE = DIR / 'score'
 TITLE = '水野圣诞馆 · 星灯雪镇'
 WORLD_ENGINE = [1, 26, 70]
-SCORE_VERSION = [1, 0, 2]
+SCORE_VERSION = [1, 1, 0]
 
 
 def playlist():

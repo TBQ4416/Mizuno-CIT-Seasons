@@ -3,11 +3,11 @@ import numpy as np
 
 from common import js, save, read
 from noel_score import DIR, SCORE
+from noel_timing import BOW, CHAPEL, CLOCK, SECONDS, TREE, TICKS
 import scene
 
-SECONDS = 240
-CURTAIN = 100
-ENCORE = 120
+CURTAIN = 64  # first two bars, concurrent with the music
+ENCORE = 80
 
 
 def music():
@@ -27,8 +27,32 @@ def music():
     save(path, doc)
 
 
+def illumination(groups):
+    """Moving pools of warm light, never air below a dancer's feet."""
+    amber, blue, pearl, brass = 'ochre_froglight','sea_lantern','pearlescent_froglight','gold_block'
+    # Each palette travels for one or two bars, not on every drum hit.
+    for start, end, stride, cycle in [
+            (0,CLOCK,64,[amber,brass,amber,pearl]),
+            (CLOCK,CHAPEL,32,[amber,brass,pearl,amber,brass,blue]),
+            (CHAPEL,TREE,64,[blue,pearl,brass,pearl]),
+            (TREE,BOW,32,[amber,pearl,amber,brass])]:
+        for step,tick in enumerate(range(start,end,stride)):
+            frame = []
+            for name, points in groups.items():
+                for x,y,z in points:
+                    offset = (abs(x)//4 + (z+169)//4 if name=='floor'
+                              else (int(x<0)+int(z<-164)) if name=='crown' else 0)
+                    lamp = cycle[(step + offset) % len(cycle)]
+                    if name!='floor' and lamp==brass:
+                        lamp = amber
+                    frame.append([x,y,z,'minecraft:'+lamp])
+            yield tick,frame
+    yield BOW, [[*p,'minecraft:'+amber] for pts in groups.values() for p in pts]
+
+
 def program():
     import noel_stage as stage
+    from noel_theatre import BALL_LIGHTS
     # Store only the cells whose blocks can actually change. A reset is safe
     # after a world reload even when the show stopped during a transition.
     initial = {}
@@ -38,7 +62,11 @@ def program():
         initial[x,y,z] = k
         actual = scene.pal[scene.peek(x,y-scene.Y,z)]
         assert actual[0] == k and not actual[1], (x,y,z,k,actual)
-    assert initial
+    for pts in BALL_LIGHTS.values():
+        for x,y,z in pts:
+            assert (x,y,z) not in initial and scene.at(x,y-scene.Y,z)=='ochre_froglight'
+            initial[x,y,z] = 'minecraft:ochre_froglight'
+    assert len(BALL_LIGHTS['floor']) >= 16
     cells = list(initial)
     ids = {p:i for i,p in enumerate(cells)}
     palette = {}
@@ -65,14 +93,19 @@ def program():
         assert rows
         timeline.append(rows)
 
-    part(stage.opening(), CURTAIN)
-    part(stage.frames(), SECONDS*20)
+    # Fixed stage batches precede their first cue. Lamps have a separate
+    # set of coordinates, so a bar change can coincide with a curtain fold.
+    ticks = TICKS
+    cues = [(t*CURTAIN/ticks,c) for t,c in stage.opening()] + list(stage.frames())
+    cues.extend((t/ticks,c) for t,c in illumination(BALL_LIGHTS))
+    timeline.append([])
+    part(sorted(cues,key=lambda pair:pair[0]), ticks)
     part(stage.closing(), ENCORE)
     assert current == base, 'curtain call did not restore stage'
     print('Snow theatre', len(base), 'cells, frames', [len(r) for r in timeline],
           'peak batch', max(len(d)//2 for r in timeline for _,d in r))
     return dict(cells=cells,base=base,blocks=list(palette),runs=timeline,
-                durations=[CURTAIN,SECONDS*20,ENCORE])
+                durations=[0,ticks,ENCORE])
 
 
 def install(folder):

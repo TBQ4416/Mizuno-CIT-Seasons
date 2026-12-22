@@ -14,18 +14,20 @@ from common import ROOT, BP, RP, D, BDS, OUT, sha, save, read, js
 import nbtlib as nb
 import noel_materials
 import noel_migrate
+import noel_ballroom
 import scene
 from baker import Session, last, level, nbt, reference
 from noel import BASE_TOWN, DIR, SCORE, TITLE, restore_town
 from noel_guide import build_guide
 from noel_climate import ICE_PLAINS, snow_preset, winterize, check_biomes
 from noel_score import WORLD_ENGINE, SCORE_VERSION
+from noel_timing import SECONDS
 from inspectdb import assess, get, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
-FILE = OUT/'Mizuno_Christmas_1.1.0.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.2.0.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.1.0'
+WORLD_TITLE = TITLE+' 1.2.0'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
@@ -201,24 +203,24 @@ def actual(world):
         assert not any(k.startswith((b'~local_player',b'player_',b'ServerPlayer')) for k in db.keys())
 
 
-def archive():
+def archive(layout):
     noel_materials.build()
     build_guide()
-    pack_prepared()
+    pack_prepared(layout)
 
 
-def refresh_decor():
+def refresh_decor(layout):
     """Migrate a private copy of the shipping template, never a player save."""
     assert sha(BASE_TOWN) == 'c8dc2e91637b8fdf5a633d8987e378830d50df79b04ef89bd0e8d367d100edf4'
-    # A clean checkout can reuse the recorded programme without a soundfont.
+    # Recover the unchanged district recordings and install the new concert below.
     with zipfile.ZipFile(BASE_TOWN) as base:
         for key in base.namelist():
             if key.startswith('resource_packs/score/sounds/') and not key.endswith('/'):
                 target = SCORE/key.removeprefix('resource_packs/score/')
                 if not target.exists():
                     save(target, base.read(key))
-        if not (DIR/'recital.ogg').exists():
-            save(DIR/'recital.ogg', base.read('resource_packs/score/sounds/music/seasons/recital.ogg'))
+        assert (DIR/'recital.ogg').is_file(), 'Run noel_concert.py to generate the ballroom track first'
+        assert (DIR/'recital.ogg').read_bytes() != base.read('resource_packs/score/sounds/music/seasons/recital.ogg')
     noel_materials.build()
     guide = build_guide()
     refs = {'world_'+layer+'_packs.json':pack_refs(layer) for layer in PACKS}
@@ -236,11 +238,17 @@ def refresh_decor():
         configure_life(n)
         write_level(w, n)
         noel_migrate.migrate(w)
+        noel_ballroom.apply(w, layout)
+        score = {f'resource_packs/score/{k}': p for p,k in archiveTree(SCORE)}
+        for key in old.namelist():
+            if key.startswith('resource_packs/score/sounds/music/') and not key.endswith('recital.ogg'):
+                assert score[key].read_bytes() == old.read(key), key
         keep = {k for k in old.namelist() if not k.startswith(prefixes) and
-                k not in refs and k not in ('level.dat','levelname.txt')}
+                k not in refs and k not in score and k not in ('level.dat','levelname.txt')}
         assert 'world_icon.jpeg' in keep
         files = [(old.read(k), k) for k in sorted(keep)]
         files.extend([(w/'level.dat', 'level.dat'), (WORLD_TITLE.encode(), 'levelname.txt')])
+        files.extend((p,k) for k,p in score.items())
         files.extend(database_files(w))
         files.extend((js(stack).encode(), path) for path, stack in refs.items())
         files.extend((p, prefixes[0]+k) for p,k in archiveTree(guide))
@@ -257,7 +265,7 @@ def refresh_decor():
             print('Updated town to Life', LIFE_VERSION, 'and preserved', len(keep), 'files', flush=True)
 
 
-def pack_prepared():
+def pack_prepared(layout):
     """Package the generated guide verbatim without rewriting a running lab's linked textures."""
     world = last('noelTown')
     header(DIR, world)
@@ -267,6 +275,7 @@ def pack_prepared():
         shutil.copytree(world/'db', Path(tmp)/'db')
         winterize(Path(tmp))
         noel_migrate.migrate(Path(tmp))
+        noel_ballroom.apply(Path(tmp), layout)
         files.extend(database_files(Path(tmp)))
     for layer, packs in PACKS.items():
         for name, root in packs.items():
@@ -411,15 +420,15 @@ def quality(path):
             client = doc(root+f'entity/{stem}.entity.json')['minecraft:client_entity']['description']
             assert client['identifier'] == bp['description']['identifier'] == 'seasons:'+kind
             assert 'minecraft:transient' in bp['components']
-            count = 58 if people else 3
+            count = 70 if people else 3
             assert len(client['textures']) == count
             models = doc(root+f'models/entity/{stem}.geo.json')['minecraft:geometry']
             assert set(client['geometry'].values()) == {m['description']['identifier'] for m in models}
             for i,path in enumerate(client['textures'].values()):
                 assert 'seasons:variant_'+str(i) in bp['events']
                 skins.add(sha(z.read(root+path+'.png')))
-        assert len(skins)==70, 'duplicate NPC or pet texture'
-        print('Checked 58 outfits and 12 pet coats')
+        assert len(skins)==82, 'duplicate NPC or pet texture'
+        print('Checked 70 outfits and 12 pet coats')
         defs = doc('resource_packs/score/sounds/sound_definitions.json')['sound_definitions']
         # Check titles and each event against its own render, not just track count.
         guide = z.read('behavior_packs/guide/scripts/data.js').decode()
@@ -438,7 +447,7 @@ def quality(path):
                 with sf.SoundFile(io.BytesIO(raw)) as track:
                     assert track.title == title
             if tag == 'recital':
-                assert len(wave) == 240*rate and raw == (DIR/'recital.ogg').read_bytes()
+                assert len(wave) == SECONDS*rate and raw == (DIR/'recital.ogg').read_bytes()
                 assert '雪幕剧场' in z.read('behavior_packs/guide/scripts/data.js').decode()
             tracks[sha(raw)] = len(wave)/rate
         assert len(tracks) == 12 and sha(z.read('resource_packs/score/sounds/music/seasons/bloom.ogg')) != sha(D/'score/sounds/music/seasons/bloom.ogg')
@@ -499,6 +508,7 @@ def check_world(w):
 
 if __name__ == '__main__':
     restore_town()
+    layout = noel_ballroom.arrange()
     for task in sys.argv[1:]:
-        {'test':lambda: test_candidate('test'), 'pack':archive, 'retexture':retexture, 'decor':refresh_decor,
+        {'test':lambda: test_candidate('test'), 'pack':lambda: archive(layout), 'retexture':retexture, 'decor':lambda: refresh_decor(layout),
          'winter':winter, 'weather':lambda: test_candidate('weather'), 'check':reopen}[task]()

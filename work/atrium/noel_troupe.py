@@ -8,9 +8,9 @@ from scipy.spatial.transform import Rotation
 from noel_cast import Tailor, sample
 from noel_spots import DANCERS
 
-EYE = (.5, 9.62, -155.5)
-AIM = (.5, 13, -178)
-FOV = 59
+EYE = (.5, 10.85, -155.95)
+AIM = (.5, 11.85, -172)
+FOV = 74
 W,H = 960,540
 FORWARD = np.subtract(AIM,EYE)
 FORWARD /= np.linalg.norm(FORWARD)
@@ -90,7 +90,9 @@ def project(i,point,pose,yaw=0,eye=EYE,forward=FORWARD,right=np.array([1.,0.,0.]
     colors=np.concatenate(colors)
     lo=np.floor(rows[:,1:].reshape(-1,2).min(axis=0)).astype(int)-1
     hi=np.ceil(rows[:,1:].reshape(-1,2).max(axis=0)).astype(int)+1
-    assert np.all(lo>0) and np.all(hi<[W,H])
+    # A dancing couple may pass through the edge of a wide camera shot.
+    if (hi<=0).any() or (lo>=[W,H]).any():
+        return Image.new("RGBA",(1,1)),(0,0)
     art=Image.new("RGBA",tuple((hi-lo)*AA))
     painter=ImageDraw.Draw(art)
     polys=((rows[:,1:].reshape(-1,4,2)-lo)*AA).round().astype(int).reshape(-1,8)
@@ -104,15 +106,29 @@ def cast(mode,tick):
     return [draw(i,mode,tick) for i in range(18,22)]
 
 
+_CUES = ((2752,2),(1984,4),(1216,3),(448,1),(0,0))
+
+
 def perform(frame,tick):
-    if not 0<=tick<4800:
+    if not 0<=tick<2880:
         return
-    start,mode=next((start,mode) for start,mode in
-                    ((4672,2),(3648,1),(2880,0),(960,1),(0,0)) if tick>=start)
+    start,mode=next((t,m) for t,m in _CUES if tick>=t)
+    mode={3:0,4:1}.get(mode,mode)
     delta=tick-start
-    step=min(delta,64) if mode==2 else delta%(64 if mode==0 else 32)
+    step=min(delta,128) if mode==2 else delta%(64 if mode==0 else 32)
     for player,where in cast(mode,step):
         frame.paste(player,where,player)
+
+
+def couples(job):
+    tick,line=job
+    if not 0<=tick<2880:
+        return []
+    start,mode=next((t,m) for t,m in _CUES if tick>=t)
+    def draw_one(i):
+        x,y,z,yaw=line[i]
+        return project(58+i, (x,y,z), sample(58+i,mode,(tick-start)/20), yaw)
+    return [draw_one(i) for i in sorted(range(len(line)),key=lambda j:line[j][2])]
 
 
 def street():

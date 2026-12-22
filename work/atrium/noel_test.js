@@ -7,9 +7,9 @@ import {CATALOG,EXTRA,HALLS,PANELS,SOURCES,TRACKS} from "./data.js";
 import {catalogId,findRows,main,settings} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
-import {phase,perform} from "./show.js";
+import {phase,perform,playedFrames} from "./show.js";
 import {SCORE} from "./scoreboard.js";
-import {LOCALS,DANCERS} from "./streets.js";
+import {LOCALS,DANCERS,BALLROOM,danceMode} from "./streets.js";
 
 const wait=n=>new Promise(done=>system.runTimeout(done,n));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -324,7 +324,9 @@ async function test(weatherOnly=false){
         const chair=HALLS[2][5].find(t=>t[0]==="雪幕剧场")[1];
         await until(()=>near(p,chair)&&testSong(p)==="theatre","quiet theatre");
         await wait(18);
-        check(phase()===-1&&!dancers().length,"automatic playback");
+        const couples=()=>residents().filter(m=>variant(m)>=58&&variant(m)<70);
+        const quiet=()=>phase()===-1&&!dancers().length&&!couples().length;
+        check(quiet(),"automatic playback");
         const sign={x:3,y:71,z:-158};
         const checkSet=(state,name)=>{
             for(let n=0;n<state.length;n++){
@@ -339,37 +341,62 @@ async function test(weatherOnly=false){
         p.lookAtLocation({x:3.5,y:71.6,z:-157.1});
         await wait(3);
         await use(0,sign,Direction.South);
-        await until(()=>phase()===0,"play sign");
+        check(phase()===1&&couples().length===12&&dancers().length===4,"play sign and opening cast");
+        const initial=couples().map(a=>[a,a.location,a.getRotation().y]);
         await wait(53);
+        const moved=initial.filter(([a,at,angle])=>a.isValid&&
+            Math.hypot(a.location.x-at.x,a.location.z-at.z)>.15&&
+            Math.abs((a.getRotation().y-angle+540)%360-180)>5);
+        check(moved.length>=8,"moving and turning partners "+moved.length);
         perform(p,true);
-        await until(()=>phase()===-1,"cancel");
+        await until(quiet,"cancel and clear both casts");
         checkSet(state,"interrupted curtain reset");
         await choose(["播放音乐"]);
-        await until(()=>phase()===1,"overture");
-        const musicStart=system.currentTick;
+        await until(()=>phase()===1,"ballroom restart");
+        const musicStart=system.currentTick, wallStart=Date.now();
+        const elapsed=()=>Math.max(system.currentTick-musicStart,Math.floor((Date.now()-wallStart)/50));
+        async function waitForMusic(seconds){
+            while(elapsed()<seconds*20)await wait(Math.max(1,Math.min(30,seconds*20-elapsed())));
+        }
+        // Start by the two play signs and actually walk through the centre
+        // between the two trios. Do not teleport across the dance floor.
+        p.teleport({x:.5,y:71,z:-159.5},{facingLocation:{x:.5,y:72,z:-169}});
+        await wait(4);
+        p.moveToLocation({x:.5,y:71,z:-168.5});
+        await until(()=>p.location.z< -167,"walk through the centre aisle");
+        p.stopMoving();
+        check(Math.abs(p.location.x-.5)<.6&&Math.abs(p.location.y-71)<.1,"level dance floor");
+        log("walkable ballroom, 12 turning partners, manual cancel and restart OK");
         const merge=edits=>{for(let k=0;k<edits.length;k+=2)state[edits[k]]=edits[k+1];};
-        for(const [,edits] of SCORE.runs[0])merge(edits);
         let frame=0;
-        for(const seconds of [19,85,166,219,236]){
-            await wait(Math.max(1,musicStart+seconds*20-system.currentTick));
+        for(const seconds of [16,45,82,125,141]){
+            await waitForMusic(seconds);
             check(phase()===1,"song at "+seconds);
-            while(frame<SCORE.runs[1].length&&SCORE.runs[1][frame][0]<=seconds*20)merge(SCORE.runs[1][frame++][1]);
-            const group=dancers(), mode=seconds>=234?2:seconds===19||seconds===166?0:1;
+            while(frame<playedFrames())merge(SCORE.runs[1][frame++][1]);
+            checkSet(state,"stage and lamps at "+seconds+"s");
+            const group=dancers(), dance= danceMode(seconds*20), mode=dance===3?0:dance===4?1:dance;
             check(group.length===4,"dancer count "+group.length);
             DANCERS.forEach((pos,i)=>{
                 const a=group.find(m=>variant(m)===i+18);
                 check(a&&near(a,pos)&&mark(a)===mode,"dance "+i+" at "+seconds+" mode "+(a&&mark(a)));
             });
-            checkSet(state,"scene at "+seconds+"s");
+            const people=couples();
+            check(people.length===12&&BALLROOM.length===12,"ballroom count "+people.length);
+            BALLROOM.forEach((_,i)=>{
+                const a=people.find(m=>variant(m)===58+i);
+                check(a&&mark(a)===dance,"partner "+i+" at "+seconds+" mode "+(a&&mark(a)));
+                const {x,y,z}=a.location;
+                check(y===71&&Math.abs(x-.5)>1.5&&Math.abs(x-.5)<11.5&&z>=-170&&z< -159,"outside floor "+i);
+                if(dance===2)check(Math.abs(a.getRotation().y)<1,"bow "+i);
+            });
         }
-        await wait(Math.max(1,musicStart+240*20-system.currentTick));
-        await until(()=>phase()===-1,"final curtain");
+        await waitForMusic(SCORE.durations[1]/20);
+        await until(quiet,"final curtain and both casts dismissed");
         checkSet(SCORE.base,"final reset");
-        check(!dancers().length,"dancers after curtain");
         check(!world.getDynamicProperty("seasons:curtain_pending"),"unclean exit");
         await choose(["九馆地图","银湾渔港","到达展区入口"]);
         await reach(HALLS[2][4][1],2);
-        return {halls:9,stamps:count(p),globe:5,tracks:12,exhibit:id,studio:true,east:true,theatre:true,buttons};
+        return {halls:9,stamps:count(p),globe:5,tracks:12,exhibit:id,studio:true,east:true,theatre:true,partners:12,buttons};
     }finally{if(p.isValid)p.disconnect();}
 }
 system.afterEvents.scriptEventReceive.subscribe(e=>{

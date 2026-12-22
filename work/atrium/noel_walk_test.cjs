@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 
 const scripts = path.join(__dirname, 'build/noel/guide/scripts');
 const read = name => fs.readFileSync(path.join(scripts, name+'.js'), 'utf8');
-const streets = read('streets').replace(/^export /gm, '');
+const dance = read('dance').replace(/^export /gm, '');
+const streets = dance+'\n'+read('streets')
+    .replace(/^import .*$/gm, '').replace(/^export \{.*$/gm, '').replace(/^export /gm, '');
 const live = read('life');
 assert.equal(live.replaceAll('\r\n','\n'), fs.readFileSync(path.join(__dirname,'noel_life.js'),'utf8').replaceAll('\r\n','\n'), 'Rebuild the guide first');
 const body = live.replace(/^import .*$/gm,'').replace(/^export /gm,'');
