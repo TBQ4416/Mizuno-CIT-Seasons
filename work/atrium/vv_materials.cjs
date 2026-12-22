@@ -156,7 +156,10 @@ function png(width, height, bytes, type) {
 
 function compile(path, width, height, input, tga) {
     const group = path.split("/")[1];
-    const name = path.split("/").at(-1);
+    // Life's terrain variants use paths like oak_planks/3 or gravel/1.
+    // Classify those by material, while retaining their real texture keys.
+    const file = path.split("/").at(-1);
+    const name = group === "blocks" && /^\d+$/.test(file) ? path.split("/").at(-2) : file;
     const base = surface(group, name, path);
     const water = base === "liquid";
     const frame = group === "blocks" && height % width === 0 ? width : height;

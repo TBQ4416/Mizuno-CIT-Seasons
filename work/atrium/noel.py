@@ -1,5 +1,9 @@
 """Build the Christmas edition without altering the reference hall or the small gallery."""
+import json
+import zipfile
+from functools import lru_cache
 from layout import *
+from common import OUT
 import scene, finish, lumber, coating, inspectdb, cast, nav
 from noel_forest import forest
 from noel_plaza import plaza
@@ -8,6 +12,7 @@ from noel_streets import ground, lanes, roofs, clock_tower, mill, balloon, lante
 from noel_score import DIR, SCORE, TITLE
 
 DIR.mkdir(exist_ok=True)
+BASE_TOWN = OUT/'Mizuno_Christmas_1.0.2.mcworld'
 # The reference scene stores generated data alongside shared, immutable inputs.
 # Scope only the writers in this build process to the holiday staging area.
 for module in (scene, finish, lumber, coating, inspectdb, nav, cast):
@@ -15,6 +20,13 @@ for module in (scene, finish, lumber, coating, inspectdb, nav, cast):
 shutil.copyfile(WORK/'vanilla.json', DIR/'vanilla.json')
 # Retired 1.2.5 assemblies are now ordinary single blocks, including the four canvases.
 SP.clear()
+# Freeze the authored slot numbers even when Life adds or retires blocks.
+# The final map converts this legacy layout in noel_migrate.
+scene.all_ids[:] = list(CAT) + [
+    'je_infested_'+stone+suffix for stone in ('cracked_stone_bricks', 'mossy_stone_bricks')
+    for suffix in ('', '_1', '_2')]
+scene.index.clear()
+scene.index.update({k: i for i,k in enumerate(scene.all_ids, 1)})
 
 
 def restore_town():
@@ -99,7 +111,18 @@ def plan():
 def routes():
     for n, x, y, z, *_ in spots:
         assert peek(x, y-1, z) and not peek(x,y,z) and not peek(x,y+1,z), (n,x,y,z)
-    nav.spawnfile()
+    # These sight lines belong to the pre-migration layout. Its retired
+    # selection boxes are still available in the original world.
+    current = nav.bp
+    with zipfile.ZipFile(BASE_TOWN) as base:
+        @lru_cache(None)
+        def selection(key):
+            return json.loads(base.read(f'behavior_packs/mzc/blocks/{key}.json'))['minecraft:block']
+        try:
+            nav.bp = selection
+            nav.spawnfile()
+        finally:
+            nav.bp = current
     paths = read(DIR/'nav.json')
     assert len(paths) == len(all_ids) == 1065 and len(CAT) == 1059
     assert not [p for p in paths if p['occlusion'] > 1]

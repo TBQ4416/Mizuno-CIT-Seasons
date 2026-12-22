@@ -4,9 +4,17 @@ const holiday=["spruce_sapling_0","snow_block_1","painting_decor_90","cookie_2",
 const trial=[...holiday,"book_and_quill_4","oak_sapling_5","book_6a","sugar_1a",
              "egg_3","oak_sign_2","painting_decor_51","book_and_quill_3","flower_pot_1",
              "rabbit_hide_1","milk_bucket_4a","item_frame_0"].map(k=>idFor.get(k));
-kits.unshift(["圣诞礼袋","八件小摆设，空手轻点试试","cookie",holiday.map(k=>"mzc:"+k)]);
+export function catalogId(row){return row[0].includes(":")?row[0]:"mzc:"+row[0];}
+const supplies=match=>CATALOG.filter(([key])=>match.test(key)).map(row=>[catalogId(row),16]);
+kits.unshift(
+    ["圣诞礼袋","八件小摆设，空手轻点试试","cookie",holiday.map(k=>"mzc:"+k)],
+    ["立体墙","八种墙体，试试相连和转角","brick",supplies(/^je_.*_wall$/)],
+    ["连纹石材与土径","砂岩、红砂岩、錾制石材和土径","brick",supplies(/^ctm_(?!.*_double_slab$)/)],
+    ["连纹双层台阶","六种整格高的双层台阶","brick",supplies(/^ctm_.*_double_slab$/)]
+);
 
 import {WeatherType} from "@minecraft/server";
+import {SOURCES} from "./data.js";
 import {snowfield} from "./visit.js";
 import {inHall, perform, phase, leaveHall} from "./show.js";
 import {feedbackTag} from "./quiet.js";
@@ -37,7 +45,7 @@ export async function main(p,focus=0){
     rows.push(
         ["九馆地图\n展区、小店与观景点","map_filled",mapMenu],
         ["圣诞水晶球\n登观景台或走进雪村","snowball",globe],
-        ["搜索展品 · "+CATALOG.length+" 款\n找实物、领同款","spyglass",search],
+        ["搜索展品 · "+CATALOG.length+" 个展位\n找实物、领材料","spyglass",search],
         ["人气互动与最近看过","book_written",favorites],
         ["圣诞集章册 · "+count(p)+" / 9","nether_star",album]
     );
@@ -99,7 +107,7 @@ export async function settings(p,show=panel=>panel.show(p)){
         .toggle("防止误拆展馆原有方块",{defaultValue:prop(p,"guard",true)})
         .dropdown("场景时间（全地图）",["保持当前时间","清晨","午后","夕阳","夜色"],{defaultValueIndex:0})
         .toggle("昼夜自然变化（全地图）",{defaultValue:wasCycling})
-        .toggle("自动转换新放的原版方块（仅自己）",{defaultValue:wasAuto})
+        .toggle("自动转换背包材料和新放的方块（仅自己）",{defaultValue:wasAuto})
         .submitButton("保存设置");
     const res=await show(panel);
     if(!p.isValid||res.canceled)return;
@@ -115,13 +123,13 @@ export async function settings(p,show=panel=>panel.show(p)){
     if(weather>0)world.getDimension("overworld").setWeather(weather===1?WeatherType.Rain:WeatherType.Clear);
     if(v>0)world.setTimeOfDay([0,600,7600,11600,17400][v]);
     if(cycle!==wasCycling)world.gameRules.doDayLightCycle=cycle;
-    const placement=auto===wasAuto?"":p.hasTag(keepVanilla)?" · 保留原版方块":" · 已开启方块转换";
+    const placement=auto===wasAuto?"":p.hasTag(keepVanilla)?" · 已切回原版材料":" · 已开启材料转换";
     tip(p,"§a已保存设置"+[""," · 全镇开始下雪"," · 全镇转晴"][weather]+placement);
     if(hints)p.addTag(feedbackTag);
 }
 
 function guide(p){
-    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取同款。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n新放的原版书架、青色染色玻璃等会自动换成水野款。可在「参观设置」关闭自动转换，只影响你此后放下的方块。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里选择「下雪」或「晴天」并保存，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。听不到配乐时，请检查游戏的主音量和音乐音量。",[
+    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取材料。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n在「材料与互动用品」领取立体墙、连纹石材和双层台阶。书架、染色玻璃等材料会自动转成水野款。在「参观设置」关闭后，背包里的普通材料会转回原版，已建好的方块保持原样。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里选择「下雪」或「晴天」并保存，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。听不到配乐时，请检查游戏的主音量和音乐音量。",[
         ["搜索展品","spyglass",search],["九馆地图","map_filled",mapMenu],
         ["音乐音量","record_cat",music],["参观设置","clock_item",settings],home
     ]);

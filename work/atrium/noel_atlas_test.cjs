@@ -4,7 +4,7 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright-core");
 
-const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas.html");
+const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas_1.1.0.html");
 
 async function test() {
     const browser = await chromium.launch({channel: "chrome", headless: true});
@@ -18,14 +18,63 @@ async function test() {
         const at = selector => page.locator(selector);
         const images = selector => at(selector).evaluateAll(list => Promise.all(list.map(img => img.decode())));
         await page.goto(pathToFileURL(atlas).href, {timeout: 30000});
-        assert.match(await page.title(), /星灯雪镇/);
-        assert.equal(await at("#hits").innerText(), "1,059");
+        assert.match(await page.title(), /星灯雪镇 1\.1\.0/);
+        assert.match(await at("footer").innerText(), /生活装饰 2\.5\.0/);
+        assert.equal(await at("#hits").innerText(), "1,065");
         assert.equal(await at("#map .pin").count(), 12);
         await images("#ground, #grid img");
+        const stats = await page.evaluate(async () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 180;
+            const ctx = canvas.getContext("2d", {willReadFrequently: true});
+            const art = new Set(), missing = [];
+            for (const row of items) {
+                const img = new Image();
+                img.src = image(row);
+                await img.decode();
+                for (const id of [row[2],row[14],row[15]].filter(Boolean)) {
+                    if (!ids.get(id)?.has(row[0])) missing.push(id);
+                }
+                if (row[15] && row[2].startsWith("mzc:")) {
+                    ctx.clearRect(0,0,180,180);
+                    ctx.drawImage(img,0,0,180,180);
+                    const rgba = ctx.getImageData(0,0,180,180).data;
+                    const colours = new Set(new Uint32Array(rgba.buffer));
+                    if (colours.size < 15) missing.push(row[2]);
+                    art.add(canvas.toDataURL());
+                }
+            }
+            return [items.length, items.filter(r => r[14]).length, art.size, missing];
+        });
+        assert.deepEqual(stats, [1065,84,20,[]]);
 
         await at("#openHelp").click();
-        assert.match(await at("#help").innerText(), /自动转换新放的原版方块/);
+        assert.match(await at("#help").innerText(), /自动转换背包材料和新放的方块/);
         await at("#close").click();
+        await at("#preview").click();
+        await page.waitForFunction(() => document.getElementById("player").currentTime > 0);
+        await at("#preview").click();
+        for (const [term, count] of [["原版体验",21], ["立体墙",8], ["双层台阶",6], ["连纹石材",5],
+                ["minecraft:cake",3], ["minecraft:seagrass",5], ["minecraft:bookshelf",3],
+                ["mzc:je_cake_1",1], ["ctm_grass_path",1], ["mzc:ctm_quartz_double_slab",1]]) {
+            await at("#query").fill(term);
+            assert.equal(await at("#hits").innerText(), String(count), term);
+        }
+        for (const term of ["#1061","mzc:je_brick_wall","minecraft:brick_wall","brick_wall",
+                            "mzc:je_infested_cracked_stone_bricks_1"]) {
+            await at("#query").fill(term);
+            await at("#grid .card").click();
+            await images("#picture");
+            assert.equal(await at("#code").innerText(), "mzc:je_brick_wall");
+            assert.match(await at("#target").innerText(), /#1061\s+红砖墙/);
+            assert.match(await at("#xyz").innerText(), /114\s+64\s+18/);
+            await at("#back").click();
+        }
+        await at("#query").fill("#964");
+        await at("#grid .card").click();
+        assert.equal(await at("#code").innerText(), "minecraft:cake");
+        assert.match(await at("#note").innerText(), /45 秒/);
+        await at("#back").click();
         await at("#active").check();
         for (const term of ["会动的画", "动画"]) {
             await at("#query").fill(term);
@@ -66,7 +115,7 @@ async function test() {
         assert.ok(await at("#movie").isVisible());
         await at("#endShow").click();
         assert.deepEqual(errors, []);
-        console.log("Offline atlas OK: 1,059 exhibits, 42 animated paintings, cat game, search, globe, plots, residents and theatre.");
+        console.log("Offline atlas OK: 1,065 slots, 20 new thumbnails, 84 material aliases, 42 animated paintings, cat game, search, audio, globe, plots, residents and theatre.");
     } finally {
         await browser.close();
     }

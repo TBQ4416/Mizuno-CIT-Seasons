@@ -3,8 +3,8 @@
 // dispatch, the callbacks and their asynchronous travel logic intact.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
 import {BlockPermutation,Direction,GameMode,ItemStack,system,world} from "@minecraft/server";
-import {CATALOG,HALLS,PANELS,TRACKS} from "./data.js";
-import {findRows,main,settings} from "./menu.js";
+import {CATALOG,EXTRA,HALLS,PANELS,SOURCES,TRACKS} from "./data.js";
+import {catalogId,findRows,main,settings} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
 import {phase,perform} from "./show.js";
@@ -56,10 +56,10 @@ async function test(weatherOnly=false){
         p.stopUsingItem();
         p.isSneaking=false;
     }
-    async function choose(path,compass=false){
+    async function choose(path,compass=false,focus=0){
         steps=path.slice();
         if(compass)await use(0,{x:0,y:63,z:19});
-        else await main(p);
+        else await main(p,focus);
         await until(()=>!steps.length,"menu "+path);
         await wait(7);
     }
@@ -86,6 +86,19 @@ async function test(weatherOnly=false){
         const cycle=world.gameRules.doDayLightCycle;
         const answer=(weather,effects,auto=true)=>({canceled:false,formValues:[weather,effects,true,true,0,cycle,auto]});
         check(!p.hasTag("mzc_keep_vanilla"),"default automatic conversion");
+        const materials=CATALOG.filter(([k])=>/^ctm_|^je_.*_wall$/.test(k));
+        const natural=CATALOG.filter(([k])=>k.startsWith("minecraft:"));
+        check(CATALOG.length===1065&&materials.length===20&&natural.length===21,"Life catalogue coverage");
+        for(const row of [...materials,...natural]){
+            const id=CATALOG.indexOf(row)+1, type=catalogId(row);
+            check(findRows("#"+id)[0]===id&&findRows(type).includes(id),"search "+type);
+            check(new ItemStack(catalogId(CATALOG[row[4]-1])).typeId===type,"take "+type);
+            if(type.startsWith("minecraft:"))
+                check(EXTRA[row.slice(7,10).join("/")+"/"+type]===id,"display "+id);
+            else check(SOURCES[row[0]]&&findRows(SOURCES[row[0]]).includes(id),"source "+type);
+        }
+        check(CATALOG[findRows("mzc:je_bookshelf_2")[0]-1][4]===findRows("mzc:je_bookshelf")[0],"primary bookshelf");
+        log("Life search, display keys and item types OK");
         const biome=d.getBiome(p.location).id;
         check(biome==="minecraft:ice_plains","spawn biome "+biome);
         check(!world.gameRules.doWeatherCycle,"weather cycle");
@@ -138,6 +151,7 @@ async function test(weatherOnly=false){
                     check(base.typeId==="minecraft:grass_block","original lawn "+base.typeId);
                     check(tile.isAir,"blocked lawn "+x);
                     p.teleport({x:x+.5,y:64,z:65.5},{facingLocation:tile.center()});
+                    await until(()=>bag().getItem(7)?.typeId===expected,"inventory "+expected);
                     await wait(4);
                     await use(7,base.location);
                     await wait(10);
@@ -156,12 +170,38 @@ async function test(weatherOnly=false){
                 for(const tile of [first,kept,last])tile.setType("minecraft:air");
                 bag().setItem(7,saved);
                 log("studio conversion, opt-out, cancel and re-enable OK");
+                for(const label of ["立体墙","连纹石材与土径","连纹双层台阶"])
+                    await choose(["材料与互动用品",label]);
+                const stock=()=>{
+                    const counts=new Map();
+                    for(let i=0;i<bag().size;i++){
+                        const stack=bag().getItem(i);
+                        if(stack)counts.set(stack.typeId,(counts.get(stack.typeId)??0)+stack.amount);
+                    }
+                    return counts;
+                };
+                const stocked=vanilla=>{
+                    const items=stock();
+                    return materials.every(r=>items.get(vanilla?SOURCES[r[0]]:catalogId(r))===16);
+                };
+                await until(()=>stocked(false),"three Life supply kits");
+                await settings(p,()=>answer(0,true,false));
+                await until(()=>stocked(true),"restore 20 vanilla materials");
+                await settings(p,()=>answer(0,true,true));
+                await until(()=>stocked(false),"restore 20 Life materials");
+                log("20 wall and CTM samples, quantities and bidirectional inventory OK");
             }
             await use(0,{x:384,y:63,z:x<0?66:-110},Direction.Up,true);
             await reach(start,0);
             log(kind+" spawn sign and return OK");
         }
-        if(weatherOnly)return {weather:true,biome};
+        const wall=CATALOG[1064];
+        await choose(["查看 · "+wall[1],"前往展品"],false,1065);
+        await reach([wall[10],64,wall[11]],wall[5]);
+        check(d.getBlock({x:wall[7],y:wall[8],z:wall[9]}).typeId===catalogId(wall),"wall 1065");
+        await choose(["九馆地图",HALLS[0][0],"到达展区入口"]);
+        await reach(start,0);
+        if(weatherOnly)return {weather:true,biome,materials:materials.length,exhibits:CATALOG.length};
 
         // Release sneak, let the last sign's interaction cooldown expire and
         // aim at the paving before opening the regular compass menu.

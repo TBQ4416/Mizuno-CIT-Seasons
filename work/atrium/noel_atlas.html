@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>星灯雪镇 · 水野圣诞馆漫游图</title>
+<title>星灯雪镇 1.1.0 · 水野圣诞馆漫游图</title>
 <style>
 :root{--ink:#342e22;--fir:#19493e;--leaf:#2a6254;--berry:#9c3729;--gold:#bc8a40;--line:#d9c198;--paper:#fff8e9;--muted:#77674e;--title:"Songti SC","STSong",SimSun,serif;color:var(--ink);font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
 *{box-sizing:border-box}
@@ -104,6 +104,8 @@ dialog .listen{margin:12px 0 0}
 .index{padding:clamp(14px,1.65vw,25px);min-width:0}
 .index h2,dialog h2{font-size:25px;letter-spacing:2px}
 .count{font-size:13px;color:var(--muted);gap:6px}.count b{font:600 18px Georgia;color:var(--berry)}
+#tally{margin-top:5px;font-size:13px;color:var(--muted)}
+#source,#former{display:block;margin-top:5px;font-size:12px}
 #searchbar{display:flex;align-items:center;gap:9px;padding:0 12px;margin:14px 0 10px;background:#fffdf6;border:1px solid #bfae8f;border-radius:4px;color:#826c51}
 #searchbar:focus-within{outline:2px solid #416b57}
 input[type=search]{border:none;outline:none;background:none;width:100%;height:42px;color:var(--ink);min-width:1px}
@@ -249,10 +251,11 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
 </section>
 <section class="index" aria-label="检索展品">
  <div class="row between"><div class="row"><svg width="34" height="27" aria-hidden="true"><use href="#holly"/></svg><h2>展品索引</h2></div>
-  <div class="count" aria-live="polite"><b id="hits"></b>件展品</div>
+  <div class="count" aria-live="polite"><b id="hits"></b>个展位</div>
  </div>
+ <p id="tally">全镇共 1,044 件水野展品和 21 个原版体验展位</p>
  <div id="searchbar"><svg class="icon"><use href="#magnify"/></svg>
-  <input id="query" type="search" aria-label="搜索展品" placeholder="名称、编号、方块 ID 或互动" autocomplete="off">
+  <input id="query" type="search" aria-label="搜索展品" placeholder="名称、编号、原版或水野 ID、互动" autocomplete="off">
  </div>
  <div class="filters">
   <select id="district" aria-label="筛选展区"><option value="">全部展区</option></select>
@@ -273,7 +276,8 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
   <div class="row between"><button id="back" class="text">‹ 返回列表</button><small id="number"></small></div>
   <div class="inside">
    <img id="picture" alt="">
-   <div><small id="kind"></small><h3 id="title"></h3><small id="english"></small><code id="code"></code></div>
+   <div><small id="kind"></small><h3 id="title"></h3><small id="english"></small><code id="code"></code>
+    <small id="source"></small><small id="former"></small></div>
   </div>
   <button id="spot" title="在地图上定位展品"><span class="row"><svg class="icon"><use href="#pin"/></svg><strong id="room"></strong></span><span id="xyz" class="loc"></span></button>
   <p id="how"></p><p id="note"></p>
@@ -281,7 +285,7 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  </article>
 </section>
 </main>
-<footer class="wrap">星灯雪镇 1.0.1　·　水野装饰 1.2.33　·　离线导览</footer>
+<footer class="wrap">星灯雪镇 1.1.0　·　水野生活装饰 2.5.0　·　离线导览</footer>
 <dialog id="album" aria-labelledby="albumTitle">
  <div class="row between"><h2 id="albumTitle">冬日人物志</h2><button id="shutAlbum" class="button">关闭</button></div>
  <select id="group" aria-label="查看居民所在的展区"></select>
@@ -299,13 +303,15 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  <div class="row between"><h2>在雪镇散步</h2><button id="close" class="button">关闭</button></div>
  <p><b>地图</b>　点地名查看展区和配乐。点北面的「雪幕剧场」可看完整演出预览。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
+ <p><b>找材料</b>　在图册搜「立体墙」「连纹石材」或「双层台阶」，到红炉工坊和冬青花房看实物。也可以输入原版 ID，例如 minecraft:brick_wall。按旧版方块 ID 搜索能找到原展位，详情中会列出现在展出的方块。</p>
+ <p><b>原版体验</b>　搜「原版体验」可找到蛋糕、草木与水生植物等 21 个展位。缩略图展示一种花色，游戏内的随机纹理会随位置变化。</p>
  <p><b>会动的画</b>　在这份图集里搜「会动的画」，就能找到 42 幅作品。到风色画室空手点 #664 看白虎追蝶，或点 #647 和画中猫下井字棋。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
  <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《<span id="buildSong"></span>》。</p>
  <button class="button listen" id="courtyard" aria-pressed="false">试听 20 秒</button>
- <p><b>方块转换</b>　新放的书架、青色染色玻璃等默认会换成水野款。在「参观设置」关闭「自动转换新放的原版方块」，只影响你之后放下的方块。</p>
- <p><b>音乐与飘雪</b>　指南针导览可调音乐音量。在「参观设置」里切换全镇的下雪和晴天，也可单独开关自己看到的水晶球和舞台飘雪。</p>
+ <p><b>方块转换</b>　书架、青色染色玻璃等材料默认会换成水野款。在「参观设置」关闭「自动转换背包材料和新放的方块」后，自己背包里的普通材料会转回原版，已建好的方块保持原样。</p>
+ <p><b>音乐与飘雪</b>　指南针导览可调音乐音量。小镇初始为晴天，在「参观设置」里可切换全镇的下雪和晴天，也可单独开关自己看到的水晶球和舞台飘雪。</p>
 </dialog>
 <audio id="player" preload="none"></audio>
 <script>
@@ -319,7 +325,7 @@ const [left,topEdge,width,height]=bounds;
 const coords=xyz=>xyz.join("  ");
 const uv=(x,z)=>[(x+.5-left)/width,(z+.5-topEdge)/height];
 const at=(el,[x,y])=>{el.style.left=x*100+"%";el.style.top=y*100+"%";};
-const image=r=>"data:image/png;base64,"+r[12];
+const image=r=>r[12];
 const map=$("map"),field=$("field"),input=$("query"),district=$("district"),category=$("category");
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 let zoom=1,cx=.5,cy=.5,drag,startX,startY;
@@ -516,19 +522,37 @@ let page=0,selected=-1,results=[],placeIndex=0;
 const recommended=[219,213,207,217,222,220,215,211,224];
 const order=[...recommended,...items.map(r=>r[0]).filter(n=>!recommended.includes(n))];
 const paintings=new Set(data.paintings);
-const search=items.map(r=>[r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11],paintings.has(r[0])?"会动的画 动画":""].join(" ").toLowerCase());
+function exhibitType(r){
+    if(r[2].startsWith("minecraft:"))return "原版体验";
+    if(!r[15])return "";
+    if(r[2].endsWith("_wall"))return "立体墙";
+    if(r[2].endsWith("_double_slab"))return "连纹双层台阶";
+    return r[2]==="mzc:ctm_grass_path"?"连纹土径":"连纹石材";
+}
+const ids=new Map();
+const search=items.map(r=>{
+    // A single vanilla ID can identify several exhibits, such as the three cakes.
+    for(const id of [r[2],r[14],r[15]].filter(Boolean)){
+        for(const key of [id,id.split(":")[1]]){
+            if(!ids.has(key))ids.set(key,new Set());
+            ids.get(key).add(r[0]);
+        }
+    }
+    return [r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11],r[14],r[15],
+            exhibitType(r),paintings.has(r[0])?"会动的画 动画":""].join(" ").toLowerCase();
+});
 function filter(place=Number(district.value)){
     placeIndex=place;
     const raw=input.value.trim().toLowerCase(), words=raw.split(/\s+/);
     const code=/^#?\d+$/.test(raw)?Number(raw.replace("#","")):null;
-    const exact=raw.includes("_")||raw.startsWith("mzc:")?items.find(r=>r[2]===raw||r[2]==="mzc:"+raw):null;
+    const exact=ids.get(raw);
     const all=!raw&&!district.value&&!category.value&&!$("active").checked;
     results=all?order.map(n=>items[n-1]):items.filter(r=>{
         if(district.value!==""&&r[5]!==Number(district.value))return false;
         if(category.value!==""&&r[4]!==Number(category.value))return false;
         if($("active").checked&&!r[10])return false;
         if(code!==null)return code===r[0];
-        if(exact)return exact===r;
+        if(exact)return exact.has(r[0]);
         return words.every(w=>search[r[0]-1].includes(w));
     });
     selected=-1;page=0;
@@ -577,7 +601,9 @@ function details(i){
     $("earlier").disabled=i===0;$("later").disabled=i===results.length-1;
     $("picture").src=image(r);
     text("title",r[1]);text("english",r[3]);text("code",r[2]);
-    text("number","展品 #"+r[0]);text("kind",categories[r[4]]+" · "+r[11]);
+    text("number","展位 #"+r[0]);text("kind",[exhibitType(r),categories[r[4]],r[11]].filter(Boolean).join(" · "));
+    text("source",r[14]?"原版材料　"+r[14]:"");
+    text("former",r[15]?"旧展位 ID　"+r[15]:"");
     text("room",halls[r[5]]+(r[6]===halls[r[5]]?"":" · "+r[6]));
     text("xyz",coords(r.slice(7,10)));
     text("how",r[10]+(paintings.has(r[0])?" · 潜行点画收起":""));text("note",data.notes[r[13]]||"");

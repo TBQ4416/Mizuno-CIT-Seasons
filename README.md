@@ -42,6 +42,8 @@
 
 ## 星灯雪镇
 
+**开发版 1.1.0**　[下载雪镇地图](outputs/水野四季馆/Mizuno_Christmas_1.1.0.mcworld) · [下载配套离线导览](outputs/水野四季馆/Mizuno_Christmas_Atlas_1.1.0.html)　内置生活装饰 2.5.0，已开启 Beta API。导入后另建世界。用指南针打开「材料与互动用品」可直接试摆新墙体、连纹石材和双层台阶。
+
 | 广场的圣诞树 | 玻璃球里的雪村 |
 | :---: | :---: |
 | ![星灯广场和钟楼](outputs/水野四季馆/Christmas_square.jpg) | ![由青色连接玻璃围成的圣诞水晶球](outputs/水野四季馆/Christmas_globe.jpg) |
