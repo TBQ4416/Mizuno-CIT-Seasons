@@ -266,7 +266,9 @@ python -m pip install -r requirements.txt
 
 ### 雪镇内置装饰升级
 
-重现雪镇 1.2.2 的剧场修复时，在已准备好下方构建环境和展位数据的工作区运行 `python -B work/atrium/noel_delivery.py music check test`。脚本校验 1.2.1 地图的 SHA-256，复用其柔光包、数据库和全部录音，更新声音定义、手册、世界名称及包引用，逐文件核对其余内容。沿用 1.2.0 离线导览。另运行 `node work/atrium/noel_audio_test.cjs` 检查多人播放、重试和出入场。
+重建雪镇 1.2.3 的内饰时，在已准备好下方构建环境和展位数据的工作区运行 `python -B work/atrium/noel_delivery.py rooms check test`。脚本校验 1.2.2 底图摘要，在临时副本上更新方块、手册中的保护范围和餐点数据，逐文件核对柔光包、舞会、其他录音和装饰包。展位编号、传送位置与视线沿用 1.2.0 离线导览。验证方法见[室内陈设与导览](docs/lessons/town-rooms.md)。另运行 `node work/atrium/noel_audio_test.cjs` 检查多人播放、重试和出入场。
+
+服务端检查生成 `live.json` 后，在已编译渲染器的环境中运行 `python -B work/atrium/noel_room_views.py`。检查 `work/atrium/build/noel/viz/` 下八张室内预览，连同验证过的地图复制到 `outputs/水野四季馆`。
 
 完整构建从仓库内未经游玩的 1.0.2 底图重建。按[测试环境](#测试环境)准备 Windows 基岩版专用服务器 1.26.70.3、Python 和 Node.js。保留仓库的原版图册、柔光 1.1.8 和底图，勿使用玩家世界。舞会用下节的 GeneralUser GS 音源与 TinySoundFont 重奏，视频需要编译下节的渲染器。先准备两项工具，再在根目录依次运行以下命令，遇到失败先检查原因再继续。
 
@@ -288,10 +290,10 @@ npm run test:browser
 ```
 
 - `plan nav` 用底图的选框重算旧路线。旧款式的 ID 在新包中已经停用。迁移时保留 1,059 个公开编号，开放 6 个原本隐藏的展位。
-- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.0，重铺剧场舞池并更新两块播放牌。嵌入整包、雪镇柔光 1.2.1、漫游手册 1.2.1 和冬夜配乐 1.1.1。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
+- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.0，重铺剧场舞池、更新两块播放牌并布置室内陈设。嵌入整包、雪镇柔光 1.2.1、漫游手册 1.2.2 和冬夜配乐 1.1.1。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
 - `check` 从成品解压到独立目录，核对两个内置装饰包与整包逐文件一致。服务端复开前后核对所有展位、水槽、告示牌及雪层。`weather` 和 `test` 从同一成品另取副本，用模拟玩家测试指南针、天气、材料和两个建造区。后者还会走访九区、集章并观看完整剧场。个人开关与整包共用 `mzc_keep_vanilla` 标签。
 - 交付世界启用 Beta API，供生活装饰使用 `@minecraft/server 2.13.0-beta`。模拟选择菜单的代码、GameTest 测试模块和模拟玩家均只添加到临时副本中。
-- `noel_atlas.py` 复用旧图册里的底图和分区试听，加入舞伴肖像，重建展位、缩略图与搜索索引。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.2.2.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
+- `noel_atlas.py` 复用旧图册里的底图和分区试听，加入舞伴肖像，重建展位、缩略图与搜索索引。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.2.3.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
 
 ### 原始场景与影音制作
 
@@ -330,7 +332,7 @@ python noel_atlas.py --redraw
 
 ### 雪镇群系与天气
 
-星灯雪镇的漫游手册 1.2.1 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
+星灯雪镇的漫游手册 1.2.2 使用[原版降水](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/weather)。默认晴天，关闭天气循环。玩家在「参观设置」选择「下雪」或「晴天」后，脚本对主世界调用 [Dimension.setWeather](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension#setweather)。选择「保持当前天气」或取消表单不会改动天气。水晶球和舞台仍用个人飘雪特效。
 
 基岩版 26.70 在晴天加载积雪平原时也可能铺雪。雪镇专用的 [群系定义](work/atrium/ice_plains.biome.json) 沿用 [Mojang 积雪平原样例](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/biomes/ice_plains.biome.json) 的气温、降水和标签，将 [雪层厚度范围](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/biomesreference/examples/components/minecraftbiomes_climate) 设为零。此文件仅放入雪镇漫游手册。不要用定时清雪脚本，以免清掉玩家放置的雪。
 

@@ -33,6 +33,11 @@ def _vanilla(key, states, extra):
     if key.endswith('_concrete'):
         mesh.cube('concrete_'+key[:-9].replace('light_gray','silver'))
         return 1,0
+    if key == 'cake':
+        bite = states.get('bite_counter',0)
+        mesh.cube({'*':'cake_side','down':'cake_bottom','up':'cake_top',
+                   'west':'cake_inner' if bite else 'cake_side'}, 1+2*bite,0,1,15,8,15)
+        return 2,0
     if key == 'cauldron':
         mesh.cube({'*':'cauldron_side','down':'cauldron_bottom','up':'cauldron_inner'}, 0,0,0,16,4,16)
         for a in (0,90,180,270):
