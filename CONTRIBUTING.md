@@ -266,7 +266,7 @@ python -m pip install -r requirements.txt
 
 ### 雪镇内置装饰升级
 
-重建雪镇 1.2.4 的光影时，在已准备好下方构建环境和展位数据的工作区运行 `python -B work/atrium/noel_delivery.py retexture check test`，再运行 `python -B work/atrium/noel_visual_test.py`。脚本校验 1.2.3 底图摘要，保留世界数据库和全部行为包，更新世界名称、雪镇柔光与资源包引用。另见[雪镇光照与体积雾](docs/lessons/town-soft.md)。
+重建雪镇 1.2.5 的光影时，在已准备好下方构建环境和展位数据的工作区运行 `python -B work/atrium/noel_delivery.py retexture check test`，再运行 `python -B work/atrium/noel_visual_test.py`。脚本以 1.2.3 为固定输入并校验摘要，直接生成日月、灯光、水面与天气雾，避免叠加处理上一版的发光贴图。保留世界数据库和全部行为包，更新世界名称、雪镇柔光与资源包引用。另见[雪镇光照与体积雾](docs/lessons/town-soft.md)。
 
 如需从 1.2.2 底图同时重建内饰和光影，运行 `python -B work/atrium/noel_delivery.py rooms check test`。脚本在临时副本上更新方块、手册中的保护范围和餐点数据，核对舞会、其他录音和装饰包。展位编号、传送位置与视线沿用 1.2.0 离线导览。验证方法见[室内陈设与导览](docs/lessons/town-rooms.md)。另运行 `node work/atrium/noel_audio_test.cjs` 检查多人播放、重试和出入场。
 
@@ -292,10 +292,10 @@ npm run test:browser
 ```
 
 - `plan nav` 用底图的选框重算旧路线。旧款式的 ID 在新包中已经停用。迁移时保留 1,059 个公开编号，开放 6 个原本隐藏的展位。
-- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.0，重铺剧场舞池、更新两块播放牌并布置室内陈设。嵌入整包、雪镇柔光 1.2.2、漫游手册 1.2.2 和冬夜配乐 1.1.1。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
+- `decor` 核对底图摘要，将临时副本内的方块和状态迁移至生活装饰 2.5.0，重铺剧场舞池、更新两块播放牌并布置室内陈设。嵌入整包、雪镇柔光 1.2.3、漫游手册 1.2.2 和冬夜配乐 1.1.1。保留其他区域音乐、原版世界图标和手动降雪设置。详见[展位迁移](docs/lessons/town-life.md)和[柔光适配](docs/lessons/town-soft.md)。
 - `check` 从成品解压到独立目录，核对两个内置装饰包与整包逐文件一致。服务端复开前后核对所有展位、水槽、告示牌及雪层。`weather` 和 `test` 从同一成品另取副本，用模拟玩家测试指南针、天气、材料和两个建造区。后者还会走访九区、集章并观看完整剧场。个人开关与整包共用 `mzc_keep_vanilla` 标签。
 - 交付世界启用 Beta API，供生活装饰使用 `@minecraft/server 2.13.0-beta`。模拟选择菜单的代码、GameTest 测试模块和模拟玩家均只添加到临时副本中。
-- `noel_atlas.py` 复用旧图册里的底图和分区试听，加入舞伴肖像，重建展位、缩略图与搜索索引。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.2.4.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
+- `noel_atlas.py` 复用旧图册里的底图和分区试听，加入舞伴肖像，重建展位、缩略图与搜索索引。整场视频需要先运行 `check` 生成方块状态，再运行 `noel_preview.py` 重绘。验证通过后，将 `work/atrium/build/noel/` 中的 `Mizuno_Christmas_1.2.5.mcworld`、`Christmas_ballroom.jpg` 和 `castdemo/Christmas_cast_ballroom.jpg` 复制到 `outputs/水野四季馆`，与新图册一同登记在 `SHA256SUMS-dev.txt`。保留正式版图册与校验清单。
 
 ### 原始场景与影音制作
 
@@ -351,7 +351,7 @@ python noel_atlas.py --redraw
 - 按微软的[材质集格式](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/texturesetsreference/texturesetsconcepts/texturesetsintroduction)生成 2,789 组 MERS。通道依次控制金属度、自发光、粗糙度与次表面散射。最后一项为零时 RGB 仍有意义，避免用会清除透明像素颜色的工具处理数值贴图。1,320 张新增法线只用于方块。原版界面、字体和天空不参与生成。
 - [动画帧](https://wiki.bedrock.dev/blocks/flipbook-textures.html)在各自边界内循环采样。静水两种各 32 帧、流水两种各 16 帧。保留原动画映射，用[水体设置](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/watercustomization)关闭额外程序波浪，保留轻微水下焦散。按[局部光照文档](https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization)为八种光源调色，保留游戏光照等级。
 - `soft_vv.verify()` 从成品核对原文件、材质引用、尺寸、每帧水面梯度和代表光源的发光范围。[Mojang Creator Tools](https://github.com/Mojang/minecraft-creator-tools) 0.23.1 校验时可把整个包放在一层 `mizuno/` 目录内再检查，避免直接读取根目录时误报依赖路径。目录复检仍报告原包的原版贴图覆盖率、`texts/language_names.json`，以及工具尚未识别的新版 `local_lighting/local_lighting.json`。不要为消除这些提示删除原有语言数据或新版光照配置。
-- 已有本地雪镇构建数据时，仅更新材质可在 `work/atrium` 运行 `python noel_delivery.py retexture check`。这会从现有交付地图生成候选文件，核对除世界名称、水野包和世界资源包引用以外的所有内容，再用临时服务端世界检查。实际画面应在支持 Vibrant Visuals 的客户端检查，重点看黄昏的灯桥、白天的积雪、港口水面和夜间观景台的月晕与远雾。
+- 已有本地雪镇构建数据时，仅更新材质可在 `work/atrium` 运行 `python noel_delivery.py retexture check`。这会从现有交付地图生成候选文件，核对除世界名称、水野包和世界资源包引用以外的所有内容，再用临时服务端世界检查。实际画面应在支持 Vibrant Visuals 的客户端检查，重点看黄昏的灯桥、白天的积雪、水面的灯影和夜间观景台的月晕。用指南针切换下雪和晴天，检查远雾变化。
 
 ## 玻璃与展示模型
 

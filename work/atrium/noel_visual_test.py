@@ -1,7 +1,9 @@
-"""Regression checks on the shipped 1.2.3 world and its relit 1.2.4 copy."""
+"""Regression checks on the shipped 1.2.3 world and its relit 1.2.5 copy."""
 from io import BytesIO
 import json
 from zipfile import ZipFile
+
+import numpy as np
 
 from common import Image
 from noel_delivery import PREVIOUS, CANDIDATE
@@ -45,8 +47,51 @@ def check_cycle(z):
     assert 0 < profiles['atmosphere']['moon_mie_strength']['0.5'] < .25
     assert all(.1 <= v <= 1 for v in light['sky']['intensity'].values())
     assert all(0 <= v <= 5 for v in light['ambient']['illuminance'].values())
-    fog = profiles['fog']['volumetric']['density']['air']
-    assert 0 < fog['max_density'] < .1 and fog['max_density_height'] < fog['zero_density_height'] <= 128
+    density = profiles['fog']['volumetric']['density']
+    assert 0 < density['air']['max_density'] < density['weather']['max_density'] < .15
+    for fog in density.values():
+        assert fog['max_density_height'] < fog['zero_density_height'] <= 128
+    fall = profiles['fog']['distance']['weather']
+    assert fall['render_distance_type'] == 'render' and 0 < fall['fog_start'] < fall['fog_end'] <= 1
+    water = profiles['water']
+    waves = water['waves']
+    assert waves['enabled'] and 0 < waves['depth'] < .5 and 1 <= waves['octaves'] <= 8
+    assert 0 < water['biome_water_color_contribution'] <= 1
+    assert water['particle_concentrations']['suspended_sediment'] < .1
+    assert biome['components']['minecraft:water_appearance']['surface_color'] == '#14559b'
+
+
+def check_water(old, new):
+    keys = set()
+    for state in ('still', 'flow', 'still_grey', 'flow_grey'):
+        width = 32 if 'flow' in state else 16
+        stem = SOFT+'textures/blocks/water_'+state
+        for kind, channels in [('normal',3), ('mers',4)]:
+            key = stem+'_soft_'+kind+'.png'
+            keys.add(key)
+
+            def frames(z):
+                with Image.open(BytesIO(z.read(key))) as im:
+                    assert im.size == (width,512)
+                    return np.asarray(im, dtype=np.int16).reshape(-1,width,width,channels)
+
+            a, b = frames(old), frames(new)
+            assert len({frame.tobytes() for frame in b}) == 512//width
+            if kind == 'mers':
+                assert not b[..., [0,1,3]].any()
+                assert 50 <= b[..., 2].min() < b[..., 2].max() <= 70
+                assert b[..., 2].mean() < a[..., 2].mean()
+            else:
+                assert np.abs(b[..., :2]-128).max() <= 8 and b[..., 2].min() >= 254
+                # Verify a frame-local, wrapping kernel on both sides of every seam.
+                xy = a[..., :2]-128
+                kernel = (1,2,1)
+                blurred = sum(wx*wy*np.roll(xy,(dx,dy),axis=(1,2))
+                              for dx,wx in enumerate(kernel,-1) for dy,wy in enumerate(kernel,-1))
+                assert np.abs(b[..., :2]-128 - .52*blurred/16 - .20*xy).max() <= .501
+                if state == 'flow_grey':
+                    assert np.array_equal(b[:, :, :16], b[:, :, 16:])
+    return keys
 
 
 def compare(old, new):
@@ -57,10 +102,10 @@ def compare(old, new):
         SOFT+'biomes/ice_plains.client_biome.json',
         *(SOFT+d+'/mzc_town.json' for d in ['lighting','atmospherics','color_grading','fogs'])}
     for k in ('levelname.txt','level.dat'):
-        assert old.read(k).replace(b'1.2.3', b'1.2.4') == new.read(k)
+        assert old.read(k).replace(b'1.2.3', b'1.2.5') == new.read(k)
     skip = {'levelname.txt','level.dat','world_resource_packs.json',
             SOFT+'manifest.json', SOFT+'texts/zh_CN.lang', SOFT+'texts/en_US.lang',
-            SOFT+'local_lighting/local_lighting.json'}
+            SOFT+'local_lighting/local_lighting.json', SOFT+'water/water.json'} | check_water(old,new)
     peaks = {}
     for k in keys.intersection(old.namelist()) - skip:
         a, b = old.read(k), new.read(k)
@@ -80,7 +125,7 @@ def compare(old, new):
     assert len(peaks) == 89 and sum(k.startswith('mzc/') for k in peaks) == 34
     assert (peaks['sea_lantern_soft_mers.png'] < peaks['lantern_soft_mers.png'] <
             peaks['mzc/cit_lantern_0_soft_mer.png'] < peaks['mzc/cit_torch_flame_soft_mer.png'] < 160)
-    print('World unchanged outside visual update. 55 vanilla + 34 custom masks, celestial cycle and biome bindings OK.')
+    print('World unchanged outside visual update. 89 light masks, water, weather and celestial cycle OK.')
 
 
 if __name__ == '__main__':

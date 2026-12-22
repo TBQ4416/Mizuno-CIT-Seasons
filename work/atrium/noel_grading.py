@@ -1,5 +1,6 @@
 """Vibrant Visuals profiles bound to the town's ice plains client biome."""
-from soft_vv import LIGHT, lighting
+from soft_vv import LIGHT, WATER, lighting
+import noel_water
 
 BIOME = 'biomes/ice_plains.client_biome.json'
 GRADE = 'color_grading/mzc_town.json'
@@ -15,7 +16,7 @@ def _profile(version, kind, name, **body):
 
 
 def biome():
-    # Keep the vanilla water settings, sounds and surface colour. The climate
+    # Keep the vanilla sounds and classic water colour. The climate
     # lives in the behavior pack and is independent of these visual bindings.
     components = {
         'minecraft:fog_appearance': {'fog_identifier': 'mzc:town_mist'},
@@ -26,7 +27,7 @@ def biome():
         },
     }
     for kind, target in [('lighting','mzc:town_light'), ('atmosphere','mzc:town_sky'),
-                         ('color_grading','mzc:town_grade'), ('water','minecraft:default_water')]:
+                         ('color_grading','mzc:town_grade'), ('water',noel_water.WATER_ID)]:
         key = kind+'_identifier'
         components['minecraft:'+key] = {key:target}
     return {'format_version':'1.21.120', 'minecraft:client_biome': {
@@ -93,8 +94,14 @@ def mist():
     water = {'fog_start':0.0, 'fog_end':60.0, 'fog_color':'#14559b', 'render_distance_type':'fixed'}
     water['transition_fog'] = {'init_fog':{**water, 'fog_end':.01}, 'min_percent':.25,
                                'mid_seconds':5, 'mid_percent':.60, 'max_seconds':30}
-    return _profile('1.21.90','fog','mist',distance={'water':water}, volumetric={
-        'density':{'air':{'max_density':.039, 'max_density_height':60.0, 'zero_density_height':128.0}},
+    # Bedrock selects weather density during precipitation. This is
+    # distinct from powder_snow, which applies inside a block.
+    weather = {'fog_start':.29, 'fog_end':.82, 'fog_color':'#A3B4C4', 'render_distance_type':'render'}
+    return _profile('1.21.90','fog','mist',distance={'water':water, 'weather':weather}, volumetric={
+        'density':{
+            'air':{'max_density':.039, 'max_density_height':60.0, 'zero_density_height':128.0},
+            'weather':{'max_density':.103, 'max_density_height':66.0, 'zero_density_height':124.0},
+        },
         'media_coefficients':{'air':{'scattering':[.031,.035,.040], 'absorption':[.001]*3}},
         'henyey_greenstein_g':{'air':{'henyey_greenstein_g':.63}},
     })
@@ -105,4 +112,5 @@ def profiles():
     # Retain existing light types and the number of point lights.
     for name, color in [('lantern','#FFCF8C'), ('torch','#FFD29A'), ('candle','#FFD6A0')]:
         local['minecraft:local_light_settings']['minecraft:'+name]['light_color'] = color
-    return {BIOME:biome(), GRADE:grade(), SKY:sky(), LIGHTING:daylight(), FOG:mist(), LIGHT:local}
+    return {BIOME:biome(), GRADE:grade(), SKY:sky(), LIGHTING:daylight(), FOG:mist(),
+            LIGHT:local, WATER:noel_water.settings()}

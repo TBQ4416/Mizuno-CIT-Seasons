@@ -11,9 +11,10 @@ from noel_grading import profiles, OLD_GRADE
 from noel_glow import limits, emission, relight
 from common import D, Image, RP, WORK, js, read, sha
 import soft_vv as vv
+import noel_water
 
 FILE = WORK/'noel/Mizuno_Town_Soft.mcpack'
-VERSION = [1, 2, 2]
+VERSION = [1, 2, 3]
 MER = 'metalness_emissive_roughness'
 CUSTOM = 'textures/blocks/mzc/'
 BASE_SHA = 'ca1cb50005b386ebab68c7216b3fe54b3c9723e96c8a430850ec0694a224a739'
@@ -113,6 +114,8 @@ def build(previous=None):
         del data[OLD_GRADE]
     data.update({k:js(v).encode() for k,v in profiles().items()})
     relight(data)
+    for key in noel_water.SURFACES:
+        data[key] = noel_water.surface(key, data[key])
     manifest = json.loads(data['manifest.json'])
     for part in [manifest['header'], *manifest['modules']]:
         part['version'] = VERSION
@@ -156,12 +159,14 @@ def verify(path):
             assert doc(soft+key) == profile, key
         tables = {k: doc(life+k) for k in TABLES}
         _check_tables({k: json.loads(base.read(k)) for k in TABLES}, tables)
-        # Only green in a selected MER(S) may differ. Compare the other
+        # Only green in a selected lamp MER(S) may differ. Compare the other
         # channels individually, including alpha (subsurface scattering).
         changed = delegated | settings.keys() | {'manifest.json', vv.INDEX, 'texts/en_US.lang', 'texts/zh_CN.lang'}
         for key in set(base.namelist()) - changed:
             raw = z.read(soft+key)
-            if limits(key):
+            if key in noel_water.SURFACES:
+                assert raw == noel_water.surface(key,base.read(key)), key
+            elif limits(key):
                 with Image.open(io.BytesIO(base.read(key))) as src, Image.open(io.BytesIO(raw)) as dst:
                     assert src.mode == dst.mode == 'RGBA' and src.size == dst.size, key
                     for i,(a,b) in enumerate(zip(src.split(),dst.split())):
