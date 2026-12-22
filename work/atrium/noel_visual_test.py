@@ -1,4 +1,4 @@
-"""Regression checks on the shipped 1.2.3 world and its relit 1.2.5 copy."""
+"""Regression checks on the shipped 1.2.3 world and its 1.3.0 atlas edition."""
 from io import BytesIO
 import json
 from zipfile import ZipFile
@@ -96,16 +96,21 @@ def check_water(old, new):
 
 def compare(old, new):
     # Check the actual output, without calling the generator's mask lookup.
-    keys = set(new.namelist())
-    assert len(keys) == len(new.namelist())
+    from noel_map import verify_map
+    assert len(set(new.namelist())) == len(new.namelist())
+    chart = verify_map(new)
+    keys = set(new.namelist()) - chart
     assert keys == (set(old.namelist()) - {SOFT+'color_grading/cold_color_grading.json'}) | {
         SOFT+'biomes/ice_plains.client_biome.json',
         *(SOFT+d+'/mzc_town.json' for d in ['lighting','atmospherics','color_grading','fogs'])}
     for k in ('levelname.txt','level.dat'):
-        assert old.read(k).replace(b'1.2.3', b'1.2.5') == new.read(k)
+        assert old.read(k).replace(b'1.2.3', b'1.3.0') == new.read(k)
     skip = {'levelname.txt','level.dat','world_resource_packs.json',
             SOFT+'manifest.json', SOFT+'texts/zh_CN.lang', SOFT+'texts/en_US.lang',
             SOFT+'local_lighting/local_lighting.json', SOFT+'water/water.json'} | check_water(old,new)
+    skip.update({'world_behavior_packs.json','behavior_packs/guide/manifest.json',
+                 'behavior_packs/guide/scripts/main.js','behavior_packs/guide/scripts/menu.js',
+                 'resource_packs/score/manifest.json'})
     peaks = {}
     for k in keys.intersection(old.namelist()) - skip:
         a, b = old.read(k), new.read(k)
@@ -125,7 +130,7 @@ def compare(old, new):
     assert len(peaks) == 89 and sum(k.startswith('mzc/') for k in peaks) == 34
     assert (peaks['sea_lantern_soft_mers.png'] < peaks['lantern_soft_mers.png'] <
             peaks['mzc/cit_lantern_0_soft_mer.png'] < peaks['mzc/cit_torch_flame_soft_mer.png'] < 160)
-    print('World unchanged outside visual update. 89 light masks, water, weather and celestial cycle OK.')
+    print('World unchanged outside guide and visuals. 89 light masks, water, weather and celestial cycle OK.')
 
 
 if __name__ == '__main__':

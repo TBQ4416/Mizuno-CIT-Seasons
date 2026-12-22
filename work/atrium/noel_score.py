@@ -6,7 +6,7 @@ DIR = WORK / 'noel'
 SCORE = DIR / 'score'
 TITLE = '水野圣诞馆 · 星灯雪镇'
 WORLD_ENGINE = [1, 26, 70]
-SCORE_VERSION = [1, 1, 1]
+SCORE_VERSION = [1, 2, 0]
 
 
 def playlist():
@@ -18,7 +18,7 @@ def score_manifest():
     manifest = read(D/'score/manifest.json')
     for block, key in [(manifest['header'], 'noel/score'), (manifest['modules'][0], 'noel/score/module')]:
         block.update(uuid=uid(key), version=SCORE_VERSION)
-    manifest['header'].update(name='星灯雪镇 · 冬夜配乐', description=TITLE,
+    manifest['header'].update(name='星灯雪镇 · 冬夜配乐与导览图', description=TITLE,
                               min_engine_version=WORLD_ENGINE)
     manifest['capabilities'] = ['pbr']
     return manifest

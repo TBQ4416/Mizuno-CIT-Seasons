@@ -15,12 +15,30 @@ const wait=n=>new Promise(done=>system.runTimeout(done,n));
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 const log=s=>console.log("SEASONS "+s);
 const near=(p,[x,y,z])=>Math.hypot(p.location.x-x,p.location.y-y,p.location.z-z)<.2;
+const deviceTitle="选择导览设备",mapTitles={pc:"星灯雪镇 · 电脑地图",phone:"星灯雪镇 · 手机地图"};
+const detailTitles={pc:"星灯雪镇 · 电脑详图",phone:"星灯雪镇 · 手机详图"};
+const detailPages=[];
+const pins=[...HALLS.slice(0,9).map(h=>h[0]),"圣诞水晶球","南门车站","雪幕剧场","东岭雪原","筑梦庭院"];
+const plain=s=>s.replace(/§./g,"");
 let steps=[],failure="",buttons=0;
 globalThis.noelChoose=(p,title,rows)=>{
     // Stamping automatically opens the album again. Close that follow-up.
     if(!steps.length)return {canceled:true};
-    const label=steps.shift();
-    const selection=rows.findIndex(([text])=>text.replace(/^§a已盖章 §r/,"").startsWith(label));
+    const step=steps.shift(),[expected,label]=Array.isArray(step)?step:[null,step];
+    if(expected&&plain(title)!==expected&&!plain(title).startsWith(expected+" · ")){
+        failure="expected "+expected+" but got "+title;
+        return {canceled:true};
+    }
+    const names=rows.map(([text])=>plain(text).replace(/^已盖章 /,""));
+    if(Object.values(detailTitles).includes(expected))detailPages.push(JSON.stringify(names));
+    if(Object.values(mapTitles).includes(expected)){
+        for(const pin of pins)if(names.filter(s=>s.startsWith(pin)).length!==1){
+            failure=title+" missing or duplicate pin "+pin;
+            return {canceled:true};
+        }
+    }
+    if(label===null)return {canceled:true};
+    const selection=names.findIndex(text=>text.startsWith(label));
     if(selection<0){
         failure=title+" missing button "+label;
         return {canceled:true};
@@ -62,6 +80,24 @@ async function test(weatherOnly=false){
         else await main(p,focus);
         await until(()=>!steps.length,"menu "+path);
         await wait(7);
+    }
+    async function atlas(device,name){
+        check(prop(p,"atlasDevice","")===device,"saved atlas device "+device);
+        await choose(["星灯大地图",[mapTitles[device],name]]);
+    }
+    async function zoom(device){
+        const overview=mapTitles[device],detail=detailTitles[device];
+        const open=["星灯大地图",[overview,"放大"]];
+        detailPages.length=0;
+        await choose([...open,[detail,"下一页"],[detail,"上一页"],[detail,"缩小"],[overview,null]]);
+        const [first,next,back]=detailPages;
+        check(first!==next&&first===back,device+" detail page round trip");
+        await reach(start,0);
+        await choose([...open,[detail,"冬日书信"]]);
+        await reach(HALLS[0][5].find(t=>t[0]==="冬日书信")[1],0);
+        await atlas(device,HALLS[0][0]);
+        await reach(start,0);
+        log(device+" zoom, paging, winter letters and plaza return OK");
     }
     async function reach(dest,zone){
         const [x,y,z]=dest;
@@ -132,6 +168,19 @@ async function test(weatherOnly=false){
         }
         check(protectedCell({x:0,y:63,z:20})&&!protectedCell({x:384,y:64,z:61}),"guard");
         log("welcome, signboards and compass OK");
+        // Exercise the first-use picker, cancellation and a real compass click.
+        await choose([[deviceTitle,null]]);
+        check(!prop(p,"atlasDevice",""),"canceled picker saved a device");
+        p.lookAtLocation({x:.5,y:64,z:19.5});
+        await wait(3);
+        await choose([[deviceTitle,"电脑"],"星灯大地图",[mapTitles.pc,null]],true);
+        await choose(["导览设备",[deviceTitle,null]]);
+        check(prop(p,"atlasDevice","")==="pc","canceled switch changed device");
+        await zoom("pc");
+        await choose(["导览设备",[deviceTitle,"手机"],"星灯大地图",[mapTitles.phone,null]]);
+        check(prop(p,"atlasDevice","")==="phone","phone preference");
+        await zoom("phone");
+        log("first-use picker, device switch, cancel and both 14-pin forms OK");
         const east=HALLS[9][5].find(t=>t[0]==="东岭雪原")[1];
         for(const [x,kind,dest] of [[-2,"studio",HALLS[9][4][1]],[2,"snowfield",east]]){
             const sign={x,y:65,z:17};
@@ -201,6 +250,12 @@ async function test(weatherOnly=false){
         check(d.getBlock({x:wall[7],y:wall[8],z:wall[9]}).typeId===catalogId(wall),"wall 1065");
         await choose(["九馆地图",HALLS[0][0],"到达展区入口"]);
         await reach(start,0);
+        await atlas("phone","南门车站");
+        await reach(HALLS[6][5].find(t=>t[0]==="南门钟楼")[1],6);
+        await choose(["导览设备",[deviceTitle,"电脑"]]);
+        await atlas("pc",HALLS[0][0]);
+        await reach(start,0);
+        log("phone station and desktop plaza travel OK");
         if(weatherOnly)return {weather:true,biome,materials:materials.length,exhibits:CATALOG.length};
 
         // Release sneak, let the last sign's interaction cooldown expire and
@@ -217,7 +272,8 @@ async function test(weatherOnly=false){
         let stepsTaken=0;
         for(let i=0;i<9;i++){
             if(i){
-                await choose(["九馆地图",HALLS[i][0],"到达展区入口"]);
+                if(i===5)await choose(["导览设备",[deviceTitle,"手机"]]);
+                await atlas(i<5?"pc":"phone",HALLS[i][0]);
                 await reach(HALLS[i][4][1],i);
             }
             await wait(18);
@@ -253,7 +309,8 @@ async function test(weatherOnly=false){
         for(const name of ["水晶球观景台","圣诞水晶球","雪村礼拜堂","雪村邮局","姜饼小屋"]){
             const site=HALLS[8][5].find(t=>t[0]===name);
             check(site,"missing "+name);
-            await choose(["圣诞水晶球",name]);
+            if(name==="圣诞水晶球")await atlas("phone",name);
+            else await choose(["圣诞水晶球",name]);
             await reach(site[1],8);
             log(name+" OK");
         }
@@ -284,7 +341,7 @@ async function test(weatherOnly=false){
         check(b.permutation.getState("mzc:motion")===0,"typewriter did not settle");
         log("exhibit "+id+" travel, aim, interaction and reset OK");
 
-        await choose(["筑梦庭院"]);
+        await atlas("phone","筑梦庭院");
         await reach(HALLS[9][4][1],9);
         check(memory(p)&&prop(p,"built",false),"return point");
         const plot={x:384,y:63,z:61};
@@ -298,7 +355,7 @@ async function test(weatherOnly=false){
         await reach(origin,r[5]);
         check(count(p)===9&&stars().length===1,"progress after return");
 
-        await choose(["东岭雪原"]);
+        await atlas("phone","东岭雪原");
         await reach(east,9);
         const snowy={x:384,y:63,z:-114};
         check(d.getBlock(snowy)?.typeId==="minecraft:snow"&&!protectedCell(snowy),"east field");
@@ -320,7 +377,7 @@ async function test(weatherOnly=false){
         // decoration and the full exit path are both exercised.
         await choose(["九馆地图","银湾渔港","到达展区入口"]);
         await reach(HALLS[2][4][1],2);
-        await choose(["九馆地图","雪幕剧场"]);
+        await atlas("phone","雪幕剧场");
         const chair=HALLS[2][5].find(t=>t[0]==="雪幕剧场")[1];
         await until(()=>near(p,chair)&&testSong(p)==="theatre","quiet theatre");
         await wait(18);

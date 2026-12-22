@@ -1,4 +1,5 @@
 import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
+import {deviceMenu} from "./menu.js";
 import {WIDE} from "./data.js";
 import {snow, snowfield} from "./visit.js";
 import {perform} from "./show.js";
@@ -18,6 +19,13 @@ async function arrive(p,initial){
         put(p,"checkedIn",true);
         tell(p,"§f圣诞快乐！点两侧的「自由建造」牌，或用指南针点方块打开导览。");
     }else wander(p);
+    if(initial&&!prop(p,"atlasDevice","")){
+        // Let the loading screen clear. A cancelled or busy form is retried
+        // only when the visitor next opens the compass.
+        system.runTimeout(()=>{
+            if(p.isValid&&!pending.has(p.id)&&!prop(p,"atlasDevice",""))invoke(p,deviceMenu);
+        },35);
+    }
 }
 
 function caption(p){

@@ -210,7 +210,7 @@ def _manifest():
     bp = read(BP / "manifest.json")
     score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
-                         uuid=uid("noel/guide"), version=[1, 2, 2],
+                         uuid=uid("noel/guide"), version=[1, 3, 0],
                          min_engine_version=bp["header"]["min_engine_version"])
     for m in doc["modules"]:
         m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])
@@ -328,6 +328,8 @@ def build_guide():
     import noel_life
     noel_life.install(folder, NOEL / "score")
     data = _data()
+    from noel_map import install_map
+    install_map(data, folder, NOEL / "score")
     tower = _read("tower")
     tower = ('import {system, world} from "@minecraft/server";\n'
              'import {DIALS as pointers} from "./data.js";\n' + _part(tower, "const oneQuadrant="))

@@ -28,9 +28,9 @@ from deliver import archiveTree, zipfiles, checkzip
 
 ROOM_BASE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
 PREVIOUS = OUT/'Mizuno_Christmas_1.2.3.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.2.5.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.3.0.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.2.5'
+WORLD_TITLE = TITLE+' 1.3.0'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
@@ -339,7 +339,7 @@ def winter():
 
 
 def refresh_template(interior=None):
-    """Keep all non-visual content intact on a lighting-only update."""
+    """Keep the town database, media and Life intact on guide updates."""
     if interior is None:
         source = PREVIOUS
         assert sha(source) == '9ee4df0a65577e9495f8d8ccd4e04a9a5e674f73327e3e1fa0857fd7d27b619c'
@@ -360,13 +360,17 @@ def refresh_template(interior=None):
         patch = {'levelname.txt': WORLD_TITLE, 'world_resource_packs.json': js(refs)}
         with zipfile.ZipFile(noel_materials.FILE) as pack:
             patch.update({prefix+k:pack.read(k) for k in pack.namelist()})
+        refs = pack_refs('behavior')
+        check_upgrade(json.loads(old.read('world_behavior_packs.json')), refs)
+        patch['world_behavior_packs.json'] = js(refs)
+        for name in ('manifest.json','scripts/atlas.js','scripts/main.js','scripts/menu.js'):
+            patch['behavior_packs/guide/'+name] = (guide/name).read_bytes()
+        for path, key in archiveTree(SCORE):
+            if key == 'manifest.json' or key.startswith(('ui/', 'textures/mzc_atlas/')):
+                patch['resource_packs/score/'+key] = path.read_bytes()
         if interior is not None:
-            refs = pack_refs('behavior')
-            check_upgrade(json.loads(old.read('world_behavior_packs.json')), refs)
             data = 'behavior_packs/guide/scripts/data.js'
-            patch.update({'world_behavior_packs.json': js(refs),
-                          'behavior_packs/guide/manifest.json': (guide/'manifest.json').read_bytes(),
-                          data: (guide/'scripts/data.js').read_bytes()})
+            patch[data] = (guide/'scripts/data.js').read_bytes()
             def route(raw):
                 return [s for s in raw.split(b'\n') if not s.startswith((b'export const COLUMNS=', b'export const MEALS='))]
             assert route(old.read(data)) == route(patch[data])
@@ -457,6 +461,8 @@ def quality(path):
                     assert orig.read(name) == z.read(prefix+name), name
                 return len(keys)
         noel_materials.verify(path)
+        from noel_map import verify_map
+        verify_map(z)
         for p, name in archiveTree(DIR/'guide'):
             assert z.read('behavior_packs/guide/'+name) == p.read_bytes(), name
         counts = [same(noel_materials.FILE,'resource_packs/mizuno/')]
