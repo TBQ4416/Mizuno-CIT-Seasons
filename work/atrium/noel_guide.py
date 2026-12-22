@@ -210,7 +210,7 @@ def _manifest():
     bp = read(BP / "manifest.json")
     score = score_manifest()["header"]
     doc["header"].update(name="星灯雪镇 · 漫游手册", description=TITLE,
-                         uuid=uid("noel/guide"), version=[1, 3, 0],
+                         uuid=uid("noel/guide"), version=[1, 4, 0],
                          min_engine_version=bp["header"]["min_engine_version"])
     for m in doc["modules"]:
         m.update(uuid=uid("noel/guide/" + m["type"]), version=doc["header"]["version"])
@@ -279,16 +279,21 @@ def _visit():
 
 
 def _menu():
-    # Keep search, item sampling, paging, the kits and music dialogs identical.
+    # Retain catalogue, delivery and search. Route their actions into the atlas sidebar.
     old = _read("menu")
     menu = (old[:old.index("const trial=")] + _part(old, "const kits=", "export async function main(")
-            + _part(old, "function wing(", "async function settings(") + "\n" + _snowtown("menu"))
+            + _part(old, "function wing(", "export async function music(")
+            + _part(old, "export function kit(", "async function settings(") + "\n" + _snowtown("menu"))
     assert menu.count('give(p,["mzc:"+item[0]])') == menu.count('   mzc:"+r[0]') == 1
     return (menu.replace("四季馆", "星灯雪镇")
+            .replace("const icons=\"textures/items/\";", "")
             .replace('   mzc:"+r[0]', '   "+catalogId(r)')
             .replace('give(p,["mzc:"+item[0]])', 'give(p,[catalogId(item)])')
             .replace('r[0]+" "+r[1]', 'r[0]+" "+(SOURCES[r[0]]||"")+" "+r[1]')
-            .replace("export async function music(p){", "export async function music(p){\n if(inHall(p.location))return theatreVolume(p);")
+            .replace("async function choose(p,title,body,rows){", "async function display(p,title,body,rows){")
+            .replace('for(const [s,icon]of rows)if(icon)f.button(s,icons+icon);else f.button(s);',
+                     'for(const [s] of rows)f.button(s.split("\\n")[0]);')
+            .replace('new ModalFormData().title("查找展品")','new ModalFormData().title("星灯雪镇 · 查找展品")')
             .replace('prop(p,"headings",true)', 'prop(p,"headings",false)')
             .replace("NOTES[r[15]]||r[16]", '[r[16], NOTES[r[15]]].filter(Boolean).join("\\n\\n")'))
 

@@ -28,9 +28,9 @@ from deliver import archiveTree, zipfiles, checkzip
 
 ROOM_BASE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
 PREVIOUS = OUT/'Mizuno_Christmas_1.2.3.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.3.0.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.4.0.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.3.0'
+WORLD_TITLE = TITLE+' 1.4.0'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'

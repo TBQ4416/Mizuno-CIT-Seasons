@@ -5,10 +5,12 @@ from PIL import Image, ImageDraw
 
 from common import js, save
 from noel_map_art import W, H, Page, atlas, detail
-from noel_score import DIR
 
 TITLES = {'pc':'星灯雪镇 · 电脑地图','phone':'星灯雪镇 · 手机地图'}
 DETAIL = {'pc':'星灯雪镇 · 电脑详图 · ','phone':'星灯雪镇 · 手机详图 · '}
+SIDE = {'pc':'星灯雪镇 · 电脑侧栏','phone':'星灯雪镇 · 手机侧栏'}
+PICKER = '选择导览设备'
+SEARCH = '星灯雪镇 · 查找展品'
 TEX = 'textures/mzc_atlas/'
 UI = 'ui/server_form.json'
 GUIDE = 'scripts/atlas.js'
@@ -63,54 +65,93 @@ def visible(expr):
             dict(binding_type='view',source_property_name=expr,target_property_name='#visible')]
 
 
-def button(i,rect):
-    return {f'trip_{i}@server_form.mzc_travel':dict(collection_index=i,**geometry(rect))}
-
-
-def targets(key,blocks,first=0):
+def targets(key,page,first=0):
+    pins=key=='points'
+    rects=page.pins if pins else page.areas
+    buttons=[]
+    for index,rect in enumerate(rects,first):
+        name='mzc_travel'
+        if hasattr(page,'note') and index<8:
+            name='mzc_arrow' if index>=5 else 'mzc_row'
+        elif hasattr(page,'location') and index==24:
+            name='mzc_caption'
+        buttons.append({f'trip_{index}@server_form.{name}':dict(collection_index=index,**geometry(rect))})
     return {key:dict(type='collection_panel',layer=3,size=['100%','100%'],collection_name='form_buttons',
-                     controls=[button(i,rect) for i,rect in enumerate(blocks,first)])}
+                     controls=buttons)}
 
 
 def card(key,page,titles):
     controls=[{'sheet':dict(type='image',size=['100%','100%'],texture=TEX+key,layer=1)},
-              targets('places',page.areas),
               {'close@server_form.mzc_hit':{'$pressed_button_name':'button.menu_exit',
-                                          '$button_tts_name':'关闭',**geometry(page.close)}}]
+                                           '$button_tts_name':'关闭',**geometry(page.close)}}]
+    if page.areas:
+        controls.append(targets('places',page))
     if hasattr(page,'pins'):
-        controls.append(targets('points',page.pins,3))
-    else:
-        controls.append({'here':dict(type='label',text='#form_text',color=[.24,.16,.10],
-                                    text_alignment='center',layer=2,**geometry(page.location))})
+        controls.append(targets('points',page,3))
+    if hasattr(page,'location'):
+        controls.append({'here':dict(type='panel',layer=2,**geometry(page.location),controls=[
+            {'name':dict(type='label',text='#form_text',color=[.24,.16,.10],
+                         size=['100%','default'],text_alignment='center')}])})
+    if hasattr(page,'note'):
+        controls.append({'note@common.scrolling_panel':{
+            '$show_background':False,'$scrolling_content':'server_form.mzc_note',
+            'layer':2,**geometry(page.note)}})
+    if hasattr(page,'input_area'):
+        controls.append({'query@server_form.custom_form_panel':dict(layer=3,**geometry(page.input_area))})
     expr='('+' or '.join(f"(#title_text = '{s}')" for s in titles)+')'
     return {key:dict(type='panel',size=['100%','100%'],controls=controls,bindings=visible(expr))}
 
 
+def frame(cards):
+    return dict(type='panel',layer=6,size=[f'{100*W/H:.5f}%y','94%'],
+                max_size=['96%',380],min_size=[288,160],
+                controls=[{'atlas_frame':dict(type='panel',size=['100%',f'{100*H/W:.5f}%x'],controls=cards)}])
+
+
 def ui(cards):
-    # Keep both vanilla factories intact. Only the two map titles and
-    # their named detail pages opt into the alternate ActionForm renderer.
-    def append(array,values):
-        return {'modifications':[dict(array_name=array,operation='insert_back',value=values)]}
-    normal=[f"(not (#title_text = '{v}'))" for v in TITLES.values()]
-    normal.extend(f"((#title_text - '{prefix}') = #title_text)" for prefix in DETAIL.values())
-    factory={'mzc_atlas_factory':dict(type='panel',size=['100%','100%'],factory={
-        'name':'server_form_factory','control_ids':{'long_form':'@server_form.mzc_atlas'}})}
-    hit=dict(layer=5,sound_volume=.55,controls=[
-        {'default':{'type':'panel'}},
-        *[{state:dict(type='image',size=['100%','100%'],texture=TEX+state)}
-          for state in ('hover','pressed')]])
-    travel={'$pressed_button_name':'button.form_button_click',
-            '$button_bindings':[dict(binding_type='collection_details',binding_collection_name='form_buttons')]}
-    # The stock main_screen_content is a zero-sized centre anchor. Expand
-    # its coordinate space, leaving the native fixed-size dialogs centred.
+    # One factory dispatches each form exactly once. Don't insert a second
+    # factory next to vanilla's: its scrolling content can outlive the frame.
+    ordinary=f"(((#title_text - '星灯雪镇 · ') = #title_text) and (not (#title_text = '{PICKER}')))"
+    other_input=f"(not (#title_text = '{SEARCH}'))"
+    def router(name,normal):
+        return dict(type='panel',size=['100%','100%'],controls=[
+            {'standard':dict(type='panel',size=['100%','100%'],bindings=visible(normal),
+                             controls=[{'native@server_form.'+name:{}}])},
+            {'town@server_form.'+('mzc_atlas' if name=='long_form' else 'mzc_query'):
+                dict(bindings=visible('(not '+normal+')'))}])
+    factory=dict(type='factory',control_ids={'long_form':'@server_form.mzc_actions',
+                                             'custom_form':'@server_form.mzc_input'})
+    states=[{'default':{'type':'panel'}},
+            *[{state:dict(type='image',size=['100%','100%'],texture=TEX+state,layer=3)}
+              for state in ('hover','pressed')]]
+    press=dict(binding_type='collection_details',binding_collection_name='form_buttons')
+    label=dict(binding_name='#form_button_text',binding_type='collection',binding_collection_name='form_buttons')
+    def caption(texture=None):
+        children=list(states)
+        if texture:
+            children.append({'paper':dict(type='image',texture=TEX+texture,size=['100%','100%'],layer=1)})
+        children.append({'text':dict(type='label',size=['96%','default'],text_alignment='center',
+                                     text='#form_button_text',color=[1,.94,.78],layer=2,bindings=[label])})
+        return {'controls':children,'$button_bindings':[press,label,
+            dict(binding_type='view',source_property_name="(not (#form_button_text = ' '))",target_property_name='#visible')]}
     return {'namespace':'server_form',
-            'main_screen_content':dict(size=['100%','100%'],**append('controls',[factory])),
-            'long_form':append('bindings',visible('('+' and '.join(normal)+')')),
-            'mzc_hit@common.button':hit,'mzc_travel@server_form.mzc_hit':travel,
-            'mzc_atlas':dict(type='panel',layer=6,size=[f'{100*W/H:.5f}%y','94%'],
-                             max_size=['96%',380],min_size=[288,160],
-                             controls=[{'atlas_frame':dict(type='panel',size=['100%',f'{100*H/W:.5f}%x'],
-                                                           controls=cards)}])}
+            'third_party_server_screen':{'$screen_content':'server_form.mzc_screen'},
+            'mzc_screen':dict(type='panel',size=['100%','100%'],controls=[{'server_form_factory':factory}]),
+            'mzc_actions':router('long_form',ordinary),'mzc_input':router('custom_form',other_input),
+            # Guard the actual list and its rows too. Bedrock 26.71 clips
+            # scroll content independently from the native dialog background.
+            'long_form_panel':dict(bindings=visible(ordinary)),
+            'long_form_scrolling_content':dict(bindings=visible(ordinary)),
+            'dynamic_button':dict(bindings=visible(ordinary)),
+            'mzc_hit@common.button':dict(layer=5,sound_volume=.55,controls=states),
+            'mzc_travel@server_form.mzc_hit':{'$pressed_button_name':'button.form_button_click',
+                                              '$button_bindings':[press]},
+            'mzc_caption@server_form.mzc_travel':caption(),
+            'mzc_row@server_form.mzc_travel':caption('row'),
+            'mzc_arrow@server_form.mzc_travel':caption('arrow'),
+            'mzc_note':dict(type='label',size=['100% - 4px','default'],text='#form_text',
+                            color=[.22,.14,.08],anchor_from='top_left',anchor_to='top_left'),
+            'mzc_atlas':frame(cards[:-1]),'mzc_query':frame(cards[-1:])}
 
 
 def install_map(data,guide,score):
@@ -118,7 +159,8 @@ def install_map(data,guide,score):
     stops,pages=itineraries(meta,data['HALLS'])
     routes=[[title,[[n,i,'' if n=='筑梦庭院' else n] for n,_ in sites]]
             for title,i,sites,_,_ in pages]
-    constants=dict(atlasStops=stops,atlasPages=routes,atlasTitles=TITLES,detailTitles=DETAIL)
+    constants=dict(atlasStops=stops,atlasPages=routes,atlasTitles=TITLES,detailTitles=DETAIL,
+                   sideTitles=SIDE,deviceTitle=PICKER)
     save(guide/GUIDE,''.join('export const '+k+'='+js(v)+';\n' for k,v in constants.items()))
     cards=[]
     folder=score/TEX
@@ -126,20 +168,28 @@ def install_map(data,guide,score):
     def register(key,page,titles):
         cards.append(card(key,page,titles))
         sheet=page.image
-        if key not in TITLES:
+        if key.startswith('zoom_'):
             sheet=sheet.resize((1040,611),Image.Resampling.LANCZOS)
         sheet.quantize(256,dither=Image.Dither.NONE).convert('RGB').save(folder/(key+'.png'))
     for device,title in TITLES.items():
-        register(device,Page(device=='phone').overview(meta,ground,plots),[title])
+        register(device,Page(device=='phone').overview(meta,ground),[title])
     for i,item in enumerate(pages):
         register(f'zoom_{i}',detail(ground,plots,item,i+1,len(pages)),[s+item[0] for s in DETAIL.values()])
+    for device,title in SIDE.items():
+        register('side_'+device,Page(device=='phone').sidebar(meta,ground),[title])
+    register('welcome',Page().welcome(ground),[PICKER])
+    register('search',Page().welcome(ground,True),[SEARCH])
     for key,tint in [('hover',(255,222,134,52)),('pressed',(82,47,26,100))]:
         im=Image.new('RGBA',(128,72))
         pen=ImageDraw.Draw(im)
         pen.rounded_rectangle((0,0,127,71),8,tint,'#fff2bb',4)
         im.save(folder/(key+'.png'))
+    for key,width,fill in [('row',518,'#234d44'),('arrow',160,'#704529')]:
+        template=Page()
+        template.chip((3,3,width-6,68),'',28,fill)
+        template.image.crop((0,0,width,74)).save(folder/(key+'.png'))
     save(score/UI,js(ui(cards)))
-    print('In-game atlas:',len(stops),'landmarks,',len(pages),'close-ups',flush=True)
+    print('In-game atlas:',len(stops),'landmarks,',len(pages),'close-ups, two sidebars, picker, search',flush=True)
 
 
 def verify_map(z):
@@ -149,8 +199,13 @@ def verify_map(z):
     cards=layout['mzc_atlas']['controls'][0]['atlas_frame']['controls']
     defs={line.split('=',1)[0].split()[-1]:json.loads(line.split('=',1)[1][:-1])
           for line in z.read(guide).decode().splitlines()}
-    assert len(cards)==2+len(defs['atlasPages']) and len(defs['atlasStops'])==14
-    files={guide,score+UI,score+TEX+'hover.png',score+TEX+'pressed.png'}
+    assert layout['third_party_server_screen']['$screen_content']=='server_form.mzc_screen'
+    assert json.dumps(layout).count('"server_form_factory"')==1
+    assert layout['mzc_screen']['controls'][0]['server_form_factory']['control_ids']=={
+        'long_form':'@server_form.mzc_actions','custom_form':'@server_form.mzc_input'}
+    cards+=layout['mzc_query']['controls'][0]['atlas_frame']['controls']
+    assert len(cards)==6+len(defs['atlasPages']) and len(defs['atlasStops'])==14
+    files={guide,score+UI,score+TEX+'hover.png',score+TEX+'pressed.png',score+TEX+'row.png',score+TEX+'arrow.png'}
     for j,entry in enumerate(cards):
         (key,panel),=entry.items()
         controls=panel['controls']
@@ -159,17 +214,23 @@ def verify_map(z):
         with Image.open(BytesIO(z.read(asset))) as sheet:
             assert sheet.width*H==sheet.height*W
             sheet.verify()
-        expected=19 if j<2 else 3+len(defs['atlasPages'][j-2][1])
+        expected=(26 if key in TITLES else 20 if key.startswith('side_') else 2 if key=='welcome'
+                  else 0 if key=='search' else 3+len(defs['atlasPages'][j-2][1]))
         groups=[v for child in controls for v in child.values() if v.get('type')=='collection_panel']
+        assert len(groups)==(2 if key.startswith('zoom_') else int(expected>0))
+        rects=[]
+        def check(spec):
+            x,y,w,h=[float(v[:-1]) for v in spec['offset']+spec['size']]
+            assert 0<=x<x+w<=100 and 0<=y<y+h<=100,(key,spec)
+            assert all(x+w<=a or a+c<=x or y+h<=b or b+d<=y for a,b,c,d in rects),(key,spec)
+            rects.append((x,y,w,h))
+        check(controls[1]['close@server_form.mzc_hit'])
         for g,group in enumerate(groups):
-            rects=[]
-            for i,child in enumerate(group['controls'],3 if g else 0):
+            first=3 if g else 0
+            assert len(group['controls'])==expected-first
+            for i,child in enumerate(group['controls'],first):
                 spec=next(iter(child.values()))
-                assert i==spec['collection_index'] and i<expected
-                x,y,w,h=[float(v[:-1]) for v in spec['offset']+spec['size']]
-                assert 0<=x<x+w<=100 and 0<=y<y+h<=100,(key,i)
-                assert all(x+w<=a or a+c<=x or y+h<=b or b+d<=y for a,b,c,d in rects),(key,i)
-                rects.append((x,y,w,h))
-            assert len(rects)==expected-(3 if g else 0)
+                assert i==spec['collection_index']
+                check(spec)
     assert files<=set(z.namelist())
     return files

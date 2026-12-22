@@ -1,10 +1,10 @@
-// Disposable GameTest copy only. In menu.js choose(), replace f.show(p) with
+// Disposable GameTest copy only. In menu.js replace the action form's f.show(p) with
 // globalThis.noelChoose(p,title,rows). Keep native form construction, click
 // dispatch, the callbacks and their asynchronous travel logic intact.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
 import {BlockPermutation,Direction,GameMode,ItemStack,system,world} from "@minecraft/server";
 import {CATALOG,EXTRA,HALLS,PANELS,SOURCES,TRACKS} from "./data.js";
-import {catalogId,findRows,main,settings} from "./menu.js";
+import {catalogId,findRows,main} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
 import {phase,perform,playedFrames,testTrack,theatreGain} from "./show.js";
@@ -20,25 +20,38 @@ const detailTitles={pc:"星灯雪镇 · 电脑详图",phone:"星灯雪镇 · 手
 const detailPages=[];
 const pins=[...HALLS.slice(0,9).map(h=>h[0]),"圣诞水晶球","南门车站","雪幕剧场","东岭雪原","筑梦庭院"];
 const plain=s=>s.replace(/§./g,"");
-let steps=[],failure="",buttons=0;
+let steps=[],failure="",buttons=0,turns=0,pickerShown=false;
 globalThis.noelChoose=(p,title,rows)=>{
-    // Stamping automatically opens the album again. Close that follow-up.
+    if(plain(title)===deviceTitle)pickerShown=true;
+    // Close any unrequested follow-up, such as the freshly stamped album.
     if(!steps.length)return {canceled:true};
-    const step=steps.shift(),[expected,label]=Array.isArray(step)?step:[null,step];
+    const step=steps[0],[expected,label]=Array.isArray(step)?step:[null,step];
     if(expected&&plain(title)!==expected&&!plain(title).startsWith(expected+" · ")){
         failure="expected "+expected+" but got "+title;
         return {canceled:true};
     }
     const names=rows.map(([text])=>plain(text).replace(/^已盖章 /,""));
     if(Object.values(detailTitles).includes(expected))detailPages.push(JSON.stringify(names));
-    if(Object.values(mapTitles).includes(expected)){
-        for(const pin of pins)if(names.filter(s=>s.startsWith(pin)).length!==1){
-            failure=title+" missing or duplicate pin "+pin;
-            return {canceled:true};
-        }
+    const overview=Object.values(mapTitles).includes(plain(title));
+    const sidebar=names[6]==="返回总图";
+    const landmarks=overview?pins:sidebar?pins.slice(0,12):[];
+    const offset=sidebar?8:0;
+    for(const [index,pin] of landmarks.entries())if(!names[offset+index]?.startsWith(pin)){
+        failure=title+" expected pin "+pin+" at "+(offset+index);
+        return {canceled:true};
     }
-    if(label===null)return {canceled:true};
-    const selection=names.findIndex(text=>text.startsWith(label));
+    if(label===null){steps.shift();return {canceled:true};}
+    // The nine-hall directory and the map can both say “银湾渔港”.
+    // Follow the sidebar's action, even if its row is on a later page.
+    const actions=sidebar?names.slice(0,8):names;
+    let selection=actions.findIndex(text=>text.startsWith(label));
+    if(selection<0&&sidebar&&actions[7]?.startsWith("翻到下页")&&turns<7){
+        turns++;
+        selection=7;
+    }else{
+        steps.shift();
+        turns=0;
+    }
     if(selection<0){
         failure=title+" missing button "+label;
         return {canceled:true};
@@ -76,6 +89,8 @@ async function test(weatherOnly=false){
     }
     async function choose(path,compass=false,focus=0){
         steps=path.slice();
+        turns=0;
+        if(!Array.isArray(steps[0]))steps[0]=[mapTitles[prop(p,"atlasDevice","")],steps[0]];
         if(compass)await use(0,{x:0,y:63,z:19});
         else await main(p,focus);
         await until(()=>!steps.length,"menu "+path);
@@ -83,11 +98,11 @@ async function test(weatherOnly=false){
     }
     async function atlas(device,name){
         check(prop(p,"atlasDevice","")===device,"saved atlas device "+device);
-        await choose(["星灯大地图",[mapTitles[device],name]]);
+        await choose([[mapTitles[device],name]]);
     }
     async function zoom(device){
         const overview=mapTitles[device],detail=detailTitles[device];
-        const open=["星灯大地图",[overview,"放大"]];
+        const open=[[overview,"放大"]];
         detailPages.length=0;
         await choose([...open,[detail,"下一页"],[detail,"上一页"],[detail,"缩小"],[overview,null]]);
         const [first,next,back]=detailPages;
@@ -118,9 +133,6 @@ async function test(weatherOnly=false){
         await reach(start,0);
         check(p.hasTag("mzc_gallery_user")&&bag().getItem(0)?.typeId===COMPASS,"starter compass");
         check(count(p)===0&&TRACKS.length>=10&&HALLS.length===10,"initial handbook");
-        // Build the real modal and substitute just the visitor's response.
-        const cycle=world.gameRules.doDayLightCycle;
-        const answer=(weather,effects,auto=true)=>({canceled:false,formValues:[weather,effects,true,true,0,cycle,auto]});
         check(!p.hasTag("mzc_keep_vanilla"),"default automatic conversion");
         const materials=CATALOG.filter(([k])=>/^ctm_|^je_.*_wall$/.test(k));
         const natural=CATALOG.filter(([k])=>k.startsWith("minecraft:"));
@@ -138,22 +150,49 @@ async function test(weatherOnly=false){
         const biome=d.getBiome(p.location).id;
         check(biome==="minecraft:ice_plains","spawn biome "+biome);
         check(!world.gameRules.doWeatherCycle,"weather cycle");
-        await settings(p,()=>answer(0,true));
-        await settings(p,()=>({canceled:true}));
+        // Cancel the actual first-spawn prompt, then retry with a compass.
+        await until(()=>pickerShown,"first-spawn device picker");
+        check(!prop(p,"atlasDevice",""),"canceled picker saved a device");
+        p.lookAtLocation({x:.5,y:64,z:19.5});
+        await wait(3);
+        await choose([[deviceTitle,"电脑"],[mapTitles.pc,null]],true);
+        await choose(["导览设备",[deviceTitle,null]]);
+        check(prop(p,"atlasDevice","")==="pc","canceled switch changed device");
+        await zoom("pc");
+        await choose(["导览设备",[deviceTitle,"手机"],[mapTitles.phone,null]]);
+        check(prop(p,"atlasDevice","")==="phone","phone preference");
+        await zoom("phone");
+        log("first-use picker, device switch, cancel and both 14-pin forms OK");
+
+        await choose(["参观设置","翻到下页","翻到上页","返回总图",[mapTitles.phone,null]]);
+        const townVolume=volume(p);
+        await choose(["音乐","降低音量"]);
+        check(volume(p)===townVolume-5,"lower volume from sidebar");
+        await choose(["音乐","提高音量"]);
+        check(volume(p)===townVolume,"restore volume from sidebar");
+        await reach(start,0);
+        const options=(...actions)=>choose(["参观设置",...actions,null]);
+        await options();
+        const cycle=world.gameRules.doDayLightCycle;
+        await options("展馆保护","装饰提示");
+        check(!prop(p,"guard",true)&&!prop(p,"hints",true),"toggle personal settings");
+        await options("展馆保护","装饰提示");
+        check(prop(p,"guard",false)&&prop(p,"hints",false),"restore personal settings");
+        check(world.gameRules.doDayLightCycle===cycle,"personal settings changed shared clock");
+        log("map sidebar volume, exhibit guard and hint settings OK");
         await wait(10);
         log("WEATHER INITIAL");
         await wait(15);
-        await settings(p,()=>answer(1,false));
+        await options("下雪","飘雪特效");
         check(prop(p,"snow",true)===false,"independent globe and theatre effects");
-        await settings(p,()=>answer(0,true));
+        await options("飘雪特效");
         check(prop(p,"snow",false)===true,"restore personal effects");
-        await settings(p,()=>({canceled:true}));
         // Bedrock ramps rainLevel over time. Query the settled state, not
         // the previous weather on the first tick of the transition.
         await wait(110);
         log("WEATHER RAIN");
         await wait(35);
-        await settings(p,()=>answer(2,true));
+        await options("晴天");
         await wait(110);
         log("WEATHER CLEAR");
         await wait(35);
@@ -168,19 +207,6 @@ async function test(weatherOnly=false){
         }
         check(protectedCell({x:0,y:63,z:20})&&!protectedCell({x:384,y:64,z:61}),"guard");
         log("welcome, signboards and compass OK");
-        // Exercise the first-use picker, cancellation and a real compass click.
-        await choose([[deviceTitle,null]]);
-        check(!prop(p,"atlasDevice",""),"canceled picker saved a device");
-        p.lookAtLocation({x:.5,y:64,z:19.5});
-        await wait(3);
-        await choose([[deviceTitle,"电脑"],"星灯大地图",[mapTitles.pc,null]],true);
-        await choose(["导览设备",[deviceTitle,null]]);
-        check(prop(p,"atlasDevice","")==="pc","canceled switch changed device");
-        await zoom("pc");
-        await choose(["导览设备",[deviceTitle,"手机"],"星灯大地图",[mapTitles.phone,null]]);
-        check(prop(p,"atlasDevice","")==="phone","phone preference");
-        await zoom("phone");
-        log("first-use picker, device switch, cancel and both 14-pin forms OK");
         const east=HALLS[9][5].find(t=>t[0]==="东岭雪原")[1];
         for(const [x,kind,dest] of [[-2,"studio",HALLS[9][4][1]],[2,"snowfield",east]]){
             const sign={x,y:65,z:17};
@@ -208,11 +234,11 @@ async function test(weatherOnly=false){
                     return tile;
                 }
                 const first=await placeGlass(383,"mzc:glass_cyan");
-                await settings(p,()=>answer(0,true,false));
-                await settings(p,()=>({canceled:true}));
+                await options("材料转换");
+                await options();
                 check(p.hasTag("mzc_keep_vanilla"),"cancel changed placement preference");
                 const kept=await placeGlass(384,glass);
-                await settings(p,()=>answer(0,true,true));
+                await options("材料转换");
                 check(!p.hasTag("mzc_keep_vanilla"),"restore placement preference");
                 const last=await placeGlass(385,"mzc:glass_cyan");
                 check(first.typeId==="mzc:glass_cyan"&&kept.typeId===glass,"retroactive conversion");
@@ -234,9 +260,9 @@ async function test(weatherOnly=false){
                     return materials.every(r=>items.get(vanilla?SOURCES[r[0]]:catalogId(r))===16);
                 };
                 await until(()=>stocked(false),"three Life supply kits");
-                await settings(p,()=>answer(0,true,false));
+                await options("材料转换");
                 await until(()=>stocked(true),"restore 20 vanilla materials");
-                await settings(p,()=>answer(0,true,true));
+                await options("材料转换");
                 await until(()=>stocked(false),"restore 20 Life materials");
                 log("20 wall and CTM samples, quantities and bidirectional inventory OK");
             }
@@ -310,7 +336,7 @@ async function test(weatherOnly=false){
             const site=HALLS[8][5].find(t=>t[0]===name);
             check(site,"missing "+name);
             if(name==="圣诞水晶球")await atlas("phone",name);
-            else await choose(["圣诞水晶球",name]);
+            else await choose(["水晶球导览",name]);
             await reach(site[1],8);
             log(name+" OK");
         }

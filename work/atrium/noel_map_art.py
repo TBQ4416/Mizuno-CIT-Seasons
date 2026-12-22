@@ -105,50 +105,87 @@ class Page:
         self.close=(1471,61,82,82)
         self.chip(self.close,'×',54,RED)
 
-    def overview(self,data,ground,plots):
+    def landmarks(self,data,ground):
         self.background(ground)
         self.compass()
         mobile=self.phone
         for i,(name,x,z,*_) in enumerate(data['places']):
             px=round(42+(x+201)*943/408)
             py=round(42+(z+199)*856/374)
-            cy=py+(48 if z<=0 else -48)
+            cy=py+(52 if z<=0 else -52)
             cx=px
             if i==9:  # Glass dome, to the west of the flower-window gallery.
                 cx,cy=(141,428)
             if i==11:cy=py-39
             if i==10:cy=py+12
-            size=29 if mobile else 24
+            size=27 if mobile else 23
             width=size*len(name)+24
-            height=56 if mobile else 47
+            height=50 if mobile else 43
             self.pen.line((px,py,cx,cy),INK,9)
             self.pen.line((px,py,cx,cy),GOLD,4)
             self.pen.ellipse((px-12,py-12,px+12,py+12),GOLD,INK,4)
             area=box(cx,cy,width,height)
             self.chip(area,name,size,RED if i in (0,9,10,11) else GREEN)
             self.areas.append(box(cx,cy,width+(25 if mobile else 12),84 if mobile else 59))
-        self.head('星灯雪镇','轻触地名传送   /   手机' if mobile else '点击地名传送   /   电脑')
-        self.label(1096,278,'所在区域',31,INK)
-        self.rect((1200,246,340,68),'#e9d4aa','#c19a68',2,7)
-        self.location=(1200,246,340,68)
-        for i,plot in enumerate(plots):
-            x=1023+i*270
-            if mobile:
-                area=(1023,330+112*i,518,101)
-                self.chip(area,data['plots'][i]['name'],42,GREEN,'snowball' if i==0 else 'brick')
-                self.areas.append(area)
-                continue
-            area=(x,334,248,200)
-            self.rect(area,INK,r=5)
-            self.image.paste(plot.resize((238,131),Image.Resampling.LANCZOS),(x+5,339))
-            self.chip((x,459,248,75),data['plots'][i]['name'],33,GREEN)
-            self.areas.append(area)
-        labels=['店铺与景点','查找展品','集章册','返回导览']
-        icons=['book_normal','spyglass','nether_star','door_spruce']
-        for i,title in enumerate(labels):
-            area=(1023+(i%2)*270,562+(i//2)*105,248,90)
-            self.areas.append(self.chip(area,title,32 if mobile else 30,'#704529',icons[i]))
-        self.areas.append(self.chip((1023,784,518,99),'＋  放大所在区域',43 if mobile else 39,RED))
+        return self
+
+    def heading(self, title, icon, subtitle):
+        self.icon(1068,97,icon,78)
+        self.label(1285,86,title,48,GREEN)
+        self.label(1285,136,subtitle,24,'#785534')
+        self.close=(1461,54,85,85)
+        self.chip(self.close,'×',53,RED)
+        self.pen.line((1024,163,1541,163),'#bc9155',3)
+
+    def overview(self,data,ground):
+        self.landmarks(data,ground)
+        self.heading('星灯雪镇','map_filled','轻触地名传送  /  手机' if self.phone else '点击地名传送  /  电脑')
+        self.label(1090,202,'所在区域',28,INK)
+        self.location=(1183,173,358,58)
+        self.rect(self.location,'#ecd8af','#c19a68',2,7)
+        # Indices 12..23 mirror the script. Keep tools off the town itself.
+        rows=[
+            ('东岭雪原','snowball'),('筑梦庭院','brick'),
+            ('九馆索引','book_written'),('水晶球导览','amethyst_shard'),
+            ('搜索展品','spyglass'),('人气互动','cookie'),
+            ('集章册','nether_star'),('领取材料','bundle'),
+            ('音乐','record_cat'),('参观设置','clock_item'),
+            ('导览设备','map_filled'),('参观指南','paper')]
+        for i,(name,icon) in enumerate(rows):
+            area=(1023+(i%2)*267,245+(i//2)*92,251,78)
+            fill=GREEN if i<4 or i in (8,9) else '#704529'
+            self.areas.append(self.chip(area,name,32 if self.phone else 30,fill,icon))
+        # Context text is populated by the game, e.g. focus or theatre.
+        self.areas.append(self.chip((1023,798,251,86),'',30,'#724532'))
+        self.areas.append(self.chip((1290,798,251,86),'＋ 放大',39,RED))
+        return self
+
+    def sidebar(self,data,ground):
+        self.landmarks(data,ground)
+        self.heading('雪镇手册','book_writable','点左图地名仍可传送')
+        self.rect((1023,178,518,166),'#efdbb5','#c19a68',2,7)
+        self.note=(1034,191,496,139)
+        # Empty slots have neither a painted button nor a touch target.
+        self.areas=[(1023,361+86*i,518,74) for i in range(5)]+[
+            (1023,800,150,84),(1186,800,192,84),(1391,800,150,84)]+self.areas
+        return self
+
+    def welcome(self,ground,search=False):
+        self.background(ground)
+        self.compass()
+        if search:
+            self.heading('查找展品','spyglass','输入名称、关键词、编号或 ID')
+            self.rect((1012,188,544,700),'#efdbb5','#c19a68',2,7)
+            self.input_area=(1023,207,522,659)
+        else:
+            self.head('欢迎来雪镇','请选择适合你的地图布局')
+            for i,(name,sub,icon) in enumerate([('电脑','小巧地名牌 · 鼠标点击','map_filled'),
+                                               ('手机','较大触控范围 · 轻点地名','book_normal')]):
+                y=281+i*239
+                self.areas.append(self.chip((1030,y,503,132),name,51,GREEN if i==0 else RED,icon))
+                self.label(1282,y+174,sub,30,INK)
+            self.pen.line((1049,765,1516,765),'#bc9155',3)
+            self.label(1282,824,'可随时在「导览设备」切换',29,'#735236')
         return self
 
 

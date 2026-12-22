@@ -1,4 +1,4 @@
-"""Regression checks on the shipped 1.2.3 world and its 1.3.0 atlas edition."""
+"""Regression checks on the shipped 1.2.3 world and its 1.4.0 atlas edition."""
 from io import BytesIO
 import json
 from zipfile import ZipFile
@@ -104,7 +104,7 @@ def compare(old, new):
         SOFT+'biomes/ice_plains.client_biome.json',
         *(SOFT+d+'/mzc_town.json' for d in ['lighting','atmospherics','color_grading','fogs'])}
     for k in ('levelname.txt','level.dat'):
-        assert old.read(k).replace(b'1.2.3', b'1.3.0') == new.read(k)
+        assert old.read(k).replace(b'1.2.3', b'1.4.0') == new.read(k)
     skip = {'levelname.txt','level.dat','world_resource_packs.json',
             SOFT+'manifest.json', SOFT+'texts/zh_CN.lang', SOFT+'texts/en_US.lang',
             SOFT+'local_lighting/local_lighting.json', SOFT+'water/water.json'} | check_water(old,new)
