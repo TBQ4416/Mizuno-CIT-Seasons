@@ -80,10 +80,20 @@ await app.link(name=>name==='./catalog.js'?catalog:new vm.SyntheticModule(Object
 },{context}));
 await app.evaluate();
 const {CAT,TAKE,G,VERSION} = catalog.namespace;
-// The six hidden infested variants were the last BP-only blocks.
+// The room's exhibit pages predate the 20 terrain blocks in Life. Account
+// for them explicitly so a missing frame or another unlisted ID still fails.
+const terrainOnly = [
+  ...['birch','brick','mossy_stone_brick','nether_brick','quartz','red_nether_brick']
+    .map(material=>'ctm_'+material+'_double_slab'),
+  'ctm_chiseled_red_sandstone','ctm_chiseled_sandstone','ctm_chiseled_stone_bricks',
+  'ctm_grass_path','ctm_red_sandstone','ctm_sandstone',
+  ...['brick','cobblestone','end_stone_brick','mossy_cobblestone','mossy_stone_brick',
+    'nether_brick','red_nether_brick','stone_brick'].map(material=>'je_'+material+'_wall'),
+];
 const blockIds=fs.readdirSync(new URL('../../packs/BP/blocks/',import.meta.url))
   .filter(file=>file.endsWith('.json')).map(file=>file.slice(0,-5));
-assert.deepEqual(Object.keys(CAT).sort(),blockIds.sort());
+assert.deepEqual([...Object.keys(CAT),...terrainOnly].sort(),blockIds.sort());
+for(let i=0;i<6;i++)assert.ok(CAT['bed_'+i], 'Missing bed frame '+i);
 assert.ok(G.every(group=>group.keys.length>0&&group.id!=='je_food'));
 assert.ok(Object.keys(catalog.namespace.HINTS).every(key=>key in CAT));
 const VASES = Array.from(catalog.namespace.VASES);

@@ -4,10 +4,12 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright-core");
 
-const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas_1.2.0.html");
+const atlas = path.resolve(__dirname, "../../outputs/水野四季馆/Mizuno_Christmas_Atlas_1.2.1.html");
 
 async function test() {
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    // Keep system transport controls from pausing headless playback mid-seek.
+    const browser = await chromium.launch({channel: "chrome", headless: true,
+        args: ["--disable-features=HardwareMediaKeyHandling,MediaSessionService"]});
     try {
         const page = await browser.newPage({offline: true, viewport: {width: 1440, height: 960}});
         page.setDefaultTimeout(6000);
@@ -18,8 +20,8 @@ async function test() {
         const at = selector => page.locator(selector);
         const images = selector => at(selector).evaluateAll(list => Promise.all(list.map(img => img.decode())));
         await page.goto(pathToFileURL(atlas).href, {timeout: 30000});
-        assert.match(await page.title(), /星灯雪镇 1\.2\.0/);
-        assert.match(await at("footer").innerText(), /生活装饰 2\.5\.0/);
+        assert.match(await page.title(), /星灯雪镇 · 水野圣诞馆漫游图 1\.2\.1/);
+        assert.match(await at("footer").innerText(), /生活装饰 2\.5\.1/);
         assert.equal(await at("#hits").innerText(), "1,065");
         assert.equal(await at("#map .pin").count(), 12);
         await images("#ground, #grid img");
@@ -95,7 +97,14 @@ async function test() {
         assert.match(await at("#target").innerText(), /#628\s+打字机/);
         await at("#back").click();
         await at("#reset").click();
+        await at(".pin").filter({hasText: "雪夜书院"}).click();
+        assert.equal(await at("#song").innerText(), "《月光》");
+        await at("#preview").click();
+        await page.waitForFunction(() => !player.paused && player.currentTime > 0 &&
+            player.currentSrc === "data:audio/mpeg;base64,"+data.previews[5]);
+        assert.ok(await at("#player").evaluate(audio => Math.abs(audio.duration-20) < .1));
         await at(".pin").filter({hasText: "水晶球"}).click();
+        assert.ok(await at("#player").evaluate(audio => audio.paused));
         assert.equal(await at("#placeName").innerText(), "圣诞水晶球");
         for (const name of ["东岭雪原", "筑梦庭院"]) {
             await at(".plot-choice").filter({hasText: name}).click();

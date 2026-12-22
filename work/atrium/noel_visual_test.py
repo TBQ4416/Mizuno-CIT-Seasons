@@ -1,4 +1,4 @@
-"""Regression checks on the shipped 1.2.3 world and its 1.4.1 atlas edition."""
+"""Regression checks on the shipped 1.2.3 world and its 1.4.2 atlas edition."""
 from io import BytesIO
 import json
 from zipfile import ZipFile
@@ -6,7 +6,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from common import Image
-from noel_delivery import PREVIOUS, CANDIDATE
+from noel_delivery import PREVIOUS, CANDIDATE, LIFE_PACKS, life_files
 
 SOFT = 'resource_packs/mizuno/'
 
@@ -104,13 +104,30 @@ def compare(old, new):
         SOFT+'biomes/ice_plains.client_biome.json',
         *(SOFT+d+'/mzc_town.json' for d in ['lighting','atmospherics','color_grading','fogs'])}
     for k in ('levelname.txt','level.dat'):
-        assert old.read(k).replace(b'1.2.3', b'1.4.1') == new.read(k)
+        assert old.read(k).replace(b'1.2.3', b'1.4.2') == new.read(k)
     skip = {'levelname.txt','level.dat','world_resource_packs.json',
             SOFT+'manifest.json', SOFT+'texts/zh_CN.lang', SOFT+'texts/en_US.lang',
             SOFT+'local_lighting/local_lighting.json', SOFT+'water/water.json'} | check_water(old,new)
     skip.update({'world_behavior_packs.json','behavior_packs/guide/manifest.json',
                  'behavior_packs/guide/scripts/main.js','behavior_packs/guide/scripts/menu.js',
                  'resource_packs/score/manifest.json'})
+    # Check the newly embedded packs even when running this test without BDS.
+    remaining = {k for k in keys if k.startswith(tuple(LIFE_PACKS))}
+    for k, raw in life_files():
+        remaining.remove(k)
+        assert new.read(k) == raw, k
+        skip.add(k)
+    assert not remaining
+    data = 'behavior_packs/guide/scripts/data.js'
+    def tracks(world):
+        line, = [s for s in world.read(data).decode().splitlines() if s.startswith('export const TRACKS=')]
+        return json.loads(line.split('=',1)[1][:-1])
+    before, after = tracks(old), tracks(new)
+    assert before[5][:2] == ['orbit','致爱丽丝'] and after[5][:2] == ['orbit','月光']
+    assert before[:5] + before[6:] == after[:5] + after[6:]
+    track = 'resource_packs/score/sounds/music/seasons/orbit.ogg'
+    assert old.read(track) != new.read(track)
+    skip.update((track, data))
     peaks = {}
     for k in keys.intersection(old.namelist()) - skip:
         a, b = old.read(k), new.read(k)
@@ -130,7 +147,7 @@ def compare(old, new):
     assert len(peaks) == 89 and sum(k.startswith('mzc/') for k in peaks) == 34
     assert (peaks['sea_lantern_soft_mers.png'] < peaks['lantern_soft_mers.png'] <
             peaks['mzc/cit_lantern_0_soft_mer.png'] < peaks['mzc/cit_torch_flame_soft_mer.png'] < 160)
-    print('World unchanged outside guide and visuals. 89 light masks, water, weather and celestial cycle OK.')
+    print('Life, library and unchanged other recordings OK. 89 light masks, water, weather and celestial cycle OK.')
 
 
 if __name__ == '__main__':

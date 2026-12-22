@@ -79,6 +79,30 @@ def check_hoe_attachables(kind, rp):
         check((tex + ".png" in rp) == (kind == "Life"), f"Unexpected sprite ownership {mat}")
 
 
+def check_bed_trim(rp, terrain):
+    from PIL import Image
+
+    entity = json.loads(rp["entity/bed_trim.entity.json"])["minecraft:client_entity"]["description"]
+    name = "controller.render.mzc.bed_trim"
+    rc = json.loads(rp["render_controllers/mzc_bed_trim.render_controllers.json"])["render_controllers"][name]
+    check(entity["render_controllers"] == [name] and rc["materials"] == [{"*": "Material.default"}]
+          and entity["materials"]["default"] == "entity_alphatest_change_color", "Missing bed frame tint material")
+    # Tint the fitted surround once, independent of its orientation and the native bedding.
+    tint = rc["color"]
+    check(0.8 <= tint["r"] == tint["g"] == tint["b"] < 1 and tint["a"] == 1
+          and not {"overlay_color", "light_color_multiplier", "ignore_lighting"}.intersection(rc),
+          "Bed frame tint must be neutral and retain normal lighting")
+    check(rc["textures"] == ["Array.bed_textures[q.property('mzc:form')]"], "Bed frame texture selector")
+    textures = rc["arrays"]["textures"]["Array.bed_textures"]
+    check(len(textures) == 6, "Missing bed frame variants")
+    for index, ref in enumerate(textures):
+        path = entity["textures"][ref.removeprefix("Texture.")]
+        check([path] == terrain[f"mzc_cit_bed_{index}"]["textures"], f"Wrong bed frame texture {index}")
+        # USE_COLOR_MASK takes the strength of the tint from the texture alpha.
+        with Image.open(io.BytesIO(rp[path + ".png"])) as image:
+            check(image.convert("RGBA").getchannel("A").getextrema() == (255, 255), f"Bed frame mask {index}")
+
+
 def audit(kind, bp, rp):
     check_hoe_attachables(kind, rp)
     blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
@@ -133,6 +157,7 @@ def audit(kind, bp, rp):
     actual = len(ids), len(sources), len(recipes)
     check(actual == expected[kind], f"{kind} blocks, materials, recipes: {actual}")
     if kind in ("CIT", "Life"):
+        check_bed_trim(rp, terrain)
         catalog = json.loads(bp["item_catalog/crafting_item_catalog.json"])["minecraft:crafting_items_catalog"]
         decor = unique((i for c in catalog["categories"] for g in c["groups"] for i in g["items"]), "catalog entry")
         check(len(decor) == 881 and decor <= ids, "Creative inventory lost CIT decorations")

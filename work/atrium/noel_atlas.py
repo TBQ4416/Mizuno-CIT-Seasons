@@ -13,7 +13,7 @@ from noel_migrate import TARGETS
 from noel_score import DIR, SCORE, playlist
 
 BASE_ATLAS = OUT/'Mizuno_Christmas_Atlas.html'
-FILE = OUT/'Mizuno_Christmas_Atlas_1.2.0.html'
+FILE = OUT/'Mizuno_Christmas_Atlas_1.2.1.html'
 # Orthographic bounds in world blocks. North is up. Unit grid lines project
 # to pixels at multiples of six, with each block centre three pixels inside.
 BOUNDS = (-201, -199, 408, 374)
@@ -23,12 +23,15 @@ CENTRES = [(0, 0), (-96, -96), (0, -96), (96, -96), (96, 0),
 
 # Start at the pickup, the port refrain, or the first full round of the canon.
 PREVIEW_START = dict(bloom=1.45, moss=1.8, tide=28.45, crumb=.75, amber=.75,
-                     orbit=.65, linen=1.95, wool=6.9, azure=1.3, draft=23.95)
+                     orbit=0, linen=1.95, wool=6.9, azure=1.3, draft=23.95)
 
 
-def preview(slug):
+def preview(slug, title):
     """An embedded 20-second excerpt. Keep the world audio untouched."""
+    import soundfile as sf
     track = SCORE/'sounds/music/seasons'/f'{slug}.ogg'
+    with sf.SoundFile(track) as source:
+        assert source.title == title, f'Rebuild {slug}.ogg before exporting the atlas'
     clip = subprocess.run([
         imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-ss', str(PREVIEW_START[slug]),
         '-i', str(track), '-t', '20', '-map_metadata', '-1',
@@ -139,7 +142,14 @@ def catalog(original, redraw=False):
 
     halls = data['HALLS']
     locations = {name: dest for h in halls for name, dest, _ in h[5]}
-    assert data['TRACKS'] == playlist() == original['tracks']
+    assert data['TRACKS'] == playlist()
+    # A new arrangement keeps the district's event ID. Only reuse excerpts
+    # whose playlist entry still matches the archived one.
+    previews = []
+    for track, old, clip in zip(data['TRACKS'], original['tracks'], original['previews'], strict=True):
+        slug, title, _ = track
+        assert slug == old[0]
+        previews.append(preview(slug, title) if redraw or track != old else clip)
     places = []
     for i, (x, z) in enumerate(CENTRES):
         h = halls[i]
@@ -166,7 +176,7 @@ def catalog(original, redraw=False):
     return dict(bounds=BOUNDS, townfolk=townfolk(None if redraw else original['townfolk']),
                 plots=plots, halls=[a[0] for a in halls[:9]], places=places,
                 tracks=data['TRACKS'], categories=data['CATEGORIES'], items=rows, notes=data['NOTES'],
-                previews=[preview(track[0]) for track in data['TRACKS']] if redraw else original['previews'])
+                previews=previews)
 
 
 def document(data, jpeg, movie):

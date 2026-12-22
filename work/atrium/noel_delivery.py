@@ -21,16 +21,17 @@ from noel import BASE_TOWN, DIR, SCORE, TITLE, restore_town
 import noel_furnish
 from noel_guide import build_guide
 from noel_climate import ICE_PLAINS, snow_preset, winterize, check_biomes
-from noel_score import WORLD_ENGINE, SCORE_VERSION
+from noel_score import BOOK, WORLD_ENGINE, SCORE_VERSION
 from noel_timing import SECONDS
 from inspectdb import assess, get, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
 ROOM_BASE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
 PREVIOUS = OUT/'Mizuno_Christmas_1.2.3.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.4.1.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.4.2.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.4.1'
+WORLD_TITLE = TITLE+' 1.4.2'
+LIBRARY = 'sounds/music/seasons/orbit.ogg'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
@@ -216,26 +217,43 @@ def actual(world):
         assert not any(k.startswith((b'~local_player',b'player_',b'ServerPlayer')) for k in db.keys())
 
 
+def life_files():
+    with zipfile.ZipFile(LIFE) as addon:
+        for prefix, name in LIFE_PACKS.items():
+            with zipfile.ZipFile(io.BytesIO(addon.read(name))) as pack:
+                for k in pack.namelist():
+                    if not k.endswith('/'):
+                        yield prefix+k, pack.read(k)
+
+
+def refresh_guide():
+    # Render after restoring archived audio, before building the menu and atlas.
+    from noel_music import render
+    song = BOOK[5]
+    assert song.slug == 'orbit'
+    render(song, 5, (SCORE/LIBRARY).parent, DIR, TITLE)
+    return build_guide()
+
+
 def archive(layout, interior):
     noel_materials.build()
-    build_guide()
+    refresh_guide()
     pack_prepared(layout, interior)
 
 
 def refresh_decor(layout, interior):
     """Migrate a private copy of the shipping template, never a player save."""
     assert sha(BASE_TOWN) == 'c8dc2e91637b8fdf5a633d8987e378830d50df79b04ef89bd0e8d367d100edf4'
-    # Recover the unchanged district recordings and install the new concert below.
+    # Recover old recordings before replacing only the concert and the library.
     with zipfile.ZipFile(BASE_TOWN) as base:
         for key in base.namelist():
             if key.startswith('resource_packs/score/sounds/') and not key.endswith('/'):
                 target = SCORE/key.removeprefix('resource_packs/score/')
-                if not target.exists():
-                    save(target, base.read(key))
+                save(target, base.read(key))
         assert (DIR/'recital.ogg').is_file(), 'Run noel_concert.py to generate the ballroom track first'
         assert (DIR/'recital.ogg').read_bytes() != base.read('resource_packs/score/sounds/music/seasons/recital.ogg')
     noel_materials.build()
-    guide = build_guide()
+    guide = refresh_guide()
     refs = {'world_'+layer+'_packs.json':pack_refs(layer) for layer in PACKS}
     prefixes = ('behavior_packs/guide/', *LIFE_PACKS, 'resource_packs/mizuno/', 'db/')
     with zipfile.ZipFile(BASE_TOWN) as old, TemporaryDirectory(dir=DIR) as tmp:
@@ -254,7 +272,7 @@ def refresh_decor(layout, interior):
         noel_ballroom.apply(w, interior)
         score = {f'resource_packs/score/{k}': p for p,k in archiveTree(SCORE)}
         for key in old.namelist():
-            if key.startswith('resource_packs/score/sounds/music/') and not key.endswith('recital.ogg'):
+            if key.startswith('resource_packs/score/sounds/music/') and not key.endswith(('recital.ogg', LIBRARY)):
                 assert score[key].read_bytes() == old.read(key), key
         keep = {k for k in old.namelist() if not k.startswith(prefixes) and
                 k not in refs and k not in score and k not in ('level.dat','levelname.txt')}
@@ -265,10 +283,7 @@ def refresh_decor(layout, interior):
         files.extend(database_files(w))
         files.extend((js(stack).encode(), path) for path, stack in refs.items())
         files.extend((p, prefixes[0]+k) for p,k in archiveTree(guide))
-        with zipfile.ZipFile(LIFE) as addon:
-            for prefix, name in LIFE_PACKS.items():
-                with zipfile.ZipFile(io.BytesIO(addon.read(name))) as pack:
-                    files.extend((pack.read(k), prefix+k) for k in pack.namelist() if not k.endswith('/'))
+        files.extend((raw, key) for key, raw in life_files())
         with zipfile.ZipFile(noel_materials.FILE) as pack:
             files.extend((pack.read(k), 'resource_packs/mizuno/'+k) for k in pack.namelist())
         zipfiles(files, CANDIDATE)
@@ -339,7 +354,7 @@ def winter():
 
 
 def refresh_template(interior=None):
-    """Keep the town database, media and Life intact on guide updates."""
+    """Keep the town database and other recordings intact on guide updates."""
     if interior is None:
         source = PREVIOUS
         assert sha(source) == '9ee4df0a65577e9495f8d8ccd4e04a9a5e674f73327e3e1fa0857fd7d27b619c'
@@ -354,10 +369,11 @@ def refresh_template(interior=None):
         save(DIR/'recital.ogg', old.read('resource_packs/score/sounds/music/seasons/recital.ogg'))
         prefix = 'resource_packs/mizuno/'
         noel_materials.build(old)
-        guide = build_guide()
+        guide = refresh_guide()
         refs = pack_refs('resource')
         check_upgrade(json.loads(old.read('world_resource_packs.json')), refs)
         patch = {'levelname.txt': WORLD_TITLE, 'world_resource_packs.json': js(refs)}
+        patch.update(life_files())
         with zipfile.ZipFile(noel_materials.FILE) as pack:
             patch.update({prefix+k:pack.read(k) for k in pack.namelist()})
         refs = pack_refs('behavior')
@@ -366,14 +382,16 @@ def refresh_template(interior=None):
         for name in ('manifest.json','scripts/atlas.js','scripts/main.js','scripts/menu.js'):
             patch['behavior_packs/guide/'+name] = (guide/name).read_bytes()
         for path, key in archiveTree(SCORE):
-            if key == 'manifest.json' or key.startswith(('ui/', 'textures/mzc_atlas/')):
+            if key in ('manifest.json', LIBRARY) or key.startswith(('ui/', 'textures/mzc_atlas/')):
                 patch['resource_packs/score/'+key] = path.read_bytes()
+        data = 'behavior_packs/guide/scripts/data.js'
+        patch[data] = (guide/'scripts/data.js').read_bytes()
+        changes = (b'export const TRACKS=',)
         if interior is not None:
-            data = 'behavior_packs/guide/scripts/data.js'
-            patch[data] = (guide/'scripts/data.js').read_bytes()
-            def route(raw):
-                return [s for s in raw.split(b'\n') if not s.startswith((b'export const COLUMNS=', b'export const MEALS='))]
-            assert route(old.read(data)) == route(patch[data])
+            changes += (b'export const COLUMNS=', b'export const MEALS=')
+        def route(raw):
+            return [s for s in raw.splitlines() if not s.startswith(changes)]
+        assert route(old.read(data)) == route(patch[data])
         with TemporaryDirectory(dir=DIR) as tmp:
             folder = Path(tmp)
             save(folder/'level.dat', old.read('level.dat'))
@@ -390,10 +408,12 @@ def refresh_template(interior=None):
                 noel_ballroom.apply(folder, interior)
                 patch.update({k: raw for raw,k in database_files(folder)})
                 assert 'db/CURRENT' in patch
-        exclude = (prefix,) if interior is None else (prefix, 'db/')
+        exclude = (prefix, *LIFE_PACKS)
+        if interior is not None:
+            exclude += ('db/',)
         keep = {k for k in old.namelist() if k not in patch and not k.startswith(exclude)}
         if interior is None:
-            assert 'db/CURRENT' in keep and 'behavior_packs/guide/scripts/data.js' in keep
+            assert 'db/CURRENT' in keep and 'resource_packs/score/'+LIBRARY in patch
         with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
             for k in sorted(keep):
                 new.writestr(copy(old.getinfo(k)), old.read(k))
