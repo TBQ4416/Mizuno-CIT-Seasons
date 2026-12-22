@@ -10,6 +10,9 @@ CURTAIN = 64  # first two bars, concurrent with the music
 ENCORE = 80
 
 
+EVENT = 'seasons:ballroom'
+
+
 def music():
     import soundfile as sf
     source = DIR / 'recital.ogg'
@@ -21,9 +24,15 @@ def music():
     save(SCORE/'sounds/music/seasons/recital.ogg', source.read_bytes())
     path = SCORE/'sounds/sound_definitions.json'
     doc = read(path)
-    doc['sound_definitions']['seasons.music.recital'] = dict(
-        category='music', sounds=[dict(name='sounds/music/seasons/recital',
-                                       stream=True, load_on_low_memory=True, volume=1.0)])
+    events = doc['sound_definitions']
+    events.pop('seasons.music.recital', None)
+    for event in events.values():
+        for sound in event['sounds']:
+            if isinstance(sound, dict):
+                sound.pop('load_on_low_memory', None)
+    doc['format_version'] = '1.26.50'
+    events[EVENT] = dict(category='record', sounds=[
+        dict(name='sounds/music/seasons/recital', stream=True, is3D=False, volume=1.0)])
     save(path, doc)
 
 
@@ -110,5 +119,11 @@ def program():
 
 def install(folder):
     music()
+    # Track the real-time stream in the server API, including seeks and cancellation.
+    save(folder/'sounds/sound_definitions.json', {
+        'format_version': '1.26.70',
+        'minecraft:server_sound_definitions': [
+            {'sound_event_name': EVENT, 'duration_info': {'mode': 'real_time', 'seconds': SECONDS}}
+        ]})
     show = program()
     save(folder/'scripts/scoreboard.js', 'export const SCORE='+js(show)+';\n')

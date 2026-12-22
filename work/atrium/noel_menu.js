@@ -16,19 +16,19 @@ kits.unshift(
 import {WeatherType} from "@minecraft/server";
 import {SOURCES} from "./data.js";
 import {snowfield} from "./visit.js";
-import {inHall, perform, phase, leaveHall} from "./show.js";
+import {inHall, perform, phase, theatreGain} from "./show.js";
 import {feedbackTag} from "./quiet.js";
 
 async function theatreVolume(p){
     const form=new ModalFormData().title("雪幕剧场 · 音量")
-        .slider("本人的音乐音量 · 0 为静音",0,100,{defaultValue:volume(p),valueStep:5})
+        .slider("本人的音乐音量 · 0 为静音\n舞曲使用游戏的唱片音量",0,100,{defaultValue:volume(p),valueStep:5})
         .submitButton("保存");
     const r=await form.show(p);
     if(!p.isValid||r.canceled)return;
     const level=Number(r.formValues[0]);
     put(p,"volume",level);
-    if(!level)leaveHall(p);
-    tell(p,level?"剧场将在下次开演时使用 "+level+"% 的音量。":"已静音，仍可参加舞会。");
+    theatreGain(p);
+    tell(p,level?"音乐音量 "+level+"% · 舞曲另受唱片音量控制。":"已静音，仍可参加舞会。");
 }
 
 export async function main(p,focus=0){
@@ -54,7 +54,7 @@ export async function main(p,focus=0){
     rows.push(["材料与互动用品","bundle",kit]);
     if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
     rows.push(["参观设置\n天气、时间、提示与方块转换","clock_item",settings],["初次参观指南","paper",guide]);
-    const body=theatre?"§6雪幕剧场§r · 圣诞舞会精华版 · 含合幕 2 分 28 秒。点「播放音乐」或入口播放牌，走进舞池和舞伴一起跳。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
+    const body=theatre?"§6雪幕剧场§r · 圣诞舞会精华版 · 含合幕 2 分 28 秒。点「播放音乐」或入口播放牌，走进舞池和舞伴一起跳。\n§7听不到舞曲时，请检查下方音乐音量及游戏的唱片音量。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
         HALLS[n][1]+(building&&p.location.z< -96?"东岭雪原":HALLS[n][0])+"§r  ·  潜行用指南针点方块，"+(building?"返回原处。":"前往筑梦庭院。");
     return choose(p,"水野圣诞馆 · 星灯雪镇",body,rows);
 }

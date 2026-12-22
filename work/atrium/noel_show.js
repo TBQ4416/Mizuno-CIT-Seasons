@@ -6,7 +6,10 @@ import {dance} from "./life.js";
 
 const dirty="seasons:curtain_pending";
 const locations=SCORE.cells.map(([x,y,z])=>({x,y,z}));
-const audible=new Set();
+// Give each guest a separate, non-spatial performance on the record channel.
+// The district music player may be paused or fading when a sign is clicked.
+const track="seasons:ballroom";
+const audible=new Map();
 let job, timer, materials;
 const secondsPerTick=.05;
 const note=(p,s)=>p.onScreenDisplay.setActionBar("§6圣诞舞会 §r· "+s);
@@ -54,8 +57,41 @@ function finish(){
 }
 function silence(){
     dance();
-    for(const p of audience())if(audible.has(p.id))p.stopMusic();
-    audible.clear();
+    for(const id of audible.keys())stopTrack(id);
+}
+function stopTrack(id){
+    const sound=audible.get(id);
+    if(!sound)return;
+    audible.delete(id);
+    try{sound.stop();}catch(e){console.warn("[Snow theatre] stop: "+String(e));}
+}
+function syncTrack(p,retry=true){
+    if(!job||job.phase!==1||!p.isValid||!inside(p))return;
+    const id=p.id;
+    try{
+        const volume=gain(p);
+        if(volume<=0){stopTrack(id);return;}
+        const current=audible.get(id);
+        if(current){current.setVolume(volume);return;}
+        const seconds=Math.max(0,(Date.now()-job.wall)/1000);
+        if(seconds>=SCORE.durations[1]*secondsPerTick)return;
+        const sound=p.playSound(track,{volume});
+        if(!sound)throw Error("No sound instance");
+        audible.set(id,sound);
+        if(seconds>.1)sound.seekTo(seconds);
+    }catch(e){
+        stopTrack(id);
+        // One guest's audio failure must not interrupt the rest of the room.
+        if(retry){
+            const show=job;
+            system.runTimeout(()=>{
+                if(job===show&&!audible.has(id))syncTrack(p,false);
+            },4);
+        }else{
+            console.warn("[Snow theatre] playback: "+String(e));
+            if(p.isValid)note(p,"舞曲未启动，请用指南针打开音乐音量重试。");
+        }
+    }
 }
 function reset(){
     silence();
@@ -66,10 +102,8 @@ function beginSong(){
     job.wall=Date.now();
     dance(0);
     for(const p of audience()){
-        if(gain(p)<=0){note(p,"已静音 · 仍可走进舞池");continue;}
-        p.stopMusic();
-        p.playMusic("seasons.music.recital",{volume:gain(p),loop:false,fade:0});
-        audible.add(p.id);
+        if(gain(p)<=0){note(p,"舞曲已静音 · 用指南针调高音乐音量即可加入");continue;}
+        syncTrack(p);
         note(p,"§fAll I Want for Christmas Is You §7· 走进舞池吧！");
     }
 }
@@ -139,13 +173,16 @@ function advance(){
     }
 }
 export function enterHall(p){
-    if(audible.has(p.id))return;
     p.stopMusic();
     if(!job&&world.getDynamicProperty(dirty))startJob(restoring);
+    if(job?.phase===1&&!audible.has(p.id))syncTrack(p);
     note(p,job?"舞会进行中 · 欢迎加入，谢幕后可重新点播":"点入口播放牌或用指南针开场 · 可自由走进舞池");
 }
 export function leaveHall(p){
-    if(audible.delete(p.id))p.stopMusic();
+    stopTrack(p.id);
+}
+export function theatreGain(p){
+    syncTrack(p);
 }
 export function perform(p,stop=false){
     if(!p.isValid||!inside(p))return;

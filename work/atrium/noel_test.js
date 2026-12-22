@@ -7,7 +7,7 @@ import {CATALOG,EXTRA,HALLS,PANELS,SOURCES,TRACKS} from "./data.js";
 import {catalogId,findRows,main,settings} from "./menu.js";
 import {COMPASS,count,here,marks,memory,prop,protectedCell,recent,listen,exitCoda,LISTEN,testSong,volume} from "./visit.js";
 
-import {phase,perform,playedFrames} from "./show.js";
+import {phase,perform,playedFrames,testTrack,theatreGain} from "./show.js";
 import {SCORE} from "./scoreboard.js";
 import {LOCALS,DANCERS,BALLROOM,danceMode} from "./streets.js";
 
@@ -326,7 +326,13 @@ async function test(weatherOnly=false){
         await wait(18);
         const couples=()=>residents().filter(m=>variant(m)>=58&&variant(m)<70);
         const quiet=()=>phase()===-1&&!dancers().length&&!couples().length;
-        check(quiet(),"automatic playback");
+        check(quiet()&&!testTrack(p),"automatic playback");
+        function liveTrack(){
+            const sound=testTrack(p);
+            check(sound?.soundEventId==="seasons:ballroom"&&sound.recipient?.id===p.id,"ballroom sound recipient");
+            check(sound.durationInfo?.duration===SCORE.durations[1]/20&&sound.durationInfo.isActive,"live ballroom sound");
+            return sound;
+        }
         const sign={x:3,y:71,z:-158};
         const checkSet=(state,name)=>{
             for(let n=0;n<state.length;n++){
@@ -342,17 +348,32 @@ async function test(weatherOnly=false){
         await wait(3);
         await use(0,sign,Direction.South);
         check(phase()===1&&couples().length===12&&dancers().length===4,"play sign and opening cast");
+        const opening=liveTrack();
         const initial=couples().map(a=>[a,a.location,a.getRotation().y]);
         await wait(53);
         const moved=initial.filter(([a,at,angle])=>a.isValid&&
             Math.hypot(a.location.x-at.x,a.location.z-at.z)>.15&&
             Math.abs((a.getRotation().y-angle+540)%360-180)>5);
         check(moved.length>=8,"moving and turning partners "+moved.length);
+        const beforeMute=opening.durationInfo.getPlaybackPosition(), level=volume(p);
+        check(beforeMute>1,"opening track did not advance");
+        p.setDynamicProperty("seasons:volume",0);
+        theatreGain(p);
+        check(!testTrack(p)&&!opening.durationInfo.isActive,"mute did not stop the original sound");
+        await wait(5);
+        p.setDynamicProperty("seasons:volume",level);
+        theatreGain(p);
+        const resumed=liveTrack();
+        check(resumed.id!==opening.id&&resumed.durationInfo.getPlaybackPosition()>=beforeMute,"resume missed the beat");
         perform(p,true);
+        check(!testTrack(p)&&!resumed.durationInfo.isActive,"cancel did not stop sound");
+        log("sign, live stream, mute, synced resume and cancel OK");
         await until(quiet,"cancel and clear both casts");
         checkSet(state,"interrupted curtain reset");
         await choose(["播放音乐"]);
         await until(()=>phase()===1,"ballroom restart");
+        const encore=liveTrack();
+        check(encore.id!==resumed.id&&encore.durationInfo.getPlaybackPosition()<1,"menu playback restart");
         const musicStart=system.currentTick, wallStart=Date.now();
         const elapsed=()=>Math.max(system.currentTick-musicStart,Math.floor((Date.now()-wallStart)/50));
         async function waitForMusic(seconds){
@@ -372,6 +393,10 @@ async function test(weatherOnly=false){
         for(const seconds of [16,45,82,125,141]){
             await waitForMusic(seconds);
             check(phase()===1,"song at "+seconds);
+            const audio=liveTrack();
+            const position=audio.durationInfo.getPlaybackPosition();
+            check(audio.id===encore.id&&Math.abs(position-seconds)<2,"sound progress "+position+" at "+seconds);
+            log("sound instance "+audio.id+" at "+position.toFixed(2)+"s");
             while(frame<playedFrames())merge(SCORE.runs[1][frame++][1]);
             checkSet(state,"stage and lamps at "+seconds+"s");
             const group=dancers(), dance= danceMode(seconds*20), mode=dance===3?0:dance===4?1:dance;
@@ -393,6 +418,7 @@ async function test(weatherOnly=false){
         await waitForMusic(SCORE.durations[1]/20);
         await until(quiet,"final curtain and both casts dismissed");
         checkSet(SCORE.base,"final reset");
+        check(!testTrack(p)&&!encore.durationInfo.isActive,"music after curtain call");
         check(!world.getDynamicProperty("seasons:curtain_pending"),"unclean exit");
         await choose(["九馆地图","银湾渔港","到达展区入口"]);
         await reach(HALLS[2][4][1],2);

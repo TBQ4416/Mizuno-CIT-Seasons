@@ -25,10 +25,10 @@ from noel_timing import SECONDS
 from inspectdb import assess, get, openCopy, sub
 from deliver import archiveTree, zipfiles, checkzip
 
-PREVIOUS = OUT/'Mizuno_Christmas_1.2.0.mcworld'
-FILE = OUT/'Mizuno_Christmas_1.2.1.mcworld'
+PREVIOUS = OUT/'Mizuno_Christmas_1.2.1.mcworld'
+FILE = OUT/'Mizuno_Christmas_1.2.2.mcworld'
 CANDIDATE = DIR/FILE.name
-WORLD_TITLE = TITLE+' 1.2.1'
+WORLD_TITLE = TITLE+' 1.2.2'
 BETA_FLAGS = {'gametest', 'experiments_ever_used', 'saved_with_toggled_experiments'}
 LIFE_VERSION = '.'.join(map(str, reference(BP)['version']))
 LIFE = ROOT/'dist'/f'Mizuno_Life_{LIFE_VERSION}.mcaddon'
@@ -143,6 +143,8 @@ def run_lab(world, task):
                              'const res=await globalThis.noelChoose(p,title,rows);', 1))
     visit = scripts/'visit.js'
     save(visit, visit.read_text('utf8')+'\nexport const testSong=p=>runtime(p).song;\n')
+    show = scripts/'show.js'
+    save(show, show.read_text('utf8')+'\nexport const testTrack=p=>audible.get(p.id);\n')
     main = scripts/'main.js'
     save(main, main.read_text('utf8')+'\nimport "./noel_test.js";\n')
     shutil.copyfile(D/'noel_test.js', scripts/'noel_test.js')
@@ -333,36 +335,75 @@ def winter():
 
 
 def retexture():
-    """Refresh the town's pack without rebaking its terrain or soundtrack."""
+    """Preview a regenerated soft layer on the current release without rebuilding its music."""
     noel_materials.build()
     prefix = 'resource_packs/mizuno/'
     refs = 'world_resource_packs.json'
     expected = pack_refs('resource')
-    assert sha(PREVIOUS) == '242ca5a60c17c56e0be26b567fb0ab5d7cb600f2d97eeed5727374588ef07e00'
-    with zipfile.ZipFile(PREVIOUS) as old, zipfile.ZipFile(noel_materials.FILE) as pack:
+    with zipfile.ZipFile(FILE) as old, zipfile.ZipFile(noel_materials.FILE) as pack:
         check_upgrade(json.loads(old.read(refs)), expected)
-        changed = {refs, 'levelname.txt', 'level.dat'}
-        keep = {k for k in old.namelist() if not k.startswith(prefix) and k not in changed}
-        with TemporaryDirectory(dir=DIR) as tmp:
-            folder = Path(tmp)
-            save(folder/'level.dat', old.read('level.dat'))
-            n = nbt(folder/'level.dat')
-            assert n['LevelName'] == old.read('levelname.txt').decode() == TITLE+' 1.2.0'
-            n['LevelName'] = nb.String(WORLD_TITLE)
-            write_level(folder, n)
-            level_data = (folder/'level.dat').read_bytes()
+        keep = {k for k in old.namelist() if not k.startswith(prefix) and k != refs}
         assert 'db/CURRENT' in keep and prefix+'manifest.json' in old.namelist()
         with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
             for k in sorted(keep):
                 new.writestr(copy(old.getinfo(k)), old.read(k))
             new.writestr(copy(old.getinfo(refs)), js(expected))
-            new.writestr(copy(old.getinfo('levelname.txt')), WORLD_TITLE)
-            new.writestr(copy(old.getinfo('level.dat')), level_data)
             for k in pack.namelist():
                 info = zipfile.ZipInfo(prefix+k, pack.getinfo(k).date_time)
                 new.writestr(info, pack.read(k), zipfile.ZIP_DEFLATED)
         with zipfile.ZipFile(CANDIDATE) as new:
-            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | changed
+            assert {k for k in new.namelist() if not k.startswith(prefix)} == keep | {refs}
+            assert all(old.read(k) == new.read(k) for k in keep)
+
+
+def refresh_music():
+    """Patch the shipped template. Preserve the stage, Ogg streams and soft visuals byte for byte."""
+    assert sha(PREVIOUS) == '48017a115428d8940598bb26dfaaa8e79260a1994a6eeb1367c305a6dc533056'
+    with zipfile.ZipFile(PREVIOUS) as old:
+        # Use the recordings and bindings from this exact release, even on a clean build.
+        for key in old.namelist():
+            if key.startswith('resource_packs/score/sounds/') and not key.endswith('/'):
+                save(SCORE/key.removeprefix('resource_packs/score/'), old.read(key))
+        save(DIR/'recital.ogg', old.read('resource_packs/score/sounds/music/seasons/recital.ogg'))
+        # Use the exact shipped materials as the comparison pack. The music fix
+        # must not regenerate textures when the material compiler evolves.
+        prefix = 'resource_packs/mizuno/'
+        with zipfile.ZipFile(noel_materials.FILE, 'w', zipfile.ZIP_DEFLATED) as soft:
+            for key in old.namelist():
+                if key.startswith(prefix):
+                    soft.writestr(key[len(prefix):], old.read(key))
+        guide = build_guide()
+        patch = {'levelname.txt': WORLD_TITLE}
+        for layer in PACKS:
+            refs = 'world_'+layer+'_packs.json'
+            expected = pack_refs(layer)
+            check_upgrade(json.loads(old.read(refs)), expected)
+            patch[refs] = js(expected)
+        for root, directory, paths in [
+                ('behavior_packs/guide/', guide, ('manifest.json', 'sounds/sound_definitions.json',
+                                                   'scripts/show.js', 'scripts/menu.js', 'scripts/visit.js')),
+                ('resource_packs/score/', SCORE, ('manifest.json', 'sounds/sound_definitions.json'))]:
+            for key in paths:
+                patch[root+key] = (directory/key).read_bytes()
+        keep = set(old.namelist()) - patch.keys() - {'level.dat'}
+        with TemporaryDirectory(dir=DIR) as tmp:
+            folder = Path(tmp)
+            save(folder/'level.dat', old.read('level.dat'))
+            n = nbt(folder/'level.dat')
+            assert n['LevelName'] == old.read('levelname.txt').decode() == TITLE+' 1.2.1'
+            n['LevelName'] = nb.String(WORLD_TITLE)
+            write_level(folder, n)
+            level_data = (folder/'level.dat').read_bytes()
+        assert 'db/CURRENT' in keep
+        patch['level.dat'] = level_data
+        with zipfile.ZipFile(CANDIDATE, 'w', zipfile.ZIP_DEFLATED) as new:
+            for k in sorted(keep):
+                new.writestr(copy(old.getinfo(k)), old.read(k))
+            for k, raw in patch.items():
+                info = copy(old.getinfo(k)) if k in old.NameToInfo else zipfile.ZipInfo(k, (2026,12,22,0,0,0))
+                new.writestr(info, raw, zipfile.ZIP_DEFLATED)
+        with zipfile.ZipFile(CANDIDATE) as new:
+            assert set(new.namelist()) == keep | patch.keys()
             assert all(old.read(k) == new.read(k) for k in keep)
             print('Preserved', len(keep), 'other files in town', flush=True)
 
@@ -380,6 +421,7 @@ def quality(path):
     import soundfile as sf
     import numpy as np
     from noel_score import playlist
+    from noel_program import EVENT
     with zipfile.ZipFile(path) as z:
         names = set(z.namelist())
         assert names == set(k for k in names if '/builder/' not in k and '/noel_test' not in k)
@@ -453,7 +495,8 @@ def quality(path):
         assert 'export const TRACKS='+js(playlist())+';' in guide and '水晶球观景台' in guide
         tracks = {}
         for tag, title, _ in [*playlist(), ('coda', None, None), ('recital', None, None)]:
-            cfg = defs['seasons.music.'+tag]['sounds'][0]
+            event = EVENT if tag == 'recital' else 'seasons.music.'+tag
+            cfg = defs[event]['sounds'][0]
             assert cfg['stream']
             raw = z.read('resource_packs/score/'+cfg['name']+'.ogg')
             wave, rate = sf.read(io.BytesIO(raw), dtype='float32')
@@ -465,6 +508,12 @@ def quality(path):
                 with sf.SoundFile(io.BytesIO(raw)) as track:
                     assert track.title == title
             if tag == 'recital':
+                assert defs[event]['category'] == 'record' and cfg['is3D'] is False
+                assert cfg['name'] == 'sounds/music/seasons/recital'
+                assert event in z.read('behavior_packs/guide/scripts/show.js').decode()
+                meta = doc('behavior_packs/guide/sounds/sound_definitions.json')
+                assert meta['minecraft:server_sound_definitions'] == [{
+                    'sound_event_name': event, 'duration_info': {'mode': 'real_time', 'seconds': SECONDS}}]
                 assert len(wave) == SECONDS*rate and raw == (DIR/'recital.ogg').read_bytes()
                 assert '雪幕剧场' in z.read('behavior_packs/guide/scripts/data.js').decode()
             tracks[sha(raw)] = len(wave)/rate
@@ -528,5 +577,6 @@ if __name__ == '__main__':
     restore_town()
     layout = noel_ballroom.arrange()
     for task in sys.argv[1:]:
-        {'test':lambda: test_candidate('test'), 'pack':lambda: archive(layout), 'retexture':retexture, 'decor':lambda: refresh_decor(layout),
+        {'test':lambda: test_candidate('test'), 'pack':lambda: archive(layout), 'music':refresh_music,
+         'retexture':retexture, 'decor':lambda: refresh_decor(layout),
          'winter':winter, 'weather':lambda: test_candidate('weather'), 'check':reopen}[task]()
