@@ -105,9 +105,39 @@ def check_bed_trim(bp, rp, terrain):
               f"Missing bed frame materials {index}")
 
 
+def check_cit_placement(kind, bp, blocks):
+    included = kind in ("CIT", "Life")
+    for script in ("mount", "heading"):
+        check((f"scripts/{script}.js" in bp) == included, f"{kind} placement script {script}")
+    if kind == "CIT":
+        deps = json.loads(bp["manifest.json"])["dependencies"]
+        check([d["version"] for d in deps if d.get("module_name") == "@minecraft/server"] == ["2.12.0"],
+              "Standalone CIT requires stable Script API 2.12.0")
+
+    count = 0
+    for block in blocks:
+        desc, components = block["description"], block["components"]
+        name = desc["identifier"]
+        # 3D grasses also have mzc:turn. Only CIT uses the placement component.
+        states = desc.get("states", {})
+        traits = desc.get("traits", {})
+        axis = traits.get("minecraft:multi_block", {}).get("direction")
+        free = ("mzc:turn" in states and not name.startswith("mzc:je_")
+                and axis in (None, "up", "down") and "mzc:shutters" not in components)
+        # The horizontal lantern uses mount only to choose between wall and ceiling.
+        mounted = free or name in {"mzc:lantern_0", "mzc:lantern_0_top"}
+        check(("mzc:mount" in components) == mounted, f"Wrong placement component on {name}")
+        if free:
+            check(states["mzc:turn"][:4] == [0, 1, 2, 3] and
+                  traits["minecraft:placement_direction"]["y_rotation_offset"] == 0, f"Wrong angles on {name}")
+            count += 1
+    check(count == (942 if included else 0), f"{kind} has {count} free-rotating CIT blocks")
+
+
 def audit(kind, bp, rp):
     check_hoe_attachables(kind, rp)
     blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
+    check_cit_placement(kind, bp, blocks)
     items = [d["minecraft:item"] for d in definitions(bp, "items")]
     ids = unique((b["description"]["identifier"] for b in blocks), "block")
     held = unique((i["description"]["identifier"] for i in items), "item")

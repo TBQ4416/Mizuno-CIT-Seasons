@@ -8,11 +8,11 @@ from baker import BP, RP, D, WORK, Session, nbt, read, save, stack, startworld
 from railcheck import generate
 
 
-def run_test(name, expected, files=None):
+def run_test(name, expected, files=None, *, bp=BP, rp=RP):
     # The current RP is complete. A second copy of the historical vanilla
     # textures could mask missing resources in the actual delivery.
     world = startworld(name, (D / (name+'.js')).read_text('utf-8-sig'), files=files)
-    stack(world, {'builder': None, 'mzc': BP}, {'mzc': RP})
+    stack(world, {'builder': None, 'mzc': bp}, {'mzc': rp})
     dat = world / 'level.dat'
     level = nbt(dat)
     level['experiments'] = nbt(D.parent / 'bed121/lab.dat')['experiments']
@@ -22,7 +22,7 @@ def run_test(name, expected, files=None):
     save(dat, struct.pack('<II', 10, len(raw.getvalue())) + raw.getvalue())
     path = world / 'behavior_packs/builder/manifest.json'
     m = read(path)
-    deps = read(BP/'manifest.json')['dependencies']
+    deps = read(bp/'manifest.json')['dependencies']
     assert not any(d.get('module_name') == '@minecraft/server-gametest' for d in deps)
     m['dependencies'] = [
         next(d for d in deps if d.get('module_name') == '@minecraft/server'),

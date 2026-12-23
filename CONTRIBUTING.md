@@ -31,6 +31,8 @@ npm run test:addons
 
 ## 暖木陈列馆小地图
 
+运行 `python -B work/atrium/facingtest.py` 在小馆副本检查 16 向放置、旋转杖、吊挂、贴墙和床架。构建独立 CIT 后，加 `--cit` 在仅加载独立包和测试脚本的平坦世界复测同一组操作，核对稳定版 Script API 2.12.0。详见[角度与组件覆盖](docs/lessons/cit-facing.md)。
+
 在根目录运行 `python tools/gallery.py` 即可在 `dist` 建立独立的测试地图。加 `--check` 核对当前交付文件，加 `--output` 写入成品目录。此路径使用 1.2.5 暖木陈列馆的平坦世界模板和分类顺序、当前装饰包与 `work/atrium/room.js`。保留空的 `db/`，首次进入时用脚本生成房间。
 
 新增装饰的底部消息统一调用 `packs/BP/scripts/feedback.js` 的 `feedback(player, text)`。消息直接显示，小馆玩家还会收到一次性标签 `mzc_gallery_feedback`。导览每 6 刻检查并移除标签，为该玩家保留至少 80 刻的阅读时间。连续消息会重新计时。持续瞄准同一维度、位置和类型的展品时，导览会一直等到准星移开。
