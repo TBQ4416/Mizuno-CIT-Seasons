@@ -6,6 +6,25 @@
 
 在旧版中，分别以 0° 和 22.5° 的水平视角放下同款花盆。两只花盆的 `minecraft:cardinal_direction` 都是 `south`，`mzc:turn` 默认为 0。旋转杖可以让其中一只转过 22.5°。[花盆定义](../../packs/BP/blocks/flower_pot_0.json)已经提供四组子角度，原来的放置流程只交给引擎选主方向。
 
+## 成品测试通过，游戏里的白羊仍只有四向
+
+独立 CIT 和生活装饰整包有各自的包 UUID。只更新整包开发目录，使用独立 CIT 的世界仍会加载原先的独立包。曾在客户端看到同一排白色绵羊玩偶朝向相同。只读核对世界的 `world_behavior_packs.json` 和 `world_resource_packs.json` 后，发现它们都引用独立 CIT 1.0.0。本机同 UUID 的开发包也停在 1.0.0，[白羊方块](../../packs/BP/blocks/white_wool_0.json)缺少 `mzc:mount`。
+
+先按[独立 BP 清单](../../packs/modules/CIT/BP/manifest.json)和[独立 RP 清单](../../packs/modules/CIT/RP/manifest.json)的 `header.uuid` 找到两个开发目录。目录名可能缩写或附带数字。核对版本、互相引用的依赖和本地差异后，再同步对应版本的改动。保留本地编辑，避免把整包的脚本入口和 Beta API 依赖带入独立包。
+
+在基岩版专用服务器 1.26.71.1 中，用模拟玩家对同一格分别放下白羊，测得以下结果。转角以第一只白羊为 0°。
+
+| 水平视角 | 独立 CIT 1.0.0 | 独立 CIT 1.1.0 |
+| --- | --- | --- |
+| 0° | 0° | 0° |
+| 22.5° | 0° | 22.5° |
+| 43° | 0° | 45° |
+| 67.5° | 90° | 67.5° |
+
+在临时世界只安装 1.1.0 并保留 1.0.0 引用时，服务端报告找不到旧版包，跳过加载，白羊物品无法解析。两个引用均为 1.1.0 时测试通过。Windows 客户端重新进入世界后，复查两份引用均已指向 1.1.0，创意栏可见白羊。仅凭这次观察无法确定其他客户端是否也会自动升级引用。
+
+先备份世界，重启游戏，在世界编辑页确认配对的行为包和资源包都已启用。如果提示缺包，先为副本重新选择配套版本。回退时使用原备份和匹配的旧包。不要在缺包状态下进入并保存原世界。
+
 ## 写入朝向
 
 [摆放组件](../../packs/BP/scripts/mount.js)在 [beforeOnPlayerPlace](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable#beforeonplayerplace) 中选好款式后，修改 [permutationToPlace](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcomponentplayerplacebeforeevent?view=minecraft-bedrock-stable#permutationtoplace)。玩家走动、展台生成和读档均不会重新计算。没有新增状态，已有装饰和背包物品无需迁移。回退到上一版会恢复原来的放置规则，已摆好的角度仍使用原有模型。
@@ -27,7 +46,7 @@
 ## 复测
 
 1. 执行 `npm run addons`、`npm run test:addons` 和 `python tools/gallery.py`。[成品检查](../../tools/test_addons.py)核对方块组件、脚本归属及独立包的 2.12.0 依赖。
-2. 执行 `python -B work/atrium/facingtest.py --cit` 和 `python -B work/atrium/facingtest.py`。[模拟玩家](../../work/atrium/facingtest.js)在独立包与小馆副本中分别检查全部 16 档、±11.25° 分界及两侧、双格树、移动后保持方向、旋转杖正反转、三格吊挂与阻挡、四面挂苹果和画、双格灯串与床架。
+2. 执行 `python -B work/atrium/facingtest.py --cit` 和 `python -B work/atrium/facingtest.py`。[模拟玩家](../../work/atrium/facingtest.js)在独立包与小馆副本中分别检查花盆和白羊的全部 16 档、白羊 43° 斜放、±11.25° 分界及两侧、双格树、移动后保持方向、旋转杖正反转、三格吊挂与阻挡、四面挂苹果和画、双格灯串与床架。Windows 开发环境将 `--cit` 换成 `--cit-dev`，可在测试前按 UUID 核对本机独立包的版本和全部构建文件，整个过程只读本机开发目录。
 3. 运行 `python -B work/atrium/roomtest.py` 和 `python -B work/atrium/bedroomtest.py`。小馆 30 页共 438 件壁挂和 24 组床架放置、装床、拆回均已通过。独立 CIT 另在关闭实验且未装 GameTest 的临时世界中启动并放置斜向方块，未报错。
 
 服务端只核对方块状态。客户端仍需观察有明显正面的椅子、挂画和吊盆，确认斜向时的正面、接缝与选框。

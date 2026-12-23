@@ -24,7 +24,7 @@ async function run(standalone) {
             dimension.getBlock({x,y:63,z}).setType("minecraft:stone");
     }
     const player = spawnSimulatedPlayer({...start, dimension}, "FacingVisitor", GameMode.Creative);
-    const result = {angles:0, edges:0, vertical:0, turns:0, hanging:0, walls:0, lantern:0, bed:0};
+    const result = {angles:0, sheep:0, edges:0, vertical:0, turns:0, hanging:0, walls:0, lantern:0, bed:0};
     try {
         if (!standalone) {
             for (let n=0; n<50 && !player.hasTag("mzc_gallery_user"); n++) await wait(4);
@@ -54,17 +54,23 @@ async function run(standalone) {
         // The fourth sub-angle is -22.5° from the NEXT cardinal direction.
         const cardinals = ["south","south","south","west", "west","west","west","north",
                            "north","north","north","east", "east","east","east","south"];
-        async function single(yaw, facing, turn) {
-            await use("flower_pot_0", yaw);
-            expect([tile], "flower_pot_0", facing, turn, "yaw " + yaw);
+        async function single(name, yaw, facing, turn) {
+            await use(name, yaw);
+            expect([tile], name, facing, turn, "yaw " + yaw);
             tile.setType("minecraft:air");
         }
         for (const [i, facing] of cardinals.entries()) {
-            await single((i > 8 ? i-16 : i)*22.5, facing, i%4);
+            const yaw = (i > 8 ? i-16 : i)*22.5;
+            await single("flower_pot_0", yaw, facing, i%4);
             result.angles++;
+            await single("white_wool_0", yaw, facing, i%4);
+            result.sheep++;
         }
+        // An oblique view in the same native quadrant as 0° must select a different mesh.
+        await single("white_wool_0", 43, "south", 2);
+        result.sheep++;
         for (const [yaw, turn] of [[11,0], [11.25,1], [11.5,1], [-11,0], [-11.25,0], [-11.5,3]]) {
-            await single(yaw, "south", turn);
+            await single("flower_pot_0", yaw, "south", turn);
             result.edges++;
         }
 
