@@ -81,7 +81,11 @@ function flush(){
 function changed({block,dimension}){queue(dimension,block.location,true);}
 system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
     blockComponentRegistry.registerCustomComponent("mzc:glass",{
-        onPlace:changed,onBlockStateChange:changed,onBreak:changed,
+        onPlace({block,dimension}){
+            try{sync(dimension,block.location);}
+            catch{queue(dimension,block.location,true);}
+        },
+        onBlockStateChange:changed,onBreak:changed,
         onTick({block,dimension}){queue(dimension,block.location);}
     });
 });

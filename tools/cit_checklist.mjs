@@ -1,5 +1,6 @@
 // From the checkout root: run cit_features.py and cit_size_audit.py first, then
 // run this module with Node 22+ and @oai/artifact-tool available to the builder.
+// Use --preview-only to validate a candidate without replacing the published file.
 import {FileBlob, SpreadsheetFile, Workbook} from "@oai/artifact-tool";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -232,7 +233,17 @@ const links=range(dictionary.sheet,body,9,columns.length,1);
 links.formulas=columns.map(c=>[sourceLink(c.source)]);
 links.format.font={...font,color:color.title,underline:"single"};
 
-title(index,`水野 CIT ${version} 功能核对表`,8,29);
+const details = [
+    ["wand","放置方向和手动微调分开统计。水平杖每次转 22.5°。"],
+    ["roll","壁挂杖沿墙面每次转 22.5°。两把杖都可潜行反转。"],
+    ["replaceable","只有“藤蔓与庭院”分组的植物可用其他方块直接覆盖。"],
+    ["flower_ao","郁金香花叶关闭环境光遮蔽（AO），箱体保留原有明暗。"],
+    ["wrap","持树叶点彩球或花叶装入，用剪刀或潜行空手取回树叶。"],
+    ["wrap_direct","持装饰右击树叶直接套上。潜行右击可单独放置装饰。"],
+    ["wrap_drop","生存模式按掉落规则返还树叶和装饰各一件。创造模式不掉落。"],
+];
+const overviewEnd=25+details.length;
+title(index,`水野 CIT ${version} 功能核对表`,8,overviewEnd);
 widths(index,[184,98,148,122,30,188,106,229]);
 band(index,5,2,4,"物品与摆放");
 band(index,5,7,3,"交互功能按主款统计",true);
@@ -301,15 +312,10 @@ range(index,23,2,1,4).format.fill=color.sand;
 ].forEach((text,i)=>cell(index,"G"+(19+i),text));
 band(index,25,2,4,"旋转杖与植物");
 band(index,25,7,3,"操作说明",true);
-const detailKpis=["wand","roll","replaceable","flower_ao"].map(metricFor);
+const detailKpis=details.map(([key])=>metricFor(key));
 metricList(2,detailKpis,null,26);
-range(index,26,4,4,2).format.horizontalAlignment="center";
-[
-    "放置方向和手动微调分开统计。水平杖每次转 22.5°。",
-    "壁挂杖沿墙面每次转 22.5°。两把杖都可潜行反转。",
-    "只有“藤蔓与庭院”分组的植物可用其他方块直接覆盖。",
-    "郁金香花叶关闭环境光遮蔽（AO），箱体保留原有明暗。",
-].forEach((text,i)=>cell(index,"G"+(26+i),text));
+range(index,26,4,detailKpis.length,2).format.horizontalAlignment="center";
+details.forEach(([,text],i)=>cell(index,"G"+(26+i),text));
 index.tabColor=color.section;
 
 const guide=wb.worksheets.add("维护说明");
@@ -383,7 +389,7 @@ const errors=await saved.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!
 console.log("Errors",errors.ndjson.slice(0,600));
 console.log((await saved.inspect({kind:"table",range:"核对总览!B6:E11",include:"values,formulas",
     tableMaxRows:6,tableMaxCols:4})).ndjson.slice(0,650));
-const previews = new Map([[index.name,"A1:I29"],[guide.name,"A1:E19"]]);
+const previews = new Map([[index.name,`A1:I${overviewEnd}`],[guide.name,"A1:E19"]]);
 for(const test of tests)previews.set(test.name,`A1:${col(Math.min(12,test.last))}15`);
 for(const [name,area] of previews){
     const blob=await saved.render({sheetName:name,range:area,scale:1,format:"png"});
@@ -391,9 +397,10 @@ for(const [name,area] of previews){
 }
 // Remove one mark per feature on the reopened copy and check both summary levels.
 for (const key of checks.keys()) {
-    const id=base.rows.findIndex(b=>b.features.includes(key));
+    const {name,l}=sections.get(key);
+    const id=tests.find(t=>t.name===name).rows.findIndex(b=>b.features.includes(key));
     assert(id!==-1,key);
-    cell(get(base.name),sections.get(key).l+(body+id),null);
+    cell(get(name),l+(body+id),null);
 }
 saved.recalculate();
 checks.forEach((row,key)=>{
@@ -401,5 +408,6 @@ checks.forEach((row,key)=>{
     verify(get(dictionary.name),body+columns.findIndex(c=>c.key===key),4,n);
     verify(overview,row,3,n);
 });
-await fs.copyFile(candidate,output);
-console.log("Checked tables, marks, counts, formula response and previews",output);
+const previewOnly=process.argv.includes("--preview-only");
+if(!previewOnly)await fs.copyFile(candidate,output);
+console.log("Checked tables, marks, counts, formula response and previews",previewOnly?candidate:output);

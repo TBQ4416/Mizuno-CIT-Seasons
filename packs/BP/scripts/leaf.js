@@ -1,4 +1,5 @@
-import {world,system,BlockPermutation,ItemStack} from "@minecraft/server";
+import {world,system,BlockPermutation,ItemStack,GameMode} from "@minecraft/server";
+import {facePlayer} from "./heading.js";
 import {feedback} from "./feedback.js";
 import {wallPose,clearWrap,restoreWrap} from "./wall.js";
 import {forms,leaves,conceal} from "./leaf_cover.js";
@@ -19,47 +20,64 @@ function track(e){
  if(prev?.isValid&&prev.id!==e.id){e.remove();return;}
  known.set(k,e);
 }
-function unpack(e){
- const code=e.getProperty(spin),n=forms[e.getProperty(kind)],quarter=((code+1)>>2)%4;
+// setProperty is observable only on the next tick. A second player can
+// shear, rotate or break this exact decoration during the placement tick.
+const poses=new WeakMap();
+function poseOf(e){
+ const pending=poses.get(e);
+ if(pending?.tick===system.currentTick)return pending;
+ return {form:e.getProperty(kind),step:e.getProperty(spin),roll:e.getProperty(tilt)};
+}
+function setPose(e,b,form,step,roll){
+ e.setProperty(kind,form);e.setProperty(spin,step);e.setProperty(tilt,roll);
+ poses.set(e,{tick:system.currentTick,form,step,roll});
+ changed.set(e,system.currentTick);
+ conceal(b,e,form,step,roll,true);
+}
+function unpack({form,step:code}){
+ const n=forms[form],quarter=((code+1)>>2)%4;
  return BlockPermutation.resolve(n,{[A]:dirs[quarter],[T]:code%4});
 }
 function cut(e,b,drop){
  if(!e?.isValid)return;
- const id=forms[e.getProperty(kind)],k=key(e.dimension,at(e)),loc=e.location,d=e.dimension;
+ const id=forms[poseOf(e).form],k=key(e.dimension,at(e)),loc=e.location,d=e.dimension;
  known.delete(k);e.remove();
  if(drop&&id)d.spawnItem(new ItemStack(id,1),{x:loc.x,y:loc.y+.5,z:loc.z});
 }
-function blockFor(id){
- const p=BlockPermutation.resolve(id);
- return p.getState("persistent_bit")!==undefined?p.withState("persistent_bit",true):p;
-}
-function fill(b,p,held,creative){
- const o=b.permutation,j=forms.indexOf(b.typeId),dim=b.dimension;
- if(j<0||!leaves.has(held)||active(b)||b.isWaterlogged)return false;
- const target=blockFor(held),bag=p.getComponent("minecraft:inventory")?.container,slot=p.selectedSlotIndex;
+function fill(b,p,held,creative,yaw){
+ // Either order produces the same persistent leaf and pose record.
+ const original=b.permutation,direct=leaves.has(b.typeId),dim=b.dimension;
+ const j=forms.indexOf(direct?held:b.typeId),leaf=direct?b.typeId:held;
+ if(j<0||!leaves.has(leaf)||active(b)||b.isWaterlogged)return false;
+ const bag=p.getComponent("minecraft:inventory")?.container,slot=p.selectedSlotIndex;
  const stack=bag?.getItem(slot);
  if(stack?.typeId!==held)return false;
  // Never consume or recreate an item with user metadata.
  if(!creative&&!stack.isStackableWith(new ItemStack(held,1))){
-  feedback(p,"§e请使用普通树叶，带有自定义数据的物品已保留。");return false;
+  feedback(p,"§e请使用普通树叶或装饰，带有自定义数据的物品已保留。");return false;
  }
- const {turn:step,roll}=wallPose(b);
- const code=(dirs.indexOf(o.getState(A))*4+(step===3?-1:step)+16)%16;
+ const source=direct?original:BlockPermutation.resolve(leaf);
+ const target=source.getState("persistent_bit")===undefined?source:source.withState("persistent_bit",true);
+ // For direct placement there is no engine-supplied placement trait. Seed
+ // the nearest cardinal direction before applying the normal CIT yaw rule.
+ const pose=direct?facePlayer(BlockPermutation.resolve(held,{[A]:dirs[(Math.round(yaw/90)+2)&3]}),yaw):original;
+ const {turn:step,roll}=direct?{turn:pose.getState(T),roll:0}:wallPose(b);
+ const code=(dirs.indexOf(pose.getState(A))*4+(step===3?-1:step)+16)%16;
  const e=dim.spawnEntity(trim,b.bottomCenter(),{initialRotation:0});
  try{
-  e.setProperty(kind,j);e.setProperty(spin,code);e.setProperty(tilt,roll);
-  conceal(b,e,j,code,roll,true);
-  e.setDynamicProperty("mzc:leaf",held);
-  b.setPermutation(target);
-  if(b.typeId!==target.type.id)throw Error("leaf placement");
+  setPose(e,b,j,code,roll);
+  e.setDynamicProperty("mzc:leaf",leaf);
+  if(!direct||!original.getState("persistent_bit"))b.setPermutation(target);
+  if(b.typeId!==leaf)throw Error("leaf placement");
+  track(e);
   if(!creative) {if(stack.amount===1)bag.setItem(slot);else{stack.amount--;bag.setItem(slot,stack);}}
-  track(e);changed.set(e,system.currentTick);
  }catch(err){
   if(e.isValid)e.remove();
-  restoreWrap(b,o.withState(T,step),roll);
+  if(direct)b.setPermutation(original);
+  else restoreWrap(b,original.withState(T,step),roll);
   throw err;
  }
- if(o.getState(T)===4)clearWrap(b);
+ if(!direct&&original.getState(T)===4)clearWrap(b);
  return true;
 }
 function unfill(b,e,p,creative){
@@ -67,8 +85,8 @@ function unfill(b,e,p,creative){
  if(id!==b.typeId)return false;
  const bag=p.getComponent("minecraft:inventory")?.container;
  if(!creative&&!bag)return false;
- const orig=b.permutation,n=unpack(e);
- try{restoreWrap(b,n,e.getProperty(tilt));}
+ const orig=b.permutation,pose=poseOf(e);
+ try{restoreWrap(b,unpack(pose),pose.roll);}
  catch(err){b.setPermutation(orig);throw err;}
  if(!creative){
   try{
@@ -79,10 +97,47 @@ function unfill(b,e,p,creative){
  cut(e,b,false);return true;
 }
 world.afterEvents.entityLoad.subscribe(({entity:e})=>{if(e.typeId===trim)track(e);});
-world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:q,player:p})=>{
- if(!leaves.has(q.type.id))return;
+// Let the engine finish breaking the real leaf (sound, durability and
+// protection checks). Only reconcile drops created by that successful break.
+const breaking=new Map();
+function dropsAt(b){
+ return b.dimension.getEntitiesAtBlockLocation(b.location).filter(e=>e.isValid&&e.typeId==="minecraft:item");
+}
+world.beforeEvents.playerBreakBlock.subscribe(({block:b,player:p,cancel})=>{
+ if(cancel||!leaves.has(b.typeId))return;
  const e=active(b);
- if(e?.isValid)cut(e,b,String(p.getGameMode()).toLowerCase()!=="creative");
+ if(!e||e.getDynamicProperty("mzc:leaf")!==b.typeId)return;
+ // Maintenance may run after the block disappears but before the after-event.
+ changed.set(e,system.currentTick);
+ const drop=world.gameRules.doTileDrops && p.getGameMode()!==GameMode.Creative;
+ const k=p.id+"/"+key(b.dimension,b.location);
+ const before={actor:e.id,items:drop?new Set(dropsAt(b).map(item=>item.id)):undefined};
+ breaking.set(k,before);
+ system.runTimeout(()=>{if(breaking.get(k)===before)breaking.delete(k);},2);
+});
+world.afterEvents.playerBreakBlock.subscribe(({block:b,brokenBlockPermutation:q,player:p})=>{
+ const leaf=q.type.id;
+ if(!leaves.has(leaf))return;
+ const e=active(b);
+ if(!e?.isValid||e.getDynamicProperty("mzc:leaf")!==leaf)return;
+ const k=p.id+"/"+key(b.dimension,b.location),before=breaking.get(k);
+ breaking.delete(k);
+ if(before?.actor!==e.id)return;
+ if(!before.items||!world.gameRules.doTileDrops||p.getGameMode()===GameMode.Creative){cut(e,b,false);return;}
+ // Shears and Silk Touch already produce the right leaf. Bare hands and
+ // Fortune can instead roll saplings, sticks and fruit, including empty rolls.
+ let found=false;
+ for(const item of dropsAt(b)){
+  if(before.items.has(item.id))continue;
+  const stack=item.getComponent("minecraft:item").itemStack,id=stack.typeId;
+  if(stack.nameTag)continue;
+  if(id===leaf){
+   if(!found&&stack.amount===1){found=true;continue;}
+  }else if(!/^minecraft:(?:stick|apple|(?:\w+_)?sapling|(?:flowering_)?azalea|mangrove_propagule)$/.test(id))continue;
+  item.remove();
+ }
+ if(!found)b.dimension.spawnItem(new ItemStack(leaf),b.center());
+ cut(e,b,true);
 });
 // Bound the work per tick, also for very large trees. Block replacement,
 // explosion and /fill do not all issue a player break event.
@@ -102,7 +157,7 @@ system.runInterval(()=>{
    if(!e.dimension.isChunkLoaded(point))continue;
    const b=e.dimension.getBlock(point);
    if(!b)continue;
-   if(b.typeId!==e.getDynamicProperty("mzc:leaf"))cut(e,b,b.isAir);
+   if(b.typeId!==e.getDynamicProperty("mzc:leaf"))cut(e,b,b.isAir&&world.gameRules.doTileDrops);
    else conceal(b,e,e.getProperty(kind),e.getProperty(spin),e.getProperty(tilt));
   }catch{}
  }
@@ -110,9 +165,11 @@ system.runInterval(()=>{
 world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
  const b=e.block,p=e.player,held=e.itemStack?.typeId;
  if(e.cancel)return;
- const put=forms.includes(b.typeId)&&leaves.has(held)&&!p.isSneaking;
+ const direct=leaves.has(b.typeId)&&forms.includes(held);
+ const put=!p.isSneaking&&(direct||forms.includes(b.typeId)&&leaves.has(held));
  const retrieve=(!held&&p.isSneaking)||held==="minecraft:shears",rotate=held==="mzc:rotator"||held==="mzc:wall_rotator";
  if(!put&&!(leaves.has(b.typeId)&&(retrieve||rotate)&&active(b)))return;
+ const slot=p.selectedSlotIndex,yaw=direct?p.getRotation().y:0;
  const was=b.permutation,loc=b.location,dim=b.dimension,sign=p.isSneaking?-1:1;
  e.cancel=true;
  if(e.isFirstEvent===false||heldLocks.has(p.id))return;
@@ -124,20 +181,18 @@ world.beforeEvents.playerInteractWithBlock.subscribe(e=>{
    if(!b||b.typeId!==was.type.id||!["creative","survival"].includes(mode))return;
    if((point.x-loc.x)**2+(point.y-loc.y)**2+(point.z-loc.z)**2>81)return;
    const bag=p.getComponent("minecraft:inventory")?.container;
-   if(bag?.getItem(p.selectedSlotIndex)?.typeId!==held)return;
+   if(slot!==p.selectedSlotIndex||bag?.getItem(slot)?.typeId!==held)return;
    if(put){
-    if(fill(b,p,held,mode==="creative"))feedback(p,"§a已装入树叶。两把旋转杖均可用，手持剪刀取出。");
-    else return;
+    if(!fill(b,p,held,mode==="creative",yaw))return;
+    feedback(p,"§a已组合树叶和装饰。两把旋转杖均可用，手持剪刀取出树叶。");
    }else{
     const ent=active(b);
     if(!ent?.isValid)return;
     if(rotate){
       const axis=held==="mzc:wall_rotator"?tilt:spin;
-      const next=(ent.getProperty(axis)+16+sign)%16;
-      ent.setProperty(axis,next);
-      changed.set(ent,system.currentTick);
-      conceal(b,ent,ent.getProperty(kind),axis===spin?next:ent.getProperty(spin),
-              axis===tilt?next:ent.getProperty(tilt),true);
+      const {form,step,roll}=poseOf(ent);
+      const next=((axis===spin?step:roll)+16+sign)%16;
+      setPose(ent,b,form,axis===spin?next:step,axis===tilt?next:roll);
       feedback(p,(axis===tilt?"§b壁挂":"§6水平")+"  §f"+next*22.5+"°");
     }else if(!unfill(b,ent,p,mode==="creative"))return;
    }

@@ -16,6 +16,14 @@
 
 只有[创意栏](../../packs/BP/item_catalog/crafting_item_catalog.json)的 `leaves` 组使用这个方块组件。[检查工具](../../tools/cit_replaceable.py)把方块声明和名单逐项对照，[成品检查](../../tools/test_addons.py)再比对两套成品的创意分组。松枝、铃兰花束和苔球小苗均在组外。替换、扣料和多格联动由引擎执行，脚本不拦截点击或代放方块。覆盖可能跳过 [onBreak](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable#onbreak)，保留[原尺寸](../../packs/BP/scripts/full_model.js)和[壁挂](../../packs/BP/scripts/wall.js)已有的实体巡检，清理失去对应方块的显示。
 
+## 1.3.0 已覆盖但模型还留在原地
+
+独立 CIT 1.3.0 和生活装饰 2.8.0 的脚本依赖与上文相同。1.2.1 用石头覆盖斜放的三格垂藤，石头已出现，顶段的实体仍可能留到下一次巡检。五个对照样例在覆盖发生的游戏刻末尾都还能找到实体。只监听旧方块的破坏会遗漏 `minecraft:replaceable`，只监听新方块的自定义组件又无法处理原版石头。
+
+现在[显示索引](../../packs/BP/scripts/view_cells.js)按维度和坐标记录活动模型的所有分段，在 [playerPlaceBlock](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/worldafterevents?view=minecraft-bedrock-stable#playerplaceblock) 成功后按落点移除原显示。即使从最下段覆盖，也能定位顶段实体。新装饰可能先接管同一格，登记新模型时先清理旧记录，旧记录退出时只释放自己持有的格子。命令覆盖、区块卸载等情形保留原巡检。
+
+[时序测试](../../work/atrium/viewtiming.js)按顶、中、末段分别覆盖长垂藤簇，另测蕨丛、倾斜花叶、花叶换蕨丛、蕨丛再换款及最终覆盖。独立包和整包都在放置回调中完成清理。该测试只验证服务端，客户端复核时还需观察模型消失和新方块显示的先后。
+
 ## 复测与升级
 
 运行 `npm run addons` 和 `npm run test:addons`，然后分别执行 `python -B work/atrium/replacetest.py` 和 `python -B work/atrium/replacetest.py --life`。[模拟玩家](../../work/atrium/replacetest.js)使用快捷栏中的石头。独立 CIT 和生活装饰都通过了 25 款植物共 39 个分段、两种倾斜摆放，以及 11 个组外对照。每次成功覆盖只用一块石头，原株其余分段和显示实体均消失，支撑方块保持原样。

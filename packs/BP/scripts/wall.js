@@ -1,5 +1,6 @@
 import {system, world} from "@minecraft/server";
 import {conceal,forms,joined} from "./leaf_cover.js";
+import {watch,unwatch} from "./view_cells.js";
 import {views} from "./wall_data.js";
 
 // turn 0..3 are the original meshes. 4 delegates drawing to a non-colliding
@@ -43,10 +44,14 @@ export function wallPose(b){
     if(t===4&&info)return readPose(b,tag(b.dimension,anchor(b,info)))||{turn:0,roll:0};
     return {turn:t||0,roll:info?.native?b.permutation.getState(rollState)||0:0};
 }
+function forget(key){
+    unwatch(active.get(key));
+    active.delete(key);
+}
 function find(dim,pos,key){
     const rec=active.get(key);
     if(rec?.entity.isValid)return rec.entity;
-    active.delete(key);
+    forget(key);
     const found=dim.getEntities({type:art,location:center(pos),maxDistance:.25});
     for(let i=1;i<found.length;i++)found[i].remove();
     return found[0];
@@ -54,7 +59,7 @@ function find(dim,pos,key){
 function remove(dim,pos,key){
     const e=find(dim,pos,key);
     if(e?.isValid)e.remove();
-    active.delete(key);
+    forget(key);
     if(world.getDynamicProperty(key)!==undefined)world.setDynamicProperty(key,undefined);
 }
 function show(b,info,pos,key,pose,dir){
@@ -74,7 +79,14 @@ function show(b,info,pos,key,pose,dir){
         }
         const form=forms.indexOf(b.typeId);
         if(form>=0)conceal(b,e,form,yaw,pose.roll,true);
-        active.set(key,{entity:e,dim,pos,form,pose,yaw});
+        let record=active.get(key);
+        if(!record || record.entity.id!==e.id || record.type!==b.typeId){
+            unwatch(record);
+            record={entity:e,dim,pos};
+            watch(record,pos,info.height||1,b.typeId,()=>remove(dim,pos,key));
+            active.set(key,record);
+        }
+        Object.assign(record,{form,pose,yaw});
     }catch(err){
         if(spawn&&e?.isValid)e.remove();
         throw err;
@@ -250,7 +262,20 @@ function changed({block}){
 }
 system.beforeEvents.startup.subscribe(({blockComponentRegistry})=>{
     blockComponentRegistry.registerCustomComponent("mzc:wall_view",{
-        onPlace:changed,onBlockStateChange:changed,onTick:changed,
+        onPlace({block}){
+            const info=local(block);
+            if(!info)return;
+            const pos=anchor(block,info),dim=block.dimension;
+            try{sync(dim,pos,tag(dim,pos));}catch{queue(dim,pos);}
+        },
+        onNeighborChanged(event){
+            const b=event.block;
+            if(!forms.includes(b.typeId))return;
+            if(!event.getChanges().some(c=>c.previousPermutation.type.id!==c.blockPermutation.type.id))return;
+            const dim=b.dimension,pos=b.location;
+            try{sync(dim,pos,tag(dim,pos));}catch{queue(dim,pos);}
+        },
+        onBlockStateChange:changed,onTick:changed,
         onBreak({block,brokenBlockPermutation:p}){
             const info=views[p.type.id.slice(4)],pos=block.location;
             if(info?.height)pos.y-=Math.sign(info.height)*p.getState(part);
@@ -279,7 +304,7 @@ system.runInterval(()=>{
         if(row.done){cursor=undefined;break;}
         const [key,{entity:e,dim,pos,form,yaw,pose}]=row.value;
         try{
-            if(!dim.isChunkLoaded(pos)){active.delete(key);continue;}
+            if(!dim.isChunkLoaded(pos)){forget(key);continue;}
             const b=dim.getBlock(pos);
             if(!e.isValid||b?.permutation.getState(turn)!==4){
                 queue(dim,pos);continue;
@@ -287,6 +312,6 @@ system.runInterval(()=>{
             if(form>=0)conceal(b,e,form,yaw,pose.roll);
             const p=e.location;
             if(p.x!==pos.x+.5||p.y!==pos.y||p.z!==pos.z+.5)e.teleport(center(pos),{dimension:dim});
-        }catch{if(!e.isValid)active.delete(key);}
+        }catch{if(!e.isValid)forget(key);}
     }
 },5);

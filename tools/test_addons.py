@@ -107,7 +107,7 @@ def check_bed_trim(bp, rp, terrain):
 
 def check_cit_placement(kind, bp, blocks):
     included = kind in ("CIT", "Life")
-    for script in ("mount", "heading"):
+    for script in ("mount", "heading", "view_cells", "leaf", "full_model", "glass", "wall"):
         check((f"scripts/{script}.js" in bp) == included, f"{kind} placement script {script}")
     if kind == "CIT":
         deps = json.loads(bp["manifest.json"])["dependencies"]

@@ -99,6 +99,7 @@ assert.ok(Object.keys(catalog.namespace.HINTS).every(key=>key in CAT));
 const VASES = Array.from(catalog.namespace.VASES);
 assert.equal(new Set(VASES).size,12);
 assert.equal(Object.values(catalog.namespace.HINTS).filter(x=>x.includes("剪刀取叶")).length,7);
+assert.equal(Object.values(catalog.namespace.HINTS).filter(x=>x.includes("持装饰点树叶")&&x.includes("生存挖回两件")).length,7);
 assert.deepEqual(VASES.slice(0,5),['flower_pot_1','terracotta_1','terracotta_0','terracotta_1a','bowl_6']);
 for(const k of VASES)assert.match(catalog.namespace.HINTS[k],/持花.*换花.*空手取回/);
 const WALL = Array.from(catalog.namespace.WALL);

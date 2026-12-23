@@ -198,8 +198,10 @@ def build():
     section("园艺与水景", "plants")
     feature("insert", "插花换花", "手持花朵插入或替换，空手取回。", "vase", c["vase"])
     feature("two", "双槽插花", "两个盆口独立判断落点并保存花种。", "vase", "flower_pot_1")
-    feature("wrap", "树叶贴合", "装入原版树叶，贴合面自动隐藏，潜行空手或用剪刀取回。", "leaf",
-            [v.removeprefix("mzc:") for v in literal("leaf_data", "forms")])
+    wraps = [v.removeprefix("mzc:") for v in literal("leaf_data", "forms")]
+    feature("wrap", "树叶贴合", "装入原版树叶，贴合面自动隐藏，潜行空手或用剪刀取回。", "leaf", wraps)
+    feature("wrap_direct", "直接套树叶", "手持装饰右击原版树叶，保留树种并阻止自然消失。潜行时单独放置。", "leaf", wraps)
+    feature("wrap_drop", "破坏双掉落", "生存模式开启方块掉落时，徒手、剪刀或精准采集均掉落原树叶和装饰各一件。", "leaf", wraps)
     feature("grow", "盆景培育", "分左、中、右三处培育枝条，潜行修剪。", "topiary", c["topiary"])
     feature("garden", "花瓣与蝴蝶", "按款式播放落花引蝶或蝴蝶振翅。", "garden", c["garden"] - {"water_bucket_3"})
     feature("water", "洒水", "轻点让水从壶嘴洒出。", "garden", "water_bucket_3")
@@ -288,7 +290,7 @@ def build():
     for k in c["shutters"]:
         hints[k] = "窗洞两侧各留一格 · 双扇同时安装"
     for k in matches["wrap"]:
-        hints[k] = "装树叶 · 剪刀或潜行空手取回 · 贴合面自动隐藏"
+        hints[k] = "持装饰点树叶或持树叶点装饰 · 用剪刀或潜行空手取叶"
     for k, (portions, tray, _) in foods.items():
         hints[k] = f"可品尝 {portions} 份" + (" · 吃完用同款补餐" if tray else " · 吃完消失")
 

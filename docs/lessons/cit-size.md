@@ -23,9 +23,21 @@
 
 [生成器](../../work/atrium/fullart.py)以没有附加旋转的几何为基准，把竖向各段沿原偏移拼好，逆转主体缩放，按原材质分成 34 个渲染层。每个摆件最多用一个无重力、无碰撞的显示实体，多段共用一个旋转中心。原方块继续负责选框、放置、材料消耗、挖掘和掉落。外扩部分可能伸进邻格，操作时仍要点原方块。
 
-- [显示脚本](../../packs/BP/scripts/full_model.js)只在所有分件一致且实体创建成功后才设置 `mzc:full` 隐藏原生几何。拆除或换展后清理旧实体。一个位置发现重复实体时只留一个。正常角度无须放大的款式回到原方块显示。
+- 1.2.0 的[显示脚本](../../packs/BP/scripts/full_model.js)在所有分件一致且实体创建成功后设置 `mzc:full` 隐藏原生几何。拆除或换展后清理旧实体。一个位置发现重复实体时只留一个。正常角度无须放大的款式回到原方块显示。1.3.0 调整了玩家放置时的顺序。
 - 壁挂蕨类盆栽斜放时沿用[壁挂投影](../../packs/BP/scripts/wall.js)。四幅画由 30×30 恢复到 32×32，倾斜时在原有壁挂投影上按同一比例缩放。[动画叠层](../../work/atrium/canvasart.py)同步调整大小和位置，沿用原来的画面和贴图。整包方块排列由 65,184 增至 65,520，距离 65,536 只余 16 个，扩展前需重新计算。
 - 仅加入方块计时器时，1.1.0 旧档里的蕨丛在等待 85 刻后仍没有创建实体，原方块此前没有排入计时队列。现在复用[玻璃摆件的附近方块检查](../../packs/BP/scripts/glass.js)，按类型过滤玩家附近已加载的区域，补齐旧档显示。没有为每个玩家再开一轮全世界扫描。
+
+## 1.3.0 放置时先闪过小模型
+
+独立 CIT 1.3.0 仍使用稳定版 Script API 2.12.0，生活装饰和暖木陈列馆 2.8.0 使用 2.13.0-beta。基岩版专用服务器为 1.26.71.1。以 22.5° 视角放下羽状蕨丛、玻璃瓶或长垂藤簇，观察首次放置与后续转动。1.2.1 将首次生成也排入维护队列。旧包的 6 次放置在玩家放置事件触发时都没完成显示切换，稍后在同一游戏刻内才完成。只统计等待了几刻会漏掉这段先后关系。
+
+参考工程的 3D 物品在生成实体时就指定初始角度。本项目仍由原生方块负责占格、材料和掉落。[放置组件](../../packs/BP/scripts/mount.js)在 [beforeOnPlayerPlace](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable#beforeonplayerplace) 选好款式和方向后，直接提交原尺寸模型的隐藏状态或玻璃外壳状态。这个阶段不生成实体，避免放置取消时留下孤立模型。
+
+放置成功的 [onPlace](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/blockcustomcomponent?view=minecraft-bedrock-stable#onplace) 直接同步原尺寸、玻璃和壁挂显示。多格尚未齐全才排队复查，生成失败时恢复普通模型。读档、命令替换和异常恢复仍走原有维护流程。覆盖植物时的清理见[原地替换](cit-plant-placement.md)。
+
+运行 `python -B work/atrium/viewtiming.py` 与 `python -B work/atrium/viewtiming.py --life`。[时序测试](../../work/atrium/viewtiming.js)在玩家放置事件和同一刻的后续回调各取一次样。两套包各通过 8 次带实体的放置和 6 次普通覆盖，放置受阻时未生成实体或扣料。此处测量方块状态、实体种类、位置和数量。[setProperty](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entity?view=minecraft-bedrock-stable#setproperty) 写入值到下一刻才对脚本可读，网络传输与客户端实际渲染帧仍需目视确认。本次没有改变方块 ID 或状态定义。
+
+另在关闭全部实验且没有 GameTest 的临时世界加载独立 CIT 1.3.0，通过稳定版 2.12.0 脚本放置蕨丛、玻璃瓶和白花橡叶。蕨丛与玻璃瓶都有对应实体，在花叶旁添加和移除原版树叶时投影能正确切换。清空测试位置后无残留实体，服务端未报告内容错误。
 
 ## 重建与验证
 

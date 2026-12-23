@@ -1,7 +1,11 @@
-import { system, BlockPermutation } from "@minecraft/server";
+import { system, world, BlockPermutation } from "@minecraft/server";
 import {feedback} from "./feedback.js";
 import {facePlayer} from "./heading.js";
 import {views} from "./wall_data.js";
+import {forms as models} from "./full_data.js";
+import {covered} from "./view_cells.js";
+
+world.afterEvents.playerPlaceBlock.subscribe(covered);
 
 // Source states already account for the models facing +Z instead of -Z.
 // The two-block string is the exception: its cardinal state indicates the
@@ -73,7 +77,12 @@ function finishHanger(dim,pos,wanted,extra) {
 function mountPlace(e) {
     if(e.cancel)return;
     const original=e.permutationToPlace;
-    const next=selectMount(original,String(e.face).toLowerCase(),e.player);
+    let next=selectMount(original,String(e.face).toLowerCase(),e.player);
+    // Commit the final mesh with the placement. Never spawn in a cancellable
+    // before-event. onPlace installs the actor or restores the native fallback.
+    const model=models[next.type.id];
+    if(model && (model.always || next.getState("mzc:turn")!==0))next=next.withState("mzc:full",true);
+    if(next.getState("mzc:glazed")===false)next=next.withState("mzc:glazed",true);
     e.permutationToPlace=next;
     if(!assemblies[next.type.id.slice(4)])return;
     const dim=e.block.dimension, pos=e.block.location;
