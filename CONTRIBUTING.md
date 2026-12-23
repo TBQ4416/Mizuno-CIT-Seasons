@@ -393,7 +393,15 @@ node capcheck.cjs
 
 ## 正式版文件
 
-正式版标签跟随装饰包。两张地图、材质和内置导览仍使用各自清单里的版本。发行前逐一验证 `outputs/水野四季馆` 中当前五个成品的 SHA-256，上传到 GitHub Release 草稿后再与附件摘要比对。首页和两本玩家指南的下载地址都应使用同一正式标签。
+### 星灯雪镇独立发行
+
+[星灯雪镇 1.0](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/snow-town-v1.0.0) 单独提供地图与离线导览。对应的[开发提交](https://github.com/TBQ4416/Mizuno-CIT-Seasons/tree/91bbc5ca4af4f9ff59deb7cf812033d36fdc0e7f)含实际使用的构建工具、内置包和验证脚本。地图沿用该提交的 1.4.3 存档，仅将 `levelname.txt` 与 `level.dat` 中的世界名版本改为 1.0.0。离线导览沿用 1.2.1，标题和页脚改为独立发行名称，并标明生活装饰 2.5.2。没有变更包 UUID、脚本依赖或配套包版本。
+
+下载地图和导览后，按[独立校验清单](outputs/水野四季馆/SHA256SUMS-Snow-Town-1.0.0.txt)比对 SHA-256。测试时导入新世界，核对指南针、下雪与转晴、舞会和建造区传送。光影与声音仍需客户端检查。
+
+### 装饰包整套发行
+
+装饰包整套发行时，正式版标签跟随装饰包。两张地图、材质和内置导览仍使用各自清单里的版本。发行前逐一验证 `outputs/水野四季馆` 中当前五个成品的 SHA-256，上传到 GitHub Release 草稿后再与附件摘要比对。首页和两本玩家指南的下载地址都应使用同一正式标签。
 
 原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
 
