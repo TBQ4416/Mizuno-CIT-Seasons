@@ -307,7 +307,7 @@ def geometry(i,k):
 
 
 def resources():
-    actor=read(BP/"entities/wall_art.json")
+    actor=read(BP/"entities/glass_shell.json")
     body=actor["minecraft:entity"]
     props={"mzc:"+k:dict(type="int",range=[0,m],default=0,client_sync=True)
            for k,m in [("pose",15),("roll",15),("picture",len(HINTS)-1)]}

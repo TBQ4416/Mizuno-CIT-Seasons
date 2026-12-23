@@ -232,32 +232,41 @@ const links=range(dictionary.sheet,body,9,columns.length,1);
 links.formulas=columns.map(c=>[sourceLink(c.source)]);
 links.format.font={...font,color:color.title,underline:"single"};
 
-title(index,`水野 CIT ${version} 功能核对表`,8,27);
+title(index,`水野 CIT ${version} 功能核对表`,8,29);
 widths(index,[184,98,148,122,30,188,106,229]);
 band(index,5,2,4,"物品与摆放");
 band(index,5,7,3,"交互功能按主款统计",true);
+const metricFor = key => {
+    const i=columns.findIndex(c=>c.key===key);
+    const section=sections.get(key);
+    return [columns[i].label,`='功能字典'!D${body+i}`,section.count,section.name,"方块 ID",key];
+};
 const kpis = [
-    ["创意栏主款",`=COUNTA(${master.refs.get("id")})`,items.length,"主款清单"],
+    ["创意栏主款",`=COUNTA(${master.refs.get("id")})`,items.length,"主款清单","主款"],
     ["方块 ID",`=COUNTA(${base.refs.get("id")})`,blocks.length,"方块与摆放"],
     ["归并变体","=C8-C7",blocks.length-items.length,"方块与摆放"],
-    ["可互动主款",`=COUNTIFS(${master.refs.get("active")},"✓")`,items.filter(active).length,"主款清单"],
-    ...["yaw","cardinal","roll"].map(k=>[columns.find(c=>c.key===k).label,`='功能字典'!D${body+columns.findIndex(c=>c.key===k)}`,sections.get(k).count,"方块与摆放"]),
-    ["声音材质组",`=COUNTA(${audio.refs.get("sound")})`,soundRows.length,"材质音效"],
+    ["可互动主款",`=COUNTIFS(${master.refs.get("active")},"✓")`,items.filter(active).length,"主款清单","主款"],
+    ...["yaw","cardinal","locked"].map(metricFor),
+    ["声音材质组",`=COUNTA(${audio.refs.get("sound")})`,soundRows.length,"材质音效","声音组"],
     ["有放置声",`=COUNTIFS(${base.refs.get("placed")},"✓")`,blocks.length,"方块与摆放"],
     ["有破坏声",`=COUNTIFS(${base.refs.get("broken")},"✓")`,blocks.length,"方块与摆放"],
 ];
-const metricList=(start, metrics, headings)=>{
-    const r=range(index,6,start,1,headings.length);
-    r.values=[headings];labels(r);
-    metrics.forEach(([label,expr,count,tab],i)=>{
-        const row=7+i;
+const checks=new Map();
+const metricList=(start, metrics, headings, top=7)=>{
+    if (headings) {
+        const r=range(index,top-1,start,1,headings.length);
+        r.values=[headings];labels(r);
+    }
+    metrics.forEach(([label,expr,count,tab,unit="方块 ID",key],i)=>{
+        const row=top+i;
+        if(key)checks.set(key,row);
         cell(index,col(start)+row,label);
         formula(index,col(start+1)+row,expr);
         cell(index,col(start+2)+row,tab);
-        if(start===2)cell(index,"E"+row,["主款","方块 ID","方块 ID","主款","方块 ID","方块 ID","方块 ID","声音组","方块 ID","方块 ID"][i]);
-        if(i%2===0)range(index,row,start,1,headings.length).format.fill=color.light;
+        if(start===2)cell(index,"E"+row,unit);
+        if(i%2===0)range(index,row,start,1,headings?.length??4).format.fill=color.light;
     });
-    const nums=range(index,7,start+1,metrics.length);
+    const nums=range(index,top,start+1,metrics.length);
     nums.format.horizontalAlignment="right";
     nums.format.font={...font,bold:true,color:color.title};
     nums.setNumberFormat("#,##0");
@@ -290,6 +299,17 @@ range(index,23,2,1,4).format.fill=color.sand;
     "多格拆分与斜角缩小可重叠，原尺寸合计按 ID 去重。",
     "查找操作或实现依据，请筛选“功能字典”中的核对项。",
 ].forEach((text,i)=>cell(index,"G"+(19+i),text));
+band(index,25,2,4,"旋转杖与植物");
+band(index,25,7,3,"操作说明",true);
+const detailKpis=["wand","roll","replaceable","flower_ao"].map(metricFor);
+metricList(2,detailKpis,null,26);
+range(index,26,4,4,2).format.horizontalAlignment="center";
+[
+    "放置方向和手动微调分开统计。水平杖每次转 22.5°。",
+    "壁挂杖沿墙面每次转 22.5°。两把杖都可潜行反转。",
+    "只有“藤蔓与庭院”分组的植物可用其他方块直接覆盖。",
+    "郁金香花叶关闭环境光遮蔽（AO），箱体保留原有明暗。",
+].forEach((text,i)=>cell(index,"G"+(26+i),text));
 index.tabColor=color.section;
 
 const guide=wb.worksheets.add("维护说明");
@@ -350,6 +370,7 @@ function verify(sheet,row,c,n) {
     assert.equal(r.values[0][0],n,`${sheet.name} ${col(c)}${row}`);
 }
 kpis.forEach((metric,i)=>verify(overview,7+i,3,metric[2]));
+detailKpis.forEach((metric,i)=>verify(overview,26+i,3,metric[2]));
 topicKpis.forEach((metric,i)=>verify(overview,7+i,8,metric[2]));
 sizeKpis.forEach(([key],i)=>verify(overview,19+i,3,groups[key].length));
 columns.forEach((c,i)=>verify(get(dictionary.name),body+i,4,sections.get(c.key).count));
@@ -362,17 +383,23 @@ const errors=await saved.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!
 console.log("Errors",errors.ndjson.slice(0,600));
 console.log((await saved.inspect({kind:"table",range:"核对总览!B6:E11",include:"values,formulas",
     tableMaxRows:6,tableMaxCols:4})).ndjson.slice(0,650));
-const previews = new Map([[index.name,"A1:I23"],[guide.name,"A1:E19"]]);
+const previews = new Map([[index.name,"A1:I29"],[guide.name,"A1:E19"]]);
 for(const test of tests)previews.set(test.name,`A1:${col(Math.min(12,test.last))}15`);
 for(const [name,area] of previews){
     const blob=await saved.render({sheetName:name,range:area,scale:1,format:"png"});
     await fs.writeFile(path.join(scratch,name+".png"),new Uint8Array(await blob.arrayBuffer()));
 }
-// Mutate a verified detail in memory only, then check both levels of the summary.
-const yaw=sections.get("yaw"), id=base.rows.findIndex(b=>b.features.includes("yaw"));
-cell(get(base.name),yaw.l+(body+id),null);
+// Remove one mark per feature on the reopened copy and check both summary levels.
+for (const key of checks.keys()) {
+    const id=base.rows.findIndex(b=>b.features.includes(key));
+    assert(id!==-1,key);
+    cell(get(base.name),sections.get(key).l+(body+id),null);
+}
 saved.recalculate();
-verify(get(dictionary.name),body+columns.findIndex(c=>c.key==="yaw"),4,yaw.count-1);
-verify(overview,11,3,yaw.count-1);
+checks.forEach((row,key)=>{
+    const n=sections.get(key).count-1;
+    verify(get(dictionary.name),body+columns.findIndex(c=>c.key===key),4,n);
+    verify(overview,row,3,n);
+});
 await fs.copyFile(candidate,output);
 console.log("Checked tables, marks, counts, formula response and previews",output);

@@ -114,7 +114,7 @@ def check_cit_placement(kind, bp, blocks):
         check([d["version"] for d in deps if d.get("module_name") == "@minecraft/server"] == ["2.12.0"],
               "Standalone CIT requires stable Script API 2.12.0")
 
-    count = 0
+    rotatable = set()
     for block in blocks:
         desc, components = block["description"], block["components"]
         name = desc["identifier"]
@@ -130,14 +130,69 @@ def check_cit_placement(kind, bp, blocks):
         if free:
             check(states["mzc:turn"][:4] == [0, 1, 2, 3] and
                   traits["minecraft:placement_direction"]["y_rotation_offset"] == 0, f"Wrong angles on {name}")
-            count += 1
-    check(count == (942 if included else 0), f"{kind} has {count} free-rotating CIT blocks")
+            rotatable.add(name)
+    check(len(rotatable) == (942 if included else 0), f"{kind} has {len(rotatable)} rotatable CIT blocks")
+    return rotatable
+
+
+def check_cit_rules(kind, bp, blocks, catalog, rotatable):
+    from addons import owner
+    from cit_replaceable import COMPONENT, PLANTS
+    from cit_tulip_ao import COLORS, FLOWERS, PLANTER
+
+    def script_ids(module, key):
+        # Read the shipped tables, independent of the current source BP.
+        text = bp[f"scripts/{module}.js"].decode("utf-8-sig")
+        match = re.search(rf"\b{key}\s*=\s*new Set\(\s*", text)
+        check(match, f"Missing {kind} {module}.js table {key}")
+        names = json.JSONDecoder().raw_decode(text, match.end())[0]
+        return unique(("mzc:" + name for name in names), key)
+
+    cit = {b["description"]["identifier"]: b for b in blocks if owner(b) == "CIT"}
+    groups = {g["group_identifier"]["name"].split(".")[-1]: set(g["items"])
+              for c in catalog["categories"] for g in c["groups"]}
+    awnings = {k for k in groups["textile"] if re.fullmatch(r"mzc:\w+_carpet_0a?", k)}
+    shrubs = {k for k in groups["leaves"] if re.fullmatch(r"mzc:(birch|oak)_leaves_2a?", k)}
+    expected = groups["cabinet"] | groups["art"] | awnings | shrubs
+    cardinal = script_ids("heading", "cardinalPlacement")
+    fixed = script_ids("rotate", "fixed")
+    check(len(expected) == 123 and cardinal == expected, f"{kind} cardinal placement: {cardinal ^ expected}")
+    # Seven wide paintings belong to both sets. Other cardinal models retain wand rotation.
+    check(rotatable == cit.keys() - fixed and len(fixed) == 18, f"{kind} rotation wand eligibility")
+    check(len(rotatable - cardinal) == 826 and len(cardinal | fixed) == 134, f"{kind} placement angles")
+
+    plants = {"mzc:" + k for k in PLANTS}
+    check(len(plants) == 25 and plants == groups["leaves"] <= cit.keys(), f"{kind} leaves catalogue")
+    for name, block in cit.items():
+        base = block["components"]
+        check((base.get(COMPONENT) == {} if name in plants else COMPONENT not in base),
+              f"{kind} unexpected replaceability on {name}")
+        check(all(COMPONENT not in p["components"] for p in block.get("permutations", [])),
+              f"{kind} pose-dependent replaceability on {name}")
+
+    boxes = {f"mzc:{c}_tulip_0{s}{wall}" for c in COLORS for s in ("", "a") for wall in ("", "_wall")}
+    check(boxes == {k for k in cit if "_tulip_" in k}, f"{kind} tulip box variants")
+    for name in boxes:
+        block = cit[name]
+        base = block["components"]
+        check("minecraft:item_visual" not in base and
+              all("minecraft:material_instances" not in p["components"] for p in block["permutations"]),
+              f"{kind} separate tulip materials on {name}")
+        mats = base["minecraft:material_instances"]
+        textures = {m["texture"] for m in mats.values()}
+        check(PLANTER <= textures <= PLANTER | FLOWERS and
+              len(textures & FLOWERS) == (2 if name.removesuffix("_wall").endswith("a") else 1),
+              f"{kind} unexpected tulip textures on {name}")
+        for slot, material in mats.items():
+            ao = material.get("ambient_occlusion")
+            check(type(ao) is float and ao == (0.0 if material["texture"] in FLOWERS else 0.5),
+                  f"{kind} wrong ambient occlusion on {name} {slot}")
 
 
 def audit(kind, bp, rp):
     check_hoe_attachables(kind, rp)
     blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
-    check_cit_placement(kind, bp, blocks)
+    rotatable = check_cit_placement(kind, bp, blocks)
     items = [d["minecraft:item"] for d in definitions(bp, "items")]
     ids = unique((b["description"]["identifier"] for b in blocks), "block")
     held = unique((i["description"]["identifier"] for i in items), "item")
@@ -191,6 +246,7 @@ def audit(kind, bp, rp):
     if kind in ("CIT", "Life"):
         check_bed_trim(bp, rp, terrain)
         catalog = json.loads(bp["item_catalog/crafting_item_catalog.json"])["minecraft:crafting_items_catalog"]
+        check_cit_rules(kind, bp, blocks, catalog, rotatable)
         decor = unique((i for c in catalog["categories"] for g in c["groups"] for i in g["items"]), "catalog entry")
         check(len(decor) == 881 and decor <= ids, "Creative inventory lost CIT decorations")
         check({"mzc:apple_0", "mzc:glass_bottle_0", "mzc:terracotta_0", "mzc:oak_fence_0"} <= decor,

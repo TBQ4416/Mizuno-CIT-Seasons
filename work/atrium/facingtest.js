@@ -24,7 +24,8 @@ async function run(standalone) {
             dimension.getBlock({x,y:63,z}).setType("minecraft:stone");
     }
     const player = spawnSimulatedPlayer({...start, dimension}, "FacingVisitor", GameMode.Creative);
-    const result = {angles:0, sheep:0, edges:0, vertical:0, turns:0, hanging:0, walls:0, lantern:0, bed:0};
+    const result = {angles:0, sheep:0, edges:0, vertical:0, turns:0, hanging:0, walls:0, lantern:0, bed:0,
+                    cardinal:0, pinned:0, draping:0, adjusted:0};
     try {
         if (!standalone) {
             for (let n=0; n<50 && !player.hasTag("mzc_gallery_user"); n++) await wait(4);
@@ -74,6 +75,22 @@ async function run(standalone) {
             result.edges++;
         }
 
+        // Floor clicks expose accidental 16-way placement even for wall decor:
+        // a side click by itself would already be aligned to the support.
+        const aligned = ["white_carpet_0", "orange_carpet_0a", "painting_decor_50", "painting_decor_32",
+                         "painting_0", "painting_decor_41", "birch_leaves_2", "birch_leaves_2a",
+                         "oak_leaves_2", "oak_leaves_2a"];
+        for (const name of aligned) {
+            for (const [yaw, facing] of [[43,"south"],[67.5,"west"],[-157.5,"north"],[-67.5,"east"]]) {
+                await single(name, yaw, facing, 0);
+                result.cardinal++;
+            }
+        }
+        await use("painting_2c", 43);
+        expect([tile, tile.above()], "painting_2c", "south", 0, "both painting panels");
+        tile.setType("minecraft:air");
+        result.cardinal++;
+
         const tree = [tile, tile.above()];
         await use("birch_sapling_0", 45);
         result.vertical = expect(tree, "birch_sapling_0", "south", 2, "tree");
@@ -99,6 +116,15 @@ async function run(standalone) {
         await use("oak_sapling_0", -67.5, ceiling, Direction.Down);
         result.hanging = expect(hanging, "oak_sapling_0_top", "east", 1, "hanging");
         hanging[0].setType("minecraft:air");
+        // Plain draping leaves share the wood name with the four floral wraps.
+        // They must still follow the player's 22.5° steps, in every section.
+        for (const name of ["birch_leaves_0", "birch_leaves_1", "oak_leaves_0", "oak_leaves_1"]) {
+            await use(name, -67.5, ceiling, Direction.Down);
+            const cells = hanging.slice(0, name.endsWith("_1") ? 3 : 2);
+            result.draping += expect(cells, name, "east", 1, "draping leaves");
+            cells[0].setType("minecraft:air");
+            check(hanging.every(b=>b.isAir), "orphaned section of " + name);
+        }
         ceiling.setType("minecraft:air");
 
         // Aim obliquely at each wall. The support overrides the player's yaw.
@@ -119,6 +145,38 @@ async function run(standalone) {
             support.setType("minecraft:air");
         }
         wall.north().setType("minecraft:oak_planks");
+        const wallActors = () => dimension.getEntities({
+            type:"mzc:wall_art", location:wall.bottomCenter(), maxDistance:.4
+        });
+        for (const name of aligned) {
+            // At 112.5° the player faces west, but the support is north.
+            await use(name, 112.5, wall.north(), Direction.South);
+            result.pinned += expect([wall], name, "north", 0, "follow support");
+            if (["white_carpet_0","painting_decor_50","painting_decor_32","painting_0","oak_leaves_2"].includes(name)) {
+                // Refine by one horizontal step, then one wall step. Reversing
+                // the wall step must preserve the first adjustment.
+                await use("rotator", 180, wall);
+                expect([wall], name, "north", 1, "horizontal adjustment");
+                await use("wall_rotator", 180, wall);
+                const native = name === "painting_decor_32";
+                expect([wall], name, "north", native ? 1 : 4, "wall adjustment");
+                const views = wallActors();
+                if (native) {
+                    check(!views.length && wall.permutation.getState("mzc:wall_roll") === 1, "shelf wall step");
+                } else {
+                    check(views.length === 1 && views[0].getProperty("mzc:pose") === 1 &&
+                        views[0].getProperty("mzc:roll") === 1, "combined wall and yaw steps on " + name);
+                }
+                await use("wall_rotator", 180, wall, Direction.Up, true);
+                expect([wall], name, "north", 1, "wall reset");
+                check(!wallActors().length && (!native || wall.permutation.getState("mzc:wall_roll") === 0),
+                    "wall adjustment did not clear on " + name);
+                await use("rotator", 180, wall, Direction.Up, true);
+                expect([wall], name, "north", 0, "horizontal reset");
+                result.adjusted++;
+            }
+            wall.setType("minecraft:air");
+        }
         await use("lantern_0", 157.5, wall.north(), Direction.South);
         result.lantern = expect([wall, wall.east()], "lantern_0", "east", 0, "two-block lantern");
         wall.setType("minecraft:air");

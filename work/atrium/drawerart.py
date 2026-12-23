@@ -92,7 +92,7 @@ def model(i,k):
 
 
 def resources():
-    actor=read(BP/"entities/wall_art.json")
+    actor=read(BP/"entities/glass_shell.json")
     body=actor["minecraft:entity"]
     props={"mzc:"+k:dict(type="int",range=[0,end],default=0,client_sync=True)
            for k,end in (("pose",15),("roll",15),("wood",5),("slot",1))}

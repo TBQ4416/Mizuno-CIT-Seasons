@@ -7,7 +7,8 @@ from pathlib import Path
 
 from baker import ROOT, Session, gallery_copy, read, save
 
-EXPECTED = dict(angles=16, sheep=17, edges=6, vertical=2, turns=2, hanging=3, walls=8, lantern=2, bed=2)
+EXPECTED = dict(angles=16, sheep=17, edges=6, vertical=2, turns=2, hanging=3, walls=8, lantern=2, bed=2,
+                cardinal=41, pinned=10, draping=10, adjusted=5)
 
 
 def check_development_pair(pair):
@@ -55,7 +56,7 @@ def test():
         s.command("tickingarea add -15 -60 -28 15 -54 10 facing true")
         time.sleep(2)
         s.command("scriptevent seasons:facing start")
-        line = s.until("SEASONS SUCCESS ", 90)
+        line = s.until("SEASONS SUCCESS ", 140)
         data = json.loads(line.split("SEASONS SUCCESS ", 1)[1])
         assert data == EXPECTED, data
         save(s.records/"result.json", data)

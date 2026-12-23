@@ -215,6 +215,8 @@ def generate():
     actor=read(BP/'entities/glass_shell.json')
     desc=actor['minecraft:entity']['description']
     desc['identifier']=WALL
+    # A tilted plant must also allow native in-place replacement.
+    desc['runtime_identifier']='minecraft:snowball'
     actor['minecraft:entity']['components']['minecraft:type_family']['family']=['mzc_wall']
     desc['properties']={'mzc:'+key:dict(type='int',range=[0,end],default=0,client_sync=True)
         for key,end in dict(view=len(slots)-1,roll=15,pose=15,reverse=1,time=143,hidden=1023,fold=8).items()}

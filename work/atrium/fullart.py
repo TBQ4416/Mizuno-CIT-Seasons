@@ -107,7 +107,8 @@ def generate(check):
                                            textures=["Texture."+tag])
     body = read(BP / "entities/glass_shell.json")
     actor = body["minecraft:entity"]
-    actor["description"].update(identifier=ID, properties={
+    # Zero-size mobs still veto native block placement in their own cell.
+    actor["description"].update(identifier=ID, runtime_identifier="minecraft:snowball", properties={
         "mzc:"+key:dict(type="int",range=[0,end],default=0,client_sync=True)
         for key,end in (("kind",len(entries)-1),("pose",15))})
     actor["components"]["minecraft:type_family"]["family"] = ["mzc_full_model"]

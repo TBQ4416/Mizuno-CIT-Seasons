@@ -31,7 +31,9 @@ npm run test:addons
 
 ## 暖木陈列馆小地图
 
-独立 CIT 1.2.0 与生活装饰 2.7.0 共用[分层功能核对表及构建方法](docs/addons.md#维护-cit-功能核对表)。调整装饰时同步核对[放置与破坏音效](docs/lessons/cit-sounds.md)和[模型尺寸、双杖及旧档回归](docs/lessons/cit-size.md)。安装独立 CIT 开发包后，运行 `python -B work/atrium/facingtest.py --cit-dev` 按 UUID 和文件内容确认实际部署版本。
+独立 CIT 1.2.1 与生活装饰 2.7.1 共用[分层功能核对表及构建方法](docs/addons.md#维护-cit-功能核对表)。调整装饰时同步核对[放置与破坏音效](docs/lessons/cit-sounds.md)和[模型尺寸、双杖及旧档回归](docs/lessons/cit-size.md)。安装独立 CIT 开发包后，运行 `python -B work/atrium/facingtest.py --cit-dev` 按 UUID 和文件内容确认实际部署版本。
+
+调整「藤蔓与庭院」分组或显示实体时，构建后运行 `python -B work/atrium/replacetest.py` 和 `python -B work/atrium/replacetest.py --life`，验证生存模式[原地覆盖与整株清理](docs/lessons/cit-plant-placement.md)。调整郁金香花箱后用 `python -B tools/cit_tulip_ao.py --check` 核对各方向的花叶和箱体材质。
 
 运行 `python -B work/atrium/facingtest.py` 在小馆副本检查 16 向放置、旋转杖、吊挂、贴墙和床架。构建独立 CIT 后，加 `--cit` 在仅加载独立包和测试脚本的平坦世界复测同一组操作，核对稳定版 Script API 2.12.0。详见[角度与组件覆盖](docs/lessons/cit-facing.md)。
 

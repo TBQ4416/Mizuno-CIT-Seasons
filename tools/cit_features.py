@@ -13,9 +13,13 @@ from pathlib import Path
 import re
 
 if __package__:
+    from .cit_replaceable import PLANTS
     from .cit_sounds import SOUNDS
+    from .cit_tulip_ao import FLOWERS
 else:
+    from cit_replaceable import PLANTS
     from cit_sounds import SOUNDS
+    from cit_tulip_ao import FLOWERS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,13 +125,21 @@ def build():
     basic("wide", "横向多格", "横向占用两格或三格，含双扇百叶窗。", "rotate", wide)
     basic("collision", "实体碰撞", "默认形态启用了方块碰撞箱，区别于准星选框。", "packs/BP/blocks",
           {k for k, b in blocks.items() if b["components"].get("minecraft:collision_box")})
+    replaceable = {k for k, b in blocks.items() if "minecraft:replaceable" in b["components"]}
+    require(replaceable == set(PLANTS), f"Review replaceable CIT plants: {replaceable ^ set(PLANTS)}")
+    leaves = {k for k in ids if catalog[k]["group"] == "leaves"}
+    require(replaceable == leaves, f"Review leaves group in the gallery catalogue: {replaceable ^ leaves}")
+    basic("replaceable", "原地替换", "仅“藤蔓与庭院”分组的植物可被其他方块直接覆盖。", "tools/cit_replaceable.py", replaceable)
 
     group = "旋转与朝向"
     rotatable = by_state["turn"] - fixed
     walls = set(literal("wall_data", "views"))
     require(rotatable <= by_component["mount"] and walls <= rotatable, "Incomplete facing component")
-    basic("yaw", "放置16向", "自由摆放按视角每 22.5° 对齐，点墙时优先贴墙，放好后不追踪。", "heading", rotatable)
-    basic("cardinal", "固定四向", "按四个主方向摆放，换向须重新放置。", "rotate", fixed)
+    cardinal = set(literal("heading", "cardinalPlacement")) | fixed
+    require(rotatable | fixed == ids and cardinal <= ids, "Review CIT placement directions")
+    basic("yaw", "放置16向", "自由摆放按视角每 22.5° 对齐，点墙时优先贴墙，放好后不追踪。", "heading", ids - cardinal)
+    basic("cardinal", "放置四向", "放置时按四个主方向对齐，壁挂款贴墙。微调能力见两种旋转杖。", "heading", cardinal)
+    basic("locked", "换向须重放", "横向占用多格，旋转杖无法调整方向，需重新放置。", "rotate", fixed)
     basic("wand", "水平旋转杖", "点一下顺转 22.5°，潜行点击反转。", "rotate", rotatable)
     basic("roll", "壁挂旋转杖", "在墙面内旋转，共 16 档，潜行反转。", "wall", walls)
     basic("linked", "多格联转", "点击任一分段，同组分段一起水平转动。", "rotate", vertical & rotatable)
@@ -138,6 +150,16 @@ def build():
     basic("glazed", "玻璃外壳", "额外的玻璃外壳实体随瓶罐位置和方向同步。", "glass", by_component["glass"])
     basic("projection", "倾斜投影", "壁挂倾斜时改由投影实体显示，原方块保留交互。", "wall",
           {k for k, d in literal("wall_data", "views").items() if not d.get("native")})
+    tulips = set()
+    for k, b in blocks.items():
+        if "_tulip_" not in k:
+            continue
+        materials = b["components"]["minecraft:material_instances"].values()
+        flowers = [m for m in materials if m["texture"] in FLOWERS]
+        require(flowers and all(m.get("ambient_occlusion") == 0 for m in flowers),
+                f"Check flower shading for {k}")
+        tulips.add(k)
+    basic("flower_ao", "花朵关闭 AO", "郁金香的花叶关闭环境光遮蔽，花箱材质保留原有明暗。", "tools/cit_tulip_ao.py", tulips)
 
     c, s = by_component, by_state
     section("家居机关", "home")
