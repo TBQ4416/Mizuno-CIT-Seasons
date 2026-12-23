@@ -1,5 +1,7 @@
 """Keep the street interactions available on projected wall blocks as well."""
 ACTIONS=("mzc:home","mzc:canvas","mzc:drawer","mzc:shop")
+LARGE_PRINTS=("painting_3","painting_3a","painting_3b","painting_3c")
+PRINT_SCALE=32/30
 
 
 def project_interaction(block):

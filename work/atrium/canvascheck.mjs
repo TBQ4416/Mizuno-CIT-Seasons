@@ -139,6 +139,8 @@ for(let i=0;i<names.length;i++){
     assert.equal(parts,multi?.parts??1);
     assert.equal(wide,multi?.direction==="east");
     const tall=multi?.direction==="up";
+    const originalSize=/^painting_3[abc]?$/.test(names[i]);
+    assert.equal(!!block.description.states["mzc:full"],originalSize);
     const cubes=Array.from({length:wide?parts:1},(_,j)=>{
         const path=names[i]+(j?"_part"+(j+1):"");
         return doc("RP/models/blocks/mzc/"+path+".geo.json")["minecraft:geometry"][0].bones[0].cubes[0];
@@ -154,9 +156,10 @@ for(let i=0;i<names.length;i++){
         for(const [j,c] of cubes.entries()){
             const ink=b.cubes[j],uv=ink.uv.south;
             const dx=wide?((parts-1)/2-j)*16:0;
-            assert.deepEqual(ink.size.slice(0,2),[c.size[0],c.size[1]*(tall?2:1)]);
-            assert.deepEqual(ink.origin.slice(0,2),[c.origin[0]+dx,c.origin[1]]);
-            assert(Math.abs(ink.origin[2]-c.origin[2]-c.size[2]-.060)<.001);
+            const scale=originalSize?32/30:1;
+            assert.deepEqual(ink.size.slice(0,2),[c.size[0]*scale,c.size[1]*scale*(tall?2:1)]);
+            assert.deepEqual(ink.origin.slice(0,2),[(c.origin[0]+dx)*scale,c.origin[1]*scale]);
+            assert(Math.abs(ink.origin[2]-(c.origin[2]+c.size[2])*scale-.060)<.001);
             assert(uv.uv.every((u,k)=>u>=2&&u+uv.uv_size[k]<=[2046,1022][k]),names[i]+" frame "+frame);
             const [w,h]=c.uv.south.uv_size;
             assert.deepEqual(uv.uv_size,[2*w,(tall?4:2)*h],names[i]);

@@ -10,12 +10,39 @@
 | --- | --- | --- | --- |
 | `ctm` | 1.4.0 | 13 色玻璃、17 种陶瓦、土径、5 种石材、6 种双层台阶，共 42 个方块和 75 条兼容配方，另有 11 组随机贴图 | 2.13.0-beta |
 | `3d` | 1.2.1 | 11 种栅栏、10 种门、8 种墙、工作台、书架、矮草和蕨，共 42 个模型方块。另有资源包睡莲和 13 条兼容配方 | 2.13.0-beta |
-| `cit` | 1.1.0 | 创意栏 881 件装饰，连同摆放方向和组合部件共 960 个方块 ID，含 16 向摆放、两种旋转工具和装饰互动 | 2.12.0 和 UI 2.0.0，免实验 |
-| `life` | 2.6.0 | 以上三组功能、完整水野基础材质和其他原版随机纹理，共 1,044 个方块 ID、90 条配方 | 2.13.0-beta 和 UI 2.0.0 |
+| `cit` | 1.2.0 | 创意栏 881 件装饰，连同摆放方向和组合部件共 960 个方块 ID，含 16 向摆放、两种旋转工具、31 组材质声音和原尺寸显示 | 2.12.0 和 UI 2.0.0，免实验 |
+| `life` | 2.7.0 | 以上三组功能、完整水野基础材质和其他原版随机纹理，共 1,044 个方块 ID、90 条配方 | 2.13.0-beta 和 UI 2.0.0 |
 
 使用带 `-beta` 的包时，在世界设置中打开「Beta API」。生活装饰保留原仓库 UUID，CTM 和 3D 沿用独立包 1.0.0 的 UUID。这里的 CIT 来自合作仓库，使用自己的 UUID，不能作为另一个 CIT 仓库的原位升级包。
 
 **16 向摆放。** 站在希望装饰朝向的位置，瞄准落点放下。装饰正面会朝向你，按水平视角就近对齐到 22.5° 的整数倍。走动或转身不会再改变朝向。手持旋转杖点一下顺转一格，潜行点击反转一格。点墙面时壁挂款自动贴墙，床架、宽画、双格灯串和百叶窗仍按四向摆放。详见[朝向换算与复测](lessons/cit-facing.md)。
+
+**原尺寸与音效。** 14 件主款的 16 个方块 ID 使用[原尺寸显示](lessons/cit-size.md)。蕨丛最宽可达三格，画作最大为两格见方。周围请留出展示空间，旋转、互动和拆除时仍需点原来的方块。放置和挖掉时使用[材质声音](lessons/cit-sounds.md)。进入旧世界前先备份，确认对应版本的两个包均已启用。降版请用旧包和更新前的存档副本。
+
+## 维护 CIT 功能核对表
+
+[功能核对表](../outputs/1.2.5/Mizuno_CIT_Checklist.xlsx)与[原始图鉴](../outputs/1.2.5/Mizuno_Catalog.csv)放在一起。用原编号和方块 ID 匹配，勾表示这项功能已实现。先按主款筛选互动大类，再按方块 ID 到主题页查细项。功能字典列出适用条件、来源和勾数，尺寸与声音分列两页。
+
+在 [cit_features.py](../tools/cit_features.py) 增加细项时，用唯一功能键、说明、实现文件和适用 ID 注册。新增大类还需在[工作簿生成器](../tools/cit_checklist.mjs)的 `pairs` 指定主题页。手工改勾会更新当前页对应的统计，重新生成会从规则读取，长期修改需写入源规则。先另存个人批注或临时勾选。
+
+在根目录执行以下命令。生成器使用 Node.js 22 以上和 `@oai/artifact-tool`，其余检查可独立运行。下例使用 Codex 的本机依赖，在临时目录联接模块，不更改项目的 npm 依赖。
+
+```powershell
+python -B tools/cit_sounds.py --check
+python -B tools/cit_size_audit.py
+python -B tools/cit_features.py
+$runtime = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/node"
+$scratch = New-Item -ItemType Directory -Force dist/audit/cit-checklist
+$modules = Join-Path $scratch.FullName "node_modules"
+if (-not (Test-Path $modules)) {
+    New-Item -ItemType Junction -Path $modules -Target (Join-Path $runtime "node_modules")
+}
+$builder = Join-Path $scratch.FullName "build.mjs"
+Copy-Item -LiteralPath tools/cit_checklist.mjs -Destination $builder
+& (Join-Path $runtime "bin/node.exe") $builder
+```
+
+## 其他模块
 
 CTM 的 125 款随机贴图包括橡木、云杉、白桦、丛林、金合欢、深色橡木六种木板各 16 款，泥土、砂土、砂砾各 4 款，普通石砖 12 款，苔石 5 款。木板按坐标选图，未复刻 Java 固定平铺顺序。3D 包保留草蕨自然混生和开花睡莲，撞船判定由原版处理。玩家使用骨粉时，原版新生成的矮草和蕨也能出现立体款。详见[植物放置与骨粉选款](lessons/plant-growth.md)。
 

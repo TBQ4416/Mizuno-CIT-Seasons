@@ -1,10 +1,11 @@
 import {BlockVolume,system,world} from "@minecraft/server";
+import {fullTypes,recoverModel} from "./full_model.js";
 // The block is authoritative. One non-colliding skin adds translucent pixels
 // to a solid depth-writing core. Inventory and unsynchronised blocks retain
 // their complete model and original blend materials.
 const keys=["milk_bucket_5","honey_bottle_0","sugar_6","cookie_0","water_bottle_1","water_bottle_1a","water_bottle_1b","water_bottle_3","water_bottle_5","milk_bucket_1","sugar_5","sugar_5a","sugar_7","glass_bottle_1","glass_bottle_1a","glass_bottle_2","glass_bottle_2a","water_bottle_0","water_bottle_6","water_bottle_7","water_bottle_7a","water_bottle_7b","potion_0","splash_potion_0","lingering_potion_0"];
 const kinds=new Map(keys.map((id,i)=>["mzc:"+id,i]));
-const filter={includeTypes:[...kinds.keys()]};
+const filter={includeTypes:[...kinds.keys(),...fullTypes]};
 const shell="mzc:glass_shell", coated="mzc:glazed";
 const dirs=["north","east","south","west"];
 const active=new Map(), changes=new Map(), maintenance=new Map();
@@ -135,7 +136,12 @@ system.runInterval(()=>{
     try{
         const region=new BlockVolume({x:p.x-12,y:lo,z:p.z-12},{x:p.x+12,y:hi,z:p.z+12});
         const found=dim.getBlocks(region,filter,true);
-        for(const at of found.getBlockLocationIterator())queue(dim,at);
+        for(const at of found.getBlockLocationIterator()){
+            const block=dim.getBlock(at);
+            if(!block)continue;
+            if(kinds.has(block.typeId))queue(dim,at);
+            else recoverModel(block);
+        }
         visited.set(player.id,{...p,dim:dim.id,at:system.currentTick});
     }catch{}
 },20);

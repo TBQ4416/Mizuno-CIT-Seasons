@@ -319,7 +319,7 @@ function exhibitCell(v){
 }
 function overlays(){
   const collection=[];
-  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek","mzc:canvas","mzc:drawer_slide"]){
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:full_model","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek","mzc:canvas","mzc:drawer_slide"]){
     for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
       if(e.isValid&&exhibitCell(e.location))collection.push(e);
     }

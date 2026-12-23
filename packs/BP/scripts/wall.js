@@ -7,6 +7,9 @@ import {views} from "./wall_data.js";
 const art="mzc:wall_art", turn="mzc:turn", facing="minecraft:cardinal_direction";
 const part="minecraft:multi_block_part", dirs=["north","east","south","west"];
 const rollState="mzc:wall_roll";
+// The wall fern fits at right angles. Its existing unsqueezed projection
+// doubles as its diagonal mesh, even when the in-plane roll is zero.
+const needsFernView=(id,t)=>id==="mzc:fern_0_wall" && t>0 && t<4;
 const active=new Map(), pending=new Map();
 const tag=(d,p)=>"mzc:wall:"+d.id+":"+p.x+","+p.y+","+p.z;
 const local=b=>views[b.typeId.slice(4)];
@@ -174,7 +177,7 @@ export function rotateWall(b,sign,horizontal=false,folded){
     try{
         if(info.native){
             setShelf(b,dirs[dir],t,r,key);
-        }else if(!r&&!fold&&!(forms.includes(b.typeId)&&joined(b))){
+        }else if(!r&&!fold&&!needsFernView(b.typeId,t)&&!(forms.includes(b.typeId)&&joined(b))){
             // Upright decorations use the original terrain materials, lighting,
             // flipbooks and hit boxes, including all horizontal sub-angles.
             change(group,dirs[dir],t);
@@ -196,6 +199,10 @@ function sync(dim,pos,key){
     const b=dim.getBlock(pos);
     if(!b)return;
     const info=b.typeId.startsWith("mzc:")&&local(b);
+    if(info&&needsFernView(b.typeId,b.permutation.getState(turn))){
+        rotateWall(b,0);
+        return;
+    }
     if(info&&forms.includes(b.typeId)&&b.permutation.getState(turn)!==4){
         // Do not hide the native mesh until show() has succeeded. A zero
         // step keeps the existing yaw, including the -22.5 degree sub-angle.
@@ -212,7 +219,7 @@ function sync(dim,pos,key){
         setShelf(b,b.permutation.getState(facing),pose.turn,pose.roll,key);
         return;
     }
-    if(!pose.roll&&!pose.fold&&!(forms.includes(b.typeId)&&joined(b))){
+    if(!pose.roll&&!pose.fold&&!needsFernView(b.typeId,pose.turn)&&!(forms.includes(b.typeId)&&joined(b))){
         // Restore both halves together after the chunk has finished loading.
         const group=cells(dim,pos,info,b);
         if(!group)return;
