@@ -235,12 +235,13 @@ links.format.font={...font,color:color.title,underline:"single"};
 
 const details = [
     ["wand","放置方向和手动微调分开统计。水平杖每次转 22.5°。"],
-    ["roll","壁挂杖沿墙面每次转 22.5°。两把杖都可潜行反转。"],
+    ["roll","壁挂杖沿墙面每次转 22.5°。三面放置款仅贴墙时可用。"],
     ["replaceable","只有“藤蔓与庭院”分组的植物可用其他方块直接覆盖。"],
     ["flower_ao","郁金香花叶关闭环境光遮蔽（AO），箱体保留原有明暗。"],
     ["wrap","持树叶点彩球或花叶装入，用剪刀或潜行空手取回树叶。"],
     ["wrap_direct","持装饰右击树叶直接套上。潜行右击可单独放置装饰。"],
     ["wrap_drop","生存模式按掉落规则返还树叶和装饰各一件。创造模式不掉落。"],
+    ["surface","点上表面平放，点侧面贴墙，点底面贴顶。贴墙时两把杖都可转。"],
 ];
 const overviewEnd=25+details.length;
 title(index,`水野 CIT ${version} 功能核对表`,8,overviewEnd);
@@ -310,7 +311,7 @@ range(index,23,2,1,4).format.fill=color.sand;
     "多格拆分与斜角缩小可重叠，原尺寸合计按 ID 去重。",
     "查找操作或实现依据，请筛选“功能字典”中的核对项。",
 ].forEach((text,i)=>cell(index,"G"+(19+i),text));
-band(index,25,2,4,"旋转杖与植物");
+band(index,25,2,4,"摆放、旋转与植物");
 band(index,25,7,3,"操作说明",true);
 const detailKpis=details.map(([key])=>metricFor(key));
 metricList(2,detailKpis,null,26);
@@ -328,6 +329,7 @@ const guideText=[
     ["标记的含义","✓ 表示有实现，不代表所有客户端均已实测。要逐项检查条件，按功能键到功能字典查找。"],
     ["尺寸与占格","原方块几何仍可能缩小。斜角追加缩放相对正向模型，空白表示没有该角度。复合显示不增加占格。"],
     ["声音与材质","方块与摆放页列出每款的声音组。用声音组查材质音效页中的两个事件，可区分放置和破坏。"],
+    ["摆放方式","地面、壁挂和吊挂沿用图鉴的设计用途。筛选“三面放置”可找出同一方块能平放、贴墙和贴顶的款式。"],
 ];
 guideText.forEach(([term,text],i)=>{cell(guide,"B"+(6+i),term);cell(guide,"C"+(6+i),text);});
 band(guide,12,2,4,"维护顺序与来源",true);
@@ -346,7 +348,7 @@ instructions.forEach(([term,text,src],i)=>{
     formula(guide,"E"+row,sourceLink(src));
 });
 range(guide,13,5,instructions.length).format.font={...font,color:color.title,underline:"single"};
-range(guide,6,2,5).format.font=range(guide,13,2,instructions.length).format.font={...font,bold:true};
+range(guide,6,2,guideText.length).format.font=range(guide,13,2,instructions.length).format.font={...font,bold:true};
 range(guide,13,3,instructions.length,1).format.wrapText=true;
 range(guide,13,3,instructions.length,1).format.rowHeight=38;
 guide.tabColor=color.accent;

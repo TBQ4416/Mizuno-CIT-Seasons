@@ -3,6 +3,7 @@ import {feedback} from "./feedback.js";
 import {facePlayer} from "./heading.js";
 import {views} from "./wall_data.js";
 import {forms as models} from "./full_data.js";
+import {mountSurface} from "./surface.js";
 import {covered} from "./view_cells.js";
 
 world.afterEvents.playerPlaceBlock.subscribe(covered);
@@ -28,6 +29,10 @@ function selectMount(permutation,face,player) {
     if (wanted!==source) {
         const lit=permutation.getState("mzc:lit");
         if (typeof lit==="boolean" && typeof next.getState("mzc:lit")==="boolean") next=next.withState("mzc:lit",lit);
+    }
+    if(next.getState("mzc:surface")!==undefined){
+        next=mountSurface(next,face,wall);
+        return wall||!player ? next : facePlayer(next,player.getRotation().y);
     }
     const horizontal=assemblies[wanted]?.[0]==="east";
     if (onWall) return next.withState(D,horizontal ? rightOf[wall] : wall);

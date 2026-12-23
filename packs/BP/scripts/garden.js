@@ -1,3 +1,4 @@
+import {surfacePoint} from "./surface.js";
 import {MolangVariableMap, system, world} from "@minecraft/server";
 
 const pose = "mzc:garden_pose", can = "mzc:water_bucket_3";
@@ -42,8 +43,9 @@ function visitors(d, at) {
     }
 }
 function bloom(b, [height,color,note,second]) {
-    const d = b.dimension, at = b.center();
-    at.y = b.y + height/16;
+    const d = b.dimension;
+    const at = b.permutation.getState("mzc:surface")>0
+        ? surfacePoint(b,0,height+2.5,-3) : {...b.center(),y:b.y+height/16};
     d.playSound("note.harp",at,{volume:.42,pitch:.68*2**(note/12)});
     petals(d,at,color);
     if (second) petals(d,at,second);

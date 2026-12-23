@@ -35,7 +35,7 @@ def turn(v,cube):
 def custom(k,st):
  base=bp(k);comps=base['components'].copy()
  # Before these states existed shelves were upright and flower vessels empty.
- for state in ('mzc:wall_roll','mzc:flowers'):
+ for state in ('mzc:wall_roll','mzc:flowers','mzc:surface'):
   if state in base['description'].get('states',{}) and state not in st:
    st={**st,state:0}
  # Use the combined model for a still. In game the glass is a separate synchronised skin.

@@ -130,18 +130,32 @@ def build():
     leaves = {k for k in ids if catalog[k]["group"] == "leaves"}
     require(replaceable == leaves, f"Review leaves group in the gallery catalogue: {replaceable ^ leaves}")
     basic("replaceable", "原地替换", "仅“藤蔓与庭院”分组的植物可被其他方块直接覆盖。", "tools/cit_replaceable.py", replaceable)
+    # A surface pose keeps the original item, catalogue mount and block ID.
+    # It does not add a redirected variant or a wall projection.
+    surfaces = by_state["surface"]
+    require(surfaces <= (matches["floor"] & selectable), "Check the original mount for surface decorations")
+    for k in surfaces:
+        states = blocks[k]["description"]["states"]
+        require(states["mzc:surface"] == list(range(6)) and states["mzc:turn"] == list(range(4)),
+                f"Review placement and wall angles for {k}")
+        geometries = [p["components"]["minecraft:geometry"] for p in [blocks[k], *blocks[k]["permutations"]]
+                      if "minecraft:geometry" in p["components"]]
+        require(len(geometries) == 4 and all(isinstance(g, dict) and g.get("bone_visibility") for g in geometries),
+                f"Check the four surface models and their bone visibility for {k}")
+    basic("surface", "三面放置", "点上表面平放，点侧面贴墙，点底面贴顶。三种摆法共用一个方块 ID。", "surface", surfaces)
 
     group = "旋转与朝向"
     rotatable = by_state["turn"] - fixed
     walls = set(literal("wall_data", "views"))
-    require(rotatable <= by_component["mount"] and walls <= rotatable, "Incomplete facing component")
+    require(rotatable <= by_component["mount"] and (walls | surfaces) <= rotatable, "Incomplete facing component")
+    require(not walls.intersection(surfaces), "Surface decorations must not reuse wall projections")
     cardinal = set(literal("heading", "cardinalPlacement")) | fixed
     require(rotatable | fixed == ids and cardinal <= ids, "Review CIT placement directions")
     basic("yaw", "放置16向", "自由摆放按视角每 22.5° 对齐，点墙时优先贴墙，放好后不追踪。", "heading", ids - cardinal)
     basic("cardinal", "放置四向", "放置时按四个主方向对齐，壁挂款贴墙。微调能力见两种旋转杖。", "heading", cardinal)
     basic("locked", "换向须重放", "横向占用多格，旋转杖无法调整方向，需重新放置。", "rotate", fixed)
     basic("wand", "水平旋转杖", "点一下顺转 22.5°，潜行点击反转。", "rotate", rotatable)
-    basic("roll", "壁挂旋转杖", "在墙面内旋转，共 16 档，潜行反转。", "wall", walls)
+    basic("roll", "壁挂旋转杖", "沿墙面每次转 22.5°，潜行反转。三面放置款仅在贴墙时可用。", "rotate", walls | surfaces)
     basic("linked", "多格联转", "点击任一分段，同组分段一起水平转动。", "rotate", vertical & rotatable)
 
     group = "外观与光照"
@@ -293,6 +307,8 @@ def build():
         hints[k] = "持装饰点树叶或持树叶点装饰 · 用剪刀或潜行空手取叶"
     for k, (portions, tray, _) in foods.items():
         hints[k] = f"可品尝 {portions} 份" + (" · 吃完用同款补餐" if tray else " · 吃完消失")
+    for k in surfaces:
+        hints[k] = "可平放、贴墙或贴顶。" + hints.get(k, "")
 
     with (ROOT / "outputs/1.2.5/Mizuno_Catalog.csv").open(encoding="utf-8-sig", newline="") as f:
         original = {v["方块 ID"].removeprefix("mzc:"): v for v in csv.DictReader(f)}

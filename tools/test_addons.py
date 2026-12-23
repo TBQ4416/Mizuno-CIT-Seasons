@@ -107,7 +107,7 @@ def check_bed_trim(bp, rp, terrain):
 
 def check_cit_placement(kind, bp, blocks):
     included = kind in ("CIT", "Life")
-    for script in ("mount", "heading", "view_cells", "leaf", "full_model", "glass", "wall"):
+    for script in ("mount", "heading", "view_cells", "leaf", "full_model", "glass", "wall", "surface"):
         check((f"scripts/{script}.js" in bp) == included, f"{kind} placement script {script}")
     if kind == "CIT":
         deps = json.loads(bp["manifest.json"])["dependencies"]
@@ -160,6 +160,11 @@ def check_cit_rules(kind, bp, blocks, catalog, rotatable):
     # Seven wide paintings belong to both sets. Other cardinal models retain wand rotation.
     check(rotatable == cit.keys() - fixed and len(fixed) == 18, f"{kind} rotation wand eligibility")
     check(len(rotatable - cardinal) == 826 and len(cardinal | fixed) == 134, f"{kind} placement angles")
+    for name in fixed:
+        block = cit[name]
+        check(block["description"]["states"]["mzc:turn"] == [0] and
+              all("mzc:turn" not in p["condition"] for p in block["permutations"]),
+              f"{kind} unused rotation on locked assembly {name}")
 
     plants = {"mzc:" + k for k in PLANTS}
     check(len(plants) == 25 and plants == groups["leaves"] <= cit.keys(), f"{kind} leaves catalogue")
@@ -189,10 +194,40 @@ def check_cit_rules(kind, bp, blocks, catalog, rotatable):
                   f"{kind} wrong ambient occlusion on {name} {slot}")
 
 
+def check_surfaces(kind, blocks, rp):
+    from cit_surfaces import MOUNTS, NAMES, GEO, SEL, TURN, SURFACE
+    targets = {b["description"]["identifier"][4:]: b for b in blocks
+               if SURFACE in b["description"].get("states", {})}
+    check(set(targets) == (set(MOUNTS) if kind in ("Life", "CIT") else set()), f"{kind} mounting scope")
+    for key, block in targets.items():
+        states = block["description"]["states"]
+        base = block["components"]
+        check(states[TURN] == list(range(4)) and states[SURFACE] == list(range(6)), key)
+        check(base["minecraft:collision_box"] is False and
+              "_surface_" not in base["minecraft:item_visual"]["geometry"], f"{key} item or collision")
+        by_condition = {p["condition"]: p["components"] for p in block["permutations"]}
+        for turn in range(4):
+            turn_test = f"q.block_state('{TURN}') == {turn}"
+            binding = (by_condition[turn_test] if turn else base)[GEO]
+            stem = f"{key}_surface_{turn}"
+            model, = json.loads(rp[f"models/blocks/mzc/{stem}.geo.json"])[GEO]
+            check(binding["identifier"] == model["description"]["identifier"] == "geometry.mzc."+stem, stem)
+            check({b["name"] for b in model["bones"] if b.get("cubes")} == set(NAMES), stem)
+            for mode, label in enumerate(NAMES):
+                test = f"q.block_state('{SURFACE}') == {mode}"
+                check(binding["bone_visibility"][label] == test, f"{stem} visibility of {label}")
+                if mode:
+                    box = by_condition[test+" && "+turn_test][SEL]
+                    axis, edge = (1, 16) if mode == 1 else (2, -8)
+                    contact = box["origin"][axis]+(box["size"][axis] if mode == 1 else 0)
+                    check(contact == edge and all(v > 0 for v in box["size"]), f"{stem} {label} support")
+
+
 def audit(kind, bp, rp):
     check_hoe_attachables(kind, rp)
     blocks = [d["minecraft:block"] for d in definitions(bp, "blocks")]
     rotatable = check_cit_placement(kind, bp, blocks)
+    check_surfaces(kind, blocks, rp)
     items = [d["minecraft:item"] for d in definitions(bp, "items")]
     ids = unique((b["description"]["identifier"] for b in blocks), "block")
     held = unique((i["description"]["identifier"] for i in items), "item")

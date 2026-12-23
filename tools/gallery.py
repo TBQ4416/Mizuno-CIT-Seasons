@@ -62,6 +62,10 @@ def catalog(old, bp, version):
     wraps = json.loads(bp["scripts/leaf_data.js"].decode("utf8").split("export const forms=")[1].split(";", 1)[0])
     for name in wraps:
         data["HINTS"][name.removeprefix("mzc:")] = "持装饰点树叶或反向装入 · 双杖可转 · 剪刀取叶 · 生存挖回两件"
+    for k in cat:
+        states = json.loads(bp[f"blocks/{k}.json"])["minecraft:block"]["description"].get("states", {})
+        if "mzc:surface" in states:
+            data["HINTS"][k] = "可平放、贴墙、贴顶 · " + data["HINTS"].get(k, "贴墙可用双杖微调")
     vase_data = bp["scripts/vase_data.js"].decode("utf8")
     vessels = json.loads(vase_data.split("export const VASES=")[1].split(";", 1)[0])
     flowers = json.loads(vase_data.split("export const FLOWERS=")[1].split(";", 1)[0])

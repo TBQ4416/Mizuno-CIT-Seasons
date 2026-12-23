@@ -62,13 +62,14 @@ for(const [key,expectedName] of Object.entries(expected)){
     assert.deepEqual(doc.components["mzc:winter"],{});
     const wall=doc.description.states["mzc:turn"].includes(4);
     const multi=!!doc.description.traits["minecraft:multi_block"];
-    for(let step=0;step<16;step++)for(let roll=0;roll<(wall?16:1);roll++) {
+    const surfaces=doc.description.states["mzc:surface"]??[undefined];
+    for(const surface of surfaces)for(let step=0;step<16;step++)for(let roll=0;roll<(wall?16:1);roll++) {
         const typeId="mzc:"+key;
         pose=typeId+"/"+step%4+"/"+roll;
         function create(part){
             const location={x:0,y:1+part,z:-1};
             const states={"minecraft:cardinal_direction":["north","east","south","west"][(step+1>>2)%4],
-                "mzc:turn":roll?4:step%4,"minecraft:multi_block_part":multi?part:undefined};
+                "mzc:turn":roll?4:step%4,"mzc:surface":surface,"minecraft:multi_block_part":multi?part:undefined};
             return {...location,location,typeId,dimension,center:()=>location,permutation:{getState:s=>states[s]}};
         }
         block=create(0);
@@ -85,6 +86,12 @@ for(const [key,expectedName] of Object.entries(expected)){
         assert.ok(sounds.length,key);
         const named=particles.filter(e=>e.id==="mzc:winter_"+expectedName);
         assert.ok(named.length,key);
+        if(surface>0){
+            const {x,y,z}=named[0].pos;
+            const face=((step+1)>>2)%4;
+            const distance=surface===1 ? 2-y : [z+1,1-x,-z,x][face];
+            close(distance,key==="spruce_leaves_3"?12/16:10/16);
+        }
         for(const {id,pos,vars} of particles){
             assert.ok([...Object.values(pos),...Object.values(vars)].every(Number.isFinite));
             if(!definitions.has(id)){

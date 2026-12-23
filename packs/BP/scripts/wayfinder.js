@@ -1,3 +1,4 @@
+import {surfacePoint} from "./surface.js";
 import {MolangVariableMap, system, world} from "@minecraft/server";
 import {feedback} from "./feedback.js";
 
@@ -118,18 +119,20 @@ function backpack(b,p,r,data,feet,sneak){
 
 function seaside(b,p,r,fish){
     feedback(p,fish?"§b一尾小鱼跃过了救生圈！":"§b一圈涟漪，两声浪花。");
+    const point=(x,y,z)=>b.permutation.getState("mzc:surface")>0
+        ? surfacePoint(b,x,y+.6,z) : offset(b,x,y,z);
     const splash=()=>{
-        b.dimension.spawnParticle("mzc:route_splash",offset(b,0,4,0));
+        b.dimension.spawnParticle("mzc:route_splash",point(0,4,0));
         r.sound("mob.fishing_bobber.splash",fish?1.35:.92,.26);
     };
     splash();
-    if(fish)b.dimension.spawnParticle("mzc:route_fish",offset(b,0,4,0));
+    if(fish)b.dimension.spawnParticle("mzc:route_fish",point(0,4,0));
     r.after(16,splash);
     for(let i=0;i<3;i++)r.after(1+i*6,()=>{
         const radius=2+i*2.25;
         for(let j=0;j<8;j++){
             const a=j*Math.PI/4+i*.22;
-            bead(b,offset(b,radius*Math.cos(a),4,radius*Math.sin(a)),i===1?mint:blue);
+            bead(b,point(radius*Math.cos(a),4,radius*Math.sin(a)),i===1?mint:blue);
         }
     });
 }

@@ -1,6 +1,7 @@
 import {system, world, BlockPermutation} from "@minecraft/server";
 import {feedback} from "./feedback.js";
 import {syncFlowers} from "./vase.js";
+import {turnOnWall} from "./surface.js";
 import {rotateWall} from "./wall.js";
 import {dirs, splitHeading} from "./heading.js";
 
@@ -42,6 +43,7 @@ function plan(p,sign){
 // All coordinates are relative to the same pivot. No command strings or drops.
 const fixed = new Set(["bed_0","bed_1","bed_2","bed_3","bed_4","bed_5","birch_trapdoor_1","lantern_0","lantern_0_top","oak_trapdoor_1","painting_1","painting_1a","painting_1b","painting_1c","painting_1d","painting_7","painting_7a","spruce_trapdoor_1"]);
 export function turnBlock(block,sign=1) {
+    if(block.permutation.getState("mzc:surface")>=2)return turnOnWall(block,sign);
     if(block.permutation.getState(turn)===4)return rotateWall(block,sign,true);
     if(fixed.has(block.typeId.slice(4)))return {error:"横向占多格，不能旋转。请重新放置来调整方向。"};
     const dim=block.dimension, p=block.permutation;
@@ -112,7 +114,8 @@ export function onInteract(e) {
             if(inv?.getItem(player.selectedSlotIndex)?.typeId!==held)return;
             const b=dim.getBlock(at);
             if(!b || !equal(b.permutation,original))return;
-            const r=held===wallTool?rotateWall(b,sign):turnBlock(b,sign);
+            const r=held===wallTool && !(original.getState("mzc:surface")>=2)
+                ? rotateWall(b,sign) : turnBlock(b,sign);
             feedback(player,r.error?"§e"+r.error:
                 (held===wallTool?"§b壁挂 · ":"")+"§6"+(sign>0?"顺时针":"逆时针")+" §f"+r.angle+"°  §7·  "+(r.step*22.5)+"° / 次");
         } catch {

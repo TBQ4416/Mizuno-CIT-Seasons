@@ -31,7 +31,9 @@ npm run test:addons
 
 ## 暖木陈列馆小地图
 
-独立 CIT 1.3.0 与生活装饰 2.8.0 共用[分层功能核对表及构建方法](docs/addons.md#维护-cit-功能核对表)。调整装饰时同步核对[放置与破坏音效](docs/lessons/cit-sounds.md)和[模型尺寸、双杖及旧档回归](docs/lessons/cit-size.md)。安装独立 CIT 开发包后，运行 `python -B work/atrium/facingtest.py --cit-dev` 按 UUID 和文件内容确认实际部署版本。
+独立 CIT 1.4.0 与生活装饰 2.9.0 共用[分层功能核对表及构建方法](docs/addons.md#维护-cit-功能核对表)。调整装饰时同步核对[放置与破坏音效](docs/lessons/cit-sounds.md)和[模型尺寸、双杖及旧档回归](docs/lessons/cit-size.md)。安装独立 CIT 开发包后，运行 `python -B work/atrium/facingtest.py --cit-dev` 按 UUID 和文件内容确认实际部署版本。
+
+六款[三面装饰](docs/lessons/cit-surfaces.md)由 `python -B tools/cit_surfaces.py` 从原生模型生成。添加 `--check` 可只读检查。调整后运行 `python -B work/atrium/surfacepreview.py` 重绘对照图，构建后运行 `python -B work/atrium/surfacetest.py` 和 `python -B work/atrium/surfacetest.py --life` 核对六个支撑面、旋转、灯光、扣料和掉落。
 
 运行 `python -B work/atrium/viewtiming.py` 和 `python -B work/atrium/viewtiming.py --life`，在放置成功的游戏刻检查显示实体。运行 `python -B work/atrium/leaftest.py --cit` 和 `python -B work/atrium/leaftest.py`，复测[直接套叶、双掉落与存档恢复](docs/lessons/cit-leaf-wrap.md)。只测套叶和掉落可追加 `--direct`。
 
