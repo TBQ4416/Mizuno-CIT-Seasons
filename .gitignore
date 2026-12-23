@@ -5,6 +5,7 @@
 !/README.md
 !/CONTRIBUTING.md
 !/AGENTS.md
+!/changelog.txt
 !/package.json
 !/package-lock.json
 !/requirements.txt
@@ -55,6 +56,7 @@
 !/outputs/水野四季馆/Christmas_*.jpg
 /outputs/水野四季馆/Mizuno_Seasons_*.mcworld
 !/outputs/水野四季馆/Mizuno_Christmas_Atlas.html
+!/outputs/水野四季馆/Mizuno_Snow_Town_Atlas_1.0.0.html
 !/outputs/水野四季馆/*.txt
 /outputs/水野四季馆/Mizuno_CIT_1.2.6.mcaddon
 
