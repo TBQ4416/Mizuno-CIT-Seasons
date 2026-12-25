@@ -47,7 +47,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def build():
+def build(*, require_numbers=True):
     catalog = read(INDEX / "CAT.json")
     hints = read(INDEX / "HINTS.json")
     take = read(INDEX / "TAKE.json")
@@ -317,14 +317,21 @@ def build():
     def row(k, styles):
         meta = catalog[k]
         hint = "。".join(dict.fromkeys(hints[v] for v in styles if hints.get(v))).replace(" · ", "，")
-        original_row = original[k]
+        # The live viewer can list new IDs before the historical CSV has
+        # assigned them a number. Checklist exports still require that index.
+        original_row = original.get(k)
+        if original_row is None:
+            require(not require_numbers, f"Missing catalogue number for {k}")
+            primary = "mzc:" + take.get(k, k)
+            original_row = {"主款 ID": primary, "推荐获取指令": "/give @s " + primary, "编号": None}
         sound = sounds["mzc:" + k]["sound"]
         require(sound in SOUNDS and all(sounds["mzc:" + v]["sound"] == sound for v in styles),
                 f"Check the material group and its variants for {k}")
         require(original_row["主款 ID"] == "mzc:" + take.get(k, k), f"Review original ID for {k}")
         return dict(id="mzc:" + k, name=meta["zh"], en=meta["en"], group=labels[meta["group"]],
                     group_key=meta["group"], features=[key for key, sel in matches.items() if sel.intersection(styles)],
-                    hint=hint, number=int(original_row["编号"]), command=original_row["推荐获取指令"], sound=sound)
+                    hint=hint, number=int(original_row["编号"]) if original_row["编号"] is not None else None,
+                    command=original_row["推荐获取指令"], sound=sound)
 
     item_rows, block_rows = [], []
     for k, styles in families.items():

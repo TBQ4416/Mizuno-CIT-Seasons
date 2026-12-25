@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水野装饰图鉴 · __RELEASE_TAG__</title>
+<style>
+:root{--ink:#292e28;--green:#315849;--moss:#254537;--gold:#edca86;--body:#f7f4eb;--paper:#fffdf7;--sand:#eee8dc;--line:#dfd8ca;--dim:#706d61;--rust:#924627;--serif:Georgia,"Songti SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:var(--body);color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}h1,h2,h3,p{margin:0}p+p{margin-top:.55em}small,.dim{color:var(--dim);font-size:13px}b,h2{color:var(--moss)}button,select,input{color:inherit;font:inherit;background:transparent;border:0}button,select,summary{cursor:pointer}button{padding:0}button:hover{color:var(--rust)}button:active{transform:translateY(1px)}:focus-visible{outline:3px solid #c17940;outline-offset:2px}img{object-fit:contain;image-rendering:pixelated}code{font:13px/1.45 Consolas,monospace;overflow-wrap:anywhere;user-select:all}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}[hidden]{display:none!important}
+.wrap{max-width:1600px;margin:auto;padding-inline:clamp(15px,4vw,72px)}
+header{background:var(--moss);color:#fff9e4}.banner{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:26px}.brand{color:var(--gold);font:italic 20px var(--serif)}h1{font:bold clamp(34px,3.5vw,48px)/1.32 var(--serif);letter-spacing:3px}h1 span{font:12px "Segoe UI",sans-serif;letter-spacing:1px;border:1px solid #c2c6a76e;border-radius:4px;padding:3px 7px;vertical-align:middle;white-space:nowrap}.count{color:#dedfcd;font-size:14px}.shelf{display:flex;align-items:flex-end;isolation:isolate;border-bottom:8px solid #b58857;box-shadow:0 4px #1e3329,0 6px #785335;padding:0 14px;position:relative;align-self:flex-end;margin-bottom:10px}.shelf:before{content:"";position:absolute;bottom:0;left:0;right:0;height:9px;background:#d8b37b;transform:skew(-30deg);transform-origin:bottom;z-index:-1}.shelf img{width:clamp(63px,7.3vw,117px);margin:0 -4px;display:block}.shelf button:nth-child(even) img{width:clamp(53px,6vw,101px)}.shelf button:hover{transform:translateY(-5px)}.help{display:grid;gap:8px}.help button{padding:6px 15px;border:1px solid #ded7b180;border-radius:5px;color:#fff6d8;white-space:nowrap;font-size:14px}.help button:first-child{background:var(--gold);color:#2e3d2d;border-color:var(--gold);font-weight:bold}.help button:hover{border-color:#fff9df;box-shadow:inset 0 0 0 1px #fff9df}
+#tools{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 10px #4a403504}.tools,.actions,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tools{padding-block:14px;flex-wrap:nowrap}.search{position:relative;flex:1;min-width:0}.search svg{position:absolute;left:14px;top:12px;width:19px;color:var(--dim)}input,select{width:100%;height:44px;border:1px solid #d3cdbe;border-radius:6px;background:#fffefb;padding:0 11px}input{padding-left:42px;font-size:16px}.tools select{width:auto;max-width:20%;font-size:14px}.clear{color:var(--rust);font-size:14px;white-space:nowrap;padding:8px}#category{display:none}
+main{display:grid;grid-template-columns:185px minmax(0,1fr);gap:30px;padding-top:24px}aside{position:sticky;top:90px;align-self:start;max-height:calc(100vh - 108px);overflow:auto;padding:1px 8px 20px 0;scrollbar-color:#cbc3b3 transparent;scrollbar-width:thin}aside p{font-size:12px;color:var(--dim);letter-spacing:2px;margin:21px 0 6px 10px}aside button,.summary,nav,footer{display:flex;align-items:center;justify-content:space-between}aside button{width:100%;font-size:14px;border-radius:5px;padding:8px 10px}aside small{font:13px Georgia,serif}aside button:hover{background:#ede6d6}aside .active,#pills .active{color:white;background:var(--green);border-color:var(--green)}aside .active small{color:#eee5cd}
+#pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}#pills button{font-size:13px;padding:5px 12px;border-radius:22px;border:1px solid #dcd5c6;background:var(--paper)}#pills button:hover{border-color:var(--green)}.summary{gap:12px;margin-bottom:13px}.summary h2{font:700 22px var(--serif)}#total{font:14px Georgia,"Microsoft YaHei";color:var(--dim);padding-left:9px}.summary small{text-align:right}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));gap:14px}.card{min-width:0;border-radius:9px;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}.card:hover{border-color:#acbaa2;box-shadow:0 4px 10px #3b301608}.face{width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:left;flex:1}.art{height:158px;position:relative;display:grid;place-items:center;background:linear-gradient(#f0ede3,#f2efe8);overflow:hidden}.card:nth-child(4n+1) .art{background:#e9ede4}.card:nth-child(4n+3) .art{background:#f2e9df}.art img{height:132px;width:92%;transition:transform .18s}.face:hover img{transform:translateY(-3px) scale(1.05)}.flag{position:absolute;top:8px;left:9px;padding:2px 6px;border-radius:4px;background:#fffef3eb;color:var(--green);font-size:12px;line-height:1.5}.cardtitle{padding:12px 13px 9px;overflow:hidden}.cardtitle strong{display:block;font-size:15px;overflow-wrap:anywhere}.cardtitle code{display:block;font-size:12px;line-height:1.6;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;user-select:auto}.row{justify-content:space-between;border-top:1px solid #e7e1d4;padding:0 6px;gap:0}.row button{font-size:13px;padding:9px 7px;color:var(--green)}.row button:first-child{color:var(--dim)}.row button:hover{text-decoration:underline;color:var(--rust)}#empty{padding:60px 20px;text-align:center}.primary,#more,.plain,.copy button{padding:9px 15px;color:var(--paper);background:var(--green);border-radius:5px;font-size:14px}.primary:hover,#more:hover,.copy button:hover{background:var(--moss);color:white}.plain{color:var(--green);background:#e8ede2}.plain:hover{background:#dfe8da}#more{display:block;margin:28px auto 0;min-width:220px}footer{margin:36px 0 22px;padding:18px 0;border-top:1px solid var(--line);gap:18px}footer button{white-space:nowrap;font-size:13px}
+dialog{border:0;border-radius:12px;padding:0;width:min(900px,94vw);max-width:none;max-height:90dvh;background:var(--paper);color:var(--ink);overscroll-behavior:contain}dialog::backdrop{background:#14271ea8}body:has(dialog[open]){overflow:hidden}nav{position:sticky;top:0;background:var(--paper);padding:10px 18px;border-bottom:1px solid var(--line);z-index:1;gap:15px}nav button{font-size:14px;color:var(--green);padding:5px 3px}nav b{flex:1}nav button:disabled{color:#aaa;cursor:default}#close{font:26px/1 sans-serif;color:var(--ink);padding:3px 6px}.panel{padding:24px}.split{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:start;gap:26px}.big{text-align:center;background:#eeeade;padding:12px;border-radius:8px}.big img{width:100%;aspect-ratio:1;display:block}.big p{font-size:13px;margin-bottom:6px}.big small{display:block;margin:6px 0}.subhead{color:var(--rust);font-size:13px;margin:0 0 4px}.panel h2{font-size:24px;line-height:1.4}.panel h3{font-size:15px;margin:20px 0 7px}.tips{margin:16px 0;font-size:15px}.tips p{margin:0 0 8px}.panel .actions{gap:8px;margin-block:12px}.copy{display:flex;align-items:center;background:#f1ede3;gap:8px;margin:10px 0;border-radius:5px;padding:4px 4px 4px 10px}.copy code{flex:1}.copy button{white-space:nowrap;padding:7px 10px;font-size:13px}details{border-top:1px solid var(--line);margin-top:16px;padding-top:13px}summary{font-size:14px;color:var(--green)}.related{display:flex;flex-wrap:wrap;gap:8px}.related button{border-radius:6px;background:#f0ede2;display:flex;align-items:center;padding:3px 12px 3px 4px;font-size:13px;gap:6px}.related img{height:48px;width:48px}.related button:hover{background:#eae2d1}.actions select{width:auto;max-width:100%}#notice{position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);border:1px solid #8c9f8a;background:var(--moss);padding:10px 18px;border-radius:7px;color:white;box-shadow:0 3px 15px #0002;z-index:5;pointer-events:none}
+#pane{display:grid;grid-template-columns:repeat(5,1fr);aspect-ratio:1;background:#dedacb;margin:0 0 12px}#pane button{position:relative;aspect-ratio:1;background:#f2efe7;box-shadow:inset 0 0 0 1px #d8d0c1}.big #pane img{width:100%;height:100%;position:absolute;inset:0;background:#e1eced}#pane button:hover:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--rust)}#degree{color:var(--rust);font-size:21px;font-family:Georgia,serif}
+@media(max-width:1100px){main{grid-template-columns:162px minmax(0,1fr);gap:18px}aside button{padding-inline:5px;font-size:13px}#grid{gap:11px;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}.shelf button:last-child{display:none}}
+@media(max-width:920px){.shelf{display:none}#category{display:block}main{display:block}aside{display:none}.tools{gap:6px}.tools select{padding-left:6px}.tools input{font-size:14px}.summary small{display:none}.panel{padding:18px}.split{gap:16px}}
+@media(max-width:740px){.banner{padding-block:18px;gap:6px}.brand{font-size:16px}.count{font-size:12px}.help button{font-size:13px;padding:5px 10px}h1{font-size:29px}h1 span{font-size:10px}.tools{flex-wrap:wrap;padding-block:10px}.search{min-width:78%}.tools select{order:2;flex:1;max-width:44%;min-width:0;height:36px;padding-left:4px;font-size:13px}.tools input{height:40px}.search svg{top:10px}.clear{padding:6px}#pills{margin-bottom:15px;gap:5px}#pills button{font-size:12px;padding:4px 9px}main{padding-top:14px}#grid{grid-template-columns:repeat(auto-fill,minmax(min(145px,calc(50% - 6px)),1fr));gap:10px}.art{height:134px}.art img{height:110px}.cardtitle{padding:9px}.cardtitle strong{font-size:14px}.row button{padding:9px 4px;font-size:12px}.panel{padding:15px}.split{grid-template-columns:100%}.big{padding:8px}.big img{height:168px}.big #pane{max-width:224px;margin:0 auto 8px}.panel h2{font-size:20px}nav{padding:9px 12px;gap:9px}nav b{font-size:14px}.sheet{display:none}#notice{font-size:13px;width:max-content;max-width:90vw}.copy button{padding:7px 8px}.actions button{font-size:13px}}
+@media(max-width:740px){
+.tools{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:40px 36px;grid-template-areas:"search search search" "category feature place";column-gap:6px}
+.tools select{width:100%;max-width:none;font-size:13px;padding-inline:4px 0}
+#category{grid-area:category}#feature{grid-area:feature}#place{grid-area:place}
+.search{grid-area:search;padding-right:46px;min-width:0}.tools .clear{grid-area:search;justify-self:end;z-index:1}
+.art img{height:102px;margin-top:14px}
+}
+#dial{display:block;width:100%;max-width:304px;margin:0 auto}#time{display:block;color:var(--rust);font:22px Georgia,serif;font-variant-numeric:tabular-nums;margin:5px 0}
+@media(max-width:740px){#dial{max-width:190px}.count .groups{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#bedding{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0}
+#bedding button{border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;gap:7px;padding:8px 6px;justify-content:flex-start;background:#fffdf7;font-size:14px}
+#bedding button:last-child{grid-column:span 2}
+#bedding button[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#edf4ed}
+#bedding span{width:20px;height:20px;flex-shrink:0;border-radius:3px;box-shadow:inset 0 -4px #0002,inset 0 0 0 1px #0001}
+@media(max-width:480px){#bedding{grid-template-columns:repeat(3,minmax(0,1fr))}#bedding button{font-size:13px;padding:6px;gap:5px}#bedding span{width:16px;height:16px}}
+#counts{line-height:1.7;display:flex;gap:0 9px;flex-wrap:wrap}#counts span{white-space:nowrap}.flag{pointer-events:none}
+.facts{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.facts span{color:var(--green);background:#eaf1e6;border-radius:5px;padding:3px 8px;font-size:13px}
+.copy code{overflow-wrap:anywhere;white-space:normal;min-width:0}
+.copy button{flex-shrink:0}#feature{max-width:210px}
+#pills{max-height:88px;overflow:auto}.split>div{min-width:0}
+@media(max-width:740px){#feature{max-width:100%}#counts{max-width:100%}.copy{flex-wrap:wrap}#pills{max-height:none}.help{flex-shrink:0}}
+</style></head>
+<body>
+<header><div class="wrap banner">
+<div><div class="brand">Mizuno’s 16 Craft</div><h1>装饰图鉴 <span>__RELEASE_TAG__</span></h1><div class="count" id="counts"></div></div>
+<div class="shelf" id="shelf"></div>
+<div class="help"><button id="how">获取与互动</button><button id="try">试拼花窗与陶瓦</button><button id="turn">试用旋转杖</button></div>
+</div></header>
+<div id="tools"><div class="wrap tools">
+<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle><path d="M15 15L22 22"></path></svg><input type="search" id="q" autocomplete="off" aria-label="搜索图鉴" placeholder="搜索名称、ID、功能或 #编号"></div>
+<select id="category" aria-label="分类"></select><select id="feature" aria-label="功能"></select><select id="place" aria-label="摆放位置"></select><button id="reset" class="clear">清空</button>
+</div></div>
+<main class="wrap"><aside id="side" aria-label="分类"></aside><section>
+<div id="pills" aria-label="快捷筛选"></div>
+<div class="summary"><h2><span id="title"></span><span id="total" role="status"></span></h2><small>点图片看用法，获取指令需在世界中启用作弊。</small></div>
+<div id="grid"></div><div id="empty" hidden>没有找到符合条件的装饰。<button class="clear" id="again">清空筛选</button></div>
+<button id="more"></button><footer><small>模型与贴图原作 Mizuno　·　基岩版 · 生活装饰 __LIFE_VERSION__<br>缩略图按模型取景。尺寸、光照与透明效果以游戏为准。</small><button id="back">回到顶部 ↑</button></footer></section></main>
+<dialog id="modal" aria-labelledby="heading"><nav><b id="heading"></b><button id="prev">← 上一款</button><small class="sheet" id="seq"></small><button id="next">下一款 →</button><button id="close" aria-label="关闭">×</button></nav><div id="content" class="panel"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const {items,groups,features,places,frames,tiles,plans,indices,depth,dials,linen,treats,info}=__CATALOG_DATA__;
+
+const $=s=>document.getElementById(s),dlg=$('modal'),el=$('content');
+const byId=Object.fromEntries(items.map((o,i)=>[o.k,Object.assign(o,{i})]));
+const has=(o,t)=>o.tags.includes(t);
+const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const id=k=>'mzc:'+k,cmd=k=>'/give @s '+id(k),img=k=>`<img src="data:image/png;base64,${byId[k].img}" alt="">`;
+$('counts').innerHTML=[items.length.toLocaleString('zh-CN')+' 种造型',info.gallery.toLocaleString('zh-CN')+' 个小馆展项',info.creative+' 款 CIT 物品'].map(t=>'<span>'+t+'</span>').join('');
+const norm=s=>s.normalize('NFKC').toLowerCase().trim();
+const choose=(list,s,t)=>$(list).add(new Option(t,s));
+const press=(n,fn)=>$(n).onclick=fn;
+const filterGroup=(key)=>{ $('category').value=key;apply() };
+const tags=['cit','ctm','3d','surface','wrap_direct','animation','roll','insert','chorus','bed','outside'].filter(k=>features[k]);
+const groupKeys=['clay','glass','rail','walls','terrain','garden','blocks'].filter(k=>groups[k]);
+const groupsAll=['',...groupKeys,...Object.keys(groups).filter(k=>!groupKeys.includes(k))];
+const label=k=>k?groups[k].zh:'全部造型';
+const picks=['skeleton_skull_0','rabbit_hide_1','painting_3','spruce_leaves_3','egg_1','bed_2','clock_0a','item_frame_1','spruce_leaves_1','milk_bucket_6','oak_sign_1','terracotta_blue','book_and_quill_3','milk_bucket_4a','honey_bottle_2','torch_5a','clock_1c','oak_leaves_2a','item_frame_0','oak_sign_0','milk_bucket_5','cartography_table_1','glass_cyan','white_banner_1','painting_decor_16','je_oak_fence_gate','oak_log_2','bread_6','je_bookshelf','lantern_3','bread_0','glass_blue','ctm_grass_path','je_crafting_table','chest_10','je_cherry_fence','glass_yellow'];
+let found=[],cursor=0,batch=0,timer,current='',seq=[],previous;
+for(const o of items){
+ o.search=norm([o.zh,o.en,id(o.k),o.vanilla,o.module,o.number?'#'+o.number:'',o.source,groups[o.group].zh,...o.places.map(t=>places[t]),...o.tags.map(t=>features[t]),...o.tips,
+   has(o,'chorus')?'玩偶 毛绒玩具 合奏 音符盒 弹跳 爱心 toys':'',has(o,'bed')?'试睡 休息 安床 床垫 原版床 床架 睡觉 睡眠 重生点 beds':'',has(o,'glass')?'玻璃墙 玻璃窗 连接玻璃 无缝玻璃 花窗':'',has(o,'seat')?'凳子 座椅 坐下':'',has(o,'toast')?'烤面包机 吐司机':'',has(o,'switch')?'灯光 照明 发光 开灯 点亮':'',has(o,'eat')?'食物 吃饭 食用':'',has(o,'clay')?'无缝陶瓦 连接陶瓦 拼接陶瓦 黏土 瓷砖':'',has(o,'clock')?'钟表 挂钟 时钟 时间 暂停 调时':'',has(o,'frame')?'物品展示栏 展示框 陈列框 物品展示框':'',has(o,'sign')?'告示牌 改字 文字':'',has(o,'wrap')?'圣诞 树叶 叶子 填充':'',has(o,'animation')?'动画':'',has(o,'material')?'JE blockstates':'',has(o,'rotate')?'旋转棒 22.5':'',has(o,'globe')?'旋转':'',has(o,'mount')?'挂件':'' ].join(' '));
+ o.rank=picks.includes(o.k)?picks.indexOf(o.k):100+o.i;
+}
+for(const k of groupsAll){
+ choose('category',k,label(k));
+ const section={clay:'拼接与建筑',home:'家居与生活',sign_oak:'店铺招牌'}[k];
+  $('side').insertAdjacentHTML('beforeend',(section?`<p>${section}</p>`:'')+`<button data-group="${k}">${esc(label(k))}<small>${items.filter(o=>!k||o.group===k).length}</small></button>`)
+}
+$('side').onclick=e=>{const b=e.target.closest('button');if(b)filterGroup(b.dataset.group)};
+choose('feature','','全部功能与标签');for(const [k,t] of Object.entries(features))choose('feature',k,t);
+choose('place','','全部位置');for(const [k,t] of Object.entries(places))choose('place',k,t);
+$('pills').innerHTML=tags.map(k=>`<button data-f="${k}">${features[k]}</button>`).join('');
+$('pills').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=$('feature');t.value=t.value===b.dataset.f?'':b.dataset.f;apply()};
+function apply(scroll=true){
+ let f=$('feature').value,k=$('category').value,p=$('place').value;
+ const input=norm($('q').value);
+ const q=input.replace(/^\/?give\s+@\w\s+(\S+).*$/,'$1').replace(/^\/scriptevent mzc:gallery /,'');
+ const exactFeature=Object.keys(features).find(t=>q===norm(features[t]));
+ const terms=q.split(/\s+/).filter(Boolean);
+  found=items.filter(o=>(!f||has(o,f))&&(!k||o.group===k)&&(!p||o.places.includes(p))&&(exactFeature?has(o,exactFeature):/^#\d+$/.test(q)?q==='#'+o.number:terms.every(w=>o.search.includes(w))));
+ const rank=o=>q&&[o.k,id(o.k),norm(o.zh),norm(o.en)].includes(q)?-10:q&&o.k.startsWith(q.replace(/^mzc:/,''))?-1:(f==='depth'?depth.indexOf(o.k):k?o.slot:f||q?o.i:o.rank);
+ found.sort((a,b)=>rank(a)-rank(b));
+ $('title').textContent=k?label(k):f?features[f]:terms.length?'搜索结果':label('');
+  $('total').textContent=found.length.toLocaleString('zh-CN')+' 款';
+ for(const b of $('side').querySelectorAll('button')){const active=b.dataset.group===k;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active)}
+ for(const b of $('pills').children){const active=b.dataset.f===f;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active)}
+ $('grid').replaceChildren();batch=0;$('empty').hidden=found.length>0;more();
+ if(scroll&&scrollY>$('tools').offsetTop)scrollTo(0,$('tools').offsetTop)
+}
+function more(){
+ const end=Math.min(batch+48,found.length);
+ const str=found.slice(batch,end).map(o=>{
+  const flag=features[['outside','surface','wrap_direct','animation','insert','bed','chorus','switch','clock','frame','chalk','replaceable','merged','variants','action','ctm','3d'].find(t=>has(o,t))]||'';
+  return `<article class="card"><button class="face" data-detail="${o.k}"><span class="art">${img(o.k)}${flag?'<'+'span class="flag">'+flag+'</span>':''}</span><span class="cardtitle"><strong>${esc(o.zh)}</strong><code title="${id(o.k)}">${id(o.k)}</code></span></button><div class="row"><button data-copy="${id(o.k)}">复制 ID</button><button data-copy="${cmd(o.p)}">${o.p===o.k?'复制指令':'主款指令'}</button></div></article>`;
+ }).join('');
+ $('grid').insertAdjacentHTML('beforeend',str);batch=end;
+ $('more').hidden=batch>=found.length;$('more').textContent='再看 '+Math.min(48,found.length-batch)+' 款　·　余 '+(found.length-batch)+' 款'
+}
+function clear(){for(const x of ['category','feature','place','q'])$(x).value='';apply()}
+press('more',more);press('again',clear);press('reset',clear);press('back',()=>scrollTo(0,0));
+for(const s of ['category','feature','place'])$(s).onchange=()=>apply();
+$('q').oninput=e=>{if(!e.isComposing)apply()};$('q').oncompositionend=()=>apply();
+function toast(s){
+ const n=$('notice');(dlg.open?dlg:document.body).append(n);
+ n.hidden=false;n.textContent=s;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,1800)
+}
+async function copy(s){
+ let ok=false;
+ try{await navigator.clipboard.writeText(s);ok=true}catch{}
+ if(!ok){
+   const a=document.createElement('textarea');a.value=s;a.readOnly=true;a.style.cssText='position:fixed;opacity:0;left:0;top:0';(dlg.open?dlg:document.body).append(a);
+   a.focus();a.select();a.setSelectionRange(0,s.length);try{ok=document.execCommand('copy')}catch{}a.remove()
+ }
+ if(ok)toast('已复制　'+s);else prompt('请复制下方内容',s)
+}
+function box(s,t){return `<div class="copy"><code>${esc(s)}</code><button data-copy="${esc(s)}">${t}</button></div>`}
+let clockTimer;
+dlg.addEventListener("close",()=>clearInterval(clockTimer));
+function open(title,content,browse=false){
+ clearInterval(clockTimer);
+ $('heading').textContent=title;
+ $('prev').hidden=$('next').hidden=$('seq').hidden=!browse;
+ if(!browse)current='';
+ el.innerHTML=content;
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+function show(k,list){
+ const o=byId[k];if(!o)return;
+ if(list)seq=list;
+ current=k;cursor=seq.indexOf(o);if(cursor<0){seq=items;cursor=o.i}
+ const others=o.rel.filter(x=>x!==k);
+ const section=o.slot;
+ const gallery='分类「'+esc(groups[o.group].zh)+'」第 '+(1+Math.floor(section/info.page))+' 页，第 '+(1+Math.floor(section%info.page/info.columns))+' 排第 '+(1+section%info.columns)+' 件。';
+ const extra=has(o,'locked')?'改变方向需重新放置。':has(o,'rotate')?'水平旋转杖每次转 22.5°，潜行反向。'+(has(o,'roll')?'贴墙时还可用壁挂旋转杖沿墙面微调。':''):'';
+ const exhibit=k==='skeleton_skull_0'?'茶室右侧小桌和「互动体验」第三排最左侧也能找到这盏灯。':has(o,'bed')?'「床架体验」可领床试装。换展会清空床铺，想保留重生点请将床放在展台外。':['frame','sign','wrap'].some(t=>has(o,t))?'换展时会清空展台，请提前取出物品、告示牌或树叶。':'';
+ const zoom=`<div class="big">${img(o.k)}<p>${o.places.map(t=>places[t]).join(' / ')}　·　${esc(o.size)}</p><small>${has(o,'pass')?'可穿过':'有实体碰撞'}${has(o,'rotate')?'　·　22.5° 旋转':''}</small></div>`;
+ let body=`<p class="subhead">${o.module} ${info.versions[o.module]}　/　${esc(groups[o.group].zh)}　/　${o.vanilla?'原版材料':o.p===o.k?'创造栏可见':'关联造型'}${o.number?'　#'+o.number:''}</p><h2>${esc(o.zh)}</h2><div class="dim">${esc(o.en)}</div>`;
+ const facts=o.tags.filter(t=>!['creative','floor','wall','ceiling','collision','action','sample','pass','cit','ctm','3d','rotate','material','mount'].includes(t)&&!t.startsWith('has_'));
+ if(facts.length)body+='<div class="facts">'+facts.map(t=>'<span>'+esc(features[t])+'</span>').join('')+'</div>';
+ body+=box(id(k),'复制 ID')+box(cmd(o.p),o.p===k?'复制获取指令':'复制主款指令');
+ if(o.vanilla)body+=box('/give @s '+o.vanilla,'复制原版指令')+'<p class="dim">开启材料转换后，背包里的原版材料会换成对应主款。</p>';
+ body+=`<div class="tips">${o.tips.map(t=>'<p>'+esc(t)+'</p>').join('')}${extra?'<p class="dim">'+extra+'</p>':''}</div>`;
+ if(treats[k]){
+   body+='<h3>试用物品</h3>'+box('/give @s minecraft:noteblock','复制音符盒指令');
+   for(const [item,label] of treats[k])body+=box('/give @s '+item,'复制'+esc(label)+'指令');
+   body+='<p class="dim">在陈列馆选「玩偶合奏」，第一排中央有八只不同的玩偶。右前方的箱子里也有体验用品。</p>'+box('/scriptevent mzc:gallery toys','前往玩偶合奏');
+ }
+ if(linen[k])body+='<button class="plain" data-bed="'+k+'">挑选床的颜色与获取指令 ↗</button>';
+ if(dials[k])body+='<button class="plain" data-clock="'+k+'">试着拨动指针 ↗</button>'
+ if(has(o,'clay'))body+=`<button class="plain" data-try="${k}">用这种陶瓦试拼墙面 ↗</button>`;
+ if(has(o,'glass'))body+=`<button class="plain" data-try="${k}">用这种玻璃试拼窗户 ↗</button>`;
+
+ if(others.length)body+=`<h3>${has(o,'merged')?'同一主款的造型':'对应款式'}</h3><div class="related">${others.map(v=>`<button data-related="${v}">${img(v)}${esc(byId[v].zh)}${v===o.p?' · 主款':''}</button>`).join('')}</div>`;
+
+ body+='<h3>暖木陈列馆 '+info.versions.Gallery+'</h3>'+(section===null?'<p class="dim">此款未在馆内展出，可在启用对应模块的世界中使用上面的指令。</p>':'<p class="dim">'+gallery+exhibit+'</p>'+box('/scriptevent mzc:gallery '+k,'复制馆内搜索'));
+ body+=' <details><summary>来源与预览信息</summary><pre>'+esc(o.source||'按当前背包物品模型和材质生成。')+'</pre>';
+ if(o.angle?.length)body+='<p class="dim">物品栏水平角 '+o.angle[0]+'°，俯角 '+o.angle[1]+'°。</p>';
+ body+='</details>';
+ $('prev').disabled=$('next').disabled=seq.length<2;$('seq').textContent=(cursor+1)+' / '+seq.length;
+ open('装饰详情','<div class="split"><div>'+zoom+'</div><div>'+body+'</div></div>',true)
+}
+function move(d){if(current)show(seq[(cursor+seq.length+d)%seq.length].k)}
+press('prev',()=>move(-1));press('next',()=>move(1));press('close',()=>dlg.close());
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(dlg.open&&current){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}
+ if(!dlg.open&&e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
+});
+dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.copy)copy(d.copy);
+ if(d.detail)show(d.detail,found);
+ if(d.shelf)show(d.shelf,items);
+ if(d.related)show(d.related,byId[current].rel.map(k=>byId[k]));
+ if(d.try)glass(d.try,current);
+ if(d.bed)bedding(d.bed);
+ if(d.clock)clockDemo(d.clock)
+});
+$('shelf').innerHTML=['white_wool_0','clock_1b','skeleton_skull_0','milk_bucket_3','rabbit_hide_1'].map(k=> `<button data-shelf="${k}" aria-label="${esc(byId[k].zh)}">${img(k)}</button>`).join('');
+
+function bedding(k){
+ const names="白色 橙色 品红 淡蓝 黄色 黄绿 粉色 灰色 淡灰 青色 紫色 蓝色 棕色 绿色 红色 黑色 草床".split(" ");
+ const tones="e9ecec e77a22 b74cb1 3ab3da f9c635 80c71f ea8bad 464b4d 92928a 17858a 8932b8 3c4ba8 825432 5e7c16 b02e26 212226 cba752".split(" ");
+ const heading='<p class="subhead">Mizuno · '+esc(byId[k].zh)+'</p><h2>选一张床</h2>';
+ const pick='<div id="bedding" role="group" aria-label="可用的原版床">'+names.map((n,i)=>'<button data-tone="'+i+'"><span style="background:#'+tones[i]+'"></span>'+n+'</button>').join('')+'</div>';
+ const copyArea='<div id="bedCopy"></div><p id="bedResult" aria-live="polite"></p>';
+ const actions='<h3>在暖木陈列馆试装</h3>'+box('/scriptevent mzc:gallery beds','查看床架体验')+box('/scriptevent mzc:gallery light','切换昼夜')+'<button id="bedBack" class="plain">返回详情</button>';
+ open('原版床与床架','<div class="split"><div><div class="big"><img id="linenImg" alt=""><p id="linenLabel"></p></div>'+box(cmd(k),'复制床架指令')+'<p class="dim">床品预览采用 Mizuno Java 贴图，游戏中随当前资源包显示。手持原版床点击床架即可安装，潜行持剪刀点击可拆下床。</p></div><div>'+heading+pick+copyArea+actions+'</div></div>');
+ function choose(i){
+   for(const b of $('bedding').children)b.setAttribute('aria-pressed',+b.dataset.tone===i);
+   $('linenImg').src='data:image/png;base64,'+(linen[k][i]||byId[k].img);
+   $('linenLabel').textContent=byId[k].zh+' · '+(i===16?'草床无预览':names[i]+'床');
+   $('bedCopy').innerHTML=box('/give @s minecraft:'+(i===16?'straw_bed':'bed 1 '+i),'复制床指令');
+   $('bedResult').textContent=i===16?'草床只能使用一次，不设置重生点。':'选中'+names[i]+'床。装好后沿用原版睡觉和重生点规则。';
+ }
+ press('bedding',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.tone)});
+ press('bedBack',()=>show(k));
+ choose(14);
+}
+function glass(k='glass_cyan',returnKey=''){
+ const options=['clay','glass'].map(g=>'<optgroup label="'+groups[g].zh+'">'+Object.keys(tiles).filter(a=>byId[a].group===g).map(a=>`<option value="${a}">${byId[a].zh}</option>`).join('')+'</optgroup>').join('');
+ open('试拼花窗与陶瓦',`<div class="split">
+ <div class="big"><div id="pane" role="group" aria-label="五行五列的预览"></div><p>点击格子放置或移除方块</p></div>
+ <div><p class="subhead">Mizuno · CTM</p><h2><span id="motif"></span></h2><div class="actions"><select id="colour" aria-label="方块与颜色">${options}</select></div>
+ <div class="actions"><button class="plain" id="shape">九宫格</button><button class="plain" id="stack">四种高度</button><button class="plain" id="hole">中间留空</button><button class="plain" id="blank">清空</button></div><p id="glassInfo"></p><div id="glassCopy"></div><p class="dim">预览使用游戏包内的正面贴图与拼接规则。游戏中只有同一款方块会互相连接。</p>
+ <div class="actions"><button id="glassLink" class="plain">查看本款</button>${returnKey?'<button id="goBack" class="plain">返回原详情</button>':''}</div></div></div>`);
+ $('colour').value=k;
+ let cells=[];
+ function paint(){
+   const name=$('colour').value,full=tiles[name].length===47;
+   $('motif').textContent=byId[name].group==='clay'?'拼一面陶瓦墙':'拼一扇花窗';
+   const at=(x,y)=>x>=0&&x<5&&y>=0&&y<5&&cells[x+y*5];
+   const cell=(x,y)=>{
+     const u=+at(x,y-1),d=+at(x,y+1);
+     if(!full)return [[3,2],[0,1]][u][d];
+     const mask=u+2*d+16*at(x-1,y)+32*at(x+1,y);
+     const [i,offsets]=plans[mask];
+     const m=offsets.reduce((v,[a,b],j)=>v+(at(x+a,y-b)?1<<j:0),0);
+     return indices[i+m];
+   };
+   $('pane').innerHTML=cells.map((on,i)=>{
+     const x=i%5,y=Math.floor(i/5),t=on?cell(x,y):-1;
+     const a='第 '+(y+1)+' 行，第 '+(x+1)+' 列'+(on?'，贴图 '+t:'，空位');
+     return `<button data-cell="${i}" aria-label="${a}" title="${a}" aria-pressed="${on}">${on?`<img alt="" src="data:image/png;base64,${tiles[name][t]}">`:''}</button>`
+   }).join('');
+   $('glassInfo').textContent=byId[name].tips[0];
+   $('glassCopy').innerHTML=box(cmd(name),'复制获取指令')
+ }
+ function fill(test){cells=Array.from({length:25},(_,i)=>!!test(i%5,Math.floor(i/5)));paint()}
+ press('pane',e=>{const b=e.target.closest('button');if(!b)return;const i=Number(b.dataset.cell);cells[i]=!cells[i];paint();$('pane').children[i].focus({preventScroll:true})});
+ $('colour').onchange=paint;
+ const shape=()=>fill((x,y)=>x>0&&x<4&&y>0&&y<4),stack=()=>fill((x,y)=>x<4&&y>=4-x);
+ press('shape',shape);press('stack',stack);press('blank',()=>fill(()=>false));press('hole',()=>fill((x,y)=>x===0||x===4||y===0||y===4));
+ press('glassLink',()=>show($('colour').value,items.filter(o=>o.group===byId[$('colour').value].group)));if(returnKey)press('goBack',()=>show(returnKey));
+ if(tiles[k].length===47)shape();else stack()
+}
+async function clockDemo(k){
+ const o=byId[k],d=dials[k];
+ open('试拨指针','<div class="split"><div class="big"><canvas id="dial" width="512" height="512" role="img" aria-label="时钟预览"></canvas><output id="time"></output></div><div><p class="subhead">Mizuno · '+esc(o.zh)+'</p><h2>把指针停在喜欢的时刻</h2><div class="actions"><button class="primary" id="playTime">模拟走时</button><button class="plain" id="plusFive">＋5 分钟</button><button class="plain" id="plusHour">＋1 小时</button></div><p class="dim">图鉴用游戏中的表盘和指针加速演示。</p><div class="tips">'+o.tips.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div><button id="clockBack" class="plain">返回详情</button></div></div>');
+ const canvas=$('dial'),ctx=canvas.getContext('2d'),images={};
+ let t=122,running=false;
+ press('clockBack',()=>show(k));
+ await Promise.all(Object.entries(d.textures).map(async ([slot,data])=>{
+   const i=images[slot]=new Image();i.src='data:image/png;base64,'+data;await i.decode()
+ }));
+ if($('dial')!==canvas||!dlg.open)return;
+ function paint(){
+   const h=Math.floor(t/12),m=t%12;
+   $('time').textContent=(h||12).toString().padStart(2,'0')+':'+String(m*5).padStart(2,'0');
+   ctx.resetTransform();ctx.clearRect(0,0,512,512);ctx.imageSmoothingEnabled=false;
+   ctx.translate(256,256);const scale=d.wall?32:43;ctx.scale(scale,scale);ctx.translate(0,d.wall?8:5.5);
+   for(const [bone,slot,px,py,angle,x,y,w,h,u,v,du,dv] of d.faces){
+     if(bone.startsWith('hand_hour_')&&bone!=='hand_hour_'+Math.floor(t/6))continue;
+     if(bone.startsWith('hand_minute_')&&bone!=='hand_minute_'+m)continue;
+     ctx.save();ctx.translate(px,py);ctx.rotate(angle*Math.PI/180);ctx.translate(x,y);
+     if(du<0){ctx.translate(w,0);ctx.scale(-1,1)}
+     ctx.drawImage(images[slot],Math.min(u,u+du),v,Math.abs(du),dv,0,0,w,h);ctx.restore();
+   }
+ }
+ function stop(){clearInterval(clockTimer);running=false;$('playTime').textContent='模拟走时'}
+ function add(n){t=(t+n)%144;paint()}
+ press('playTime',()=>{if(running)return stop();running=true;$('playTime').textContent='暂停';clockTimer=setInterval(()=>add(1),450)});
+ press('plusFive',()=>{stop();add(1)});press('plusHour',()=>{stop();add(12)});
+ paint()
+}
+function turn(){
+ const options=Object.keys(frames).map(a=>`<option>${a}</option>`).join('');
+ open('试用旋转杖',`<div class="split">
+ <div class="big"><img id="spin" alt="当前角度预览"><output id="degree"></output></div>
+ <div><p class="subhead">16 个朝向 · 每次 22.5°</p><h2>为装饰挑个角度</h2>
+ <div class="actions"><select id="model" aria-label="预览装饰">${options}</select></div><div class="actions"><button id="left" class="primary">↶ 22.5°</button><button id="right" class="primary">22.5° ↷</button><button id="zero" class="plain">归零</button></div>
+ <p>用旋转杖点击支持的装饰。正常点击顺时针，潜行点击逆时针。</p>
+ <p>水平杖调整水平方向，壁挂杖沿墙面旋转。三面放置的装饰贴墙后，两把杖都可以沿墙面转动。标有“换向须重放”的装饰需重新放置。</p>
+ <h3>两把旋转杖</h3><p>把木棍、铜锭和紫水晶碎片各一个放入合成格，顺序不限。</p>${box(cmd('rotator'),'水平旋转杖')}<p>把铜锭换成金锭就能合成壁挂旋转杖。</p>${box(cmd('wall_rotator'),'壁挂旋转杖')}</div></div>`);
+ let n=0;
+ function step(j){n=(n+16+j)%16;$('degree').textContent=n*22.5+'°';$('spin').src='data:image/png;base64,'+frames[$('model').value][n]}
+ press('left',()=>step(-1));press('right',()=>step(1));press('zero',()=>step(-n));$('model').onchange=()=>step(0);step(0)
+}
+function how(){
+ open('获取与互动',`<div class="split"><div>
+ <div class="big">${img('skeleton_skull_0')}<p>原作 Mizuno · 生活装饰 ${info.versions.Life}</p></div>
+ <h3>图鉴快捷键</h3><p class="dim">按 / 聚焦搜索。详情页用 ← → 切换款式，Esc 关闭。所有图片和演示均可离线使用。</p>
+ </div><div><h2>选择安装方式</h2><p>生活装饰 ${info.versions.Life} 已整合全部方块。也可以按需组合 CIT ${info.versions.CIT}、CTM ${info.versions.CTM} 和 3D ${info.versions['3D']}。整包与这三个模块共用方块 ID，请勿同时启用。${info.beta.length ? info.beta.map(k=>k==='Life'?'生活装饰':k).join('、')+' 需要开启 Beta API。':''}</p>
+ <h3>领取装饰和方块</h3><p>CIT 在创造栏提供 ${info.creative} 款。另有 ${info.aliases} 种关联造型，点击不同支撑面或与装饰互动即可切换。详情中的指令领取对应主款。</p><p>CTM、3D 的 ${info.models} 种造型使用 ${info.materials} 种原版材料。开启材料转换后，物品栏会自动切换。同一种材料可能有多款模型。双层台阶须领取对应双层物品。</p>
+
+ <h3>床架试装</h3><p>六种床架都能装普通床或草床。点击床架详情的配色按钮即可复制原版床指令。陈列馆的指南针目录可以切换昼夜，方便试睡。</p>
+ <h3>试试互动</h3><p>用音符盒点玩偶试合奏，空手点画作看动画。圣诞彩球和花叶既能套在已有树叶上，也能放好装饰再装入树叶。</p>
+ <p>空手点窗帘的一侧即可收起，点凳子入座，潜行起身。手持旋转杖点击支持的装饰可调整朝向。</p>
+ <h3>试拼花窗与陶瓦</h3><p>从首页打开拼接预览，选择一种花窗或陶瓦，点击格子观察边缘变化。选「中间留空」看看窗框的内角。</p>
+ <h3>暖木陈列馆 ${info.versions.Gallery}</h3><p>用指南针选展区。潜行手持指南针点展品即可取样。换展会重置展台，请先取回物品、告示牌和树叶。标记为“馆外方块”的物品可用原版材料取得。</p>
+ ${box('/scriptevent mzc:gallery toys','看玩偶合奏')}${box('/scriptevent mzc:gallery beds','看床架体验')}${box('/scriptevent mzc:gallery life','看互动展') }${box('/scriptevent mzc:gallery links','看花窗与栅栏')}
+ <p class="dim">馆内搜索和换展指令仅限配套陈列馆。</p></div></div>`)
+}
+press('try',()=>glass());press('turn',turn);press('how',how);
+apply(false);
+</script></body></html>

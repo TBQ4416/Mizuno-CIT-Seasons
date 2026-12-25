@@ -310,9 +310,12 @@ function main() {
     console.log(path.resolve(output));
 }
 
-try {
-    main();
-} catch (error) {
-    console.error(error.message);
-    process.exitCode=1;
+module.exports = {mesh};
+if (require.main === module) {
+    try {
+        main();
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode=1;
+    }
 }

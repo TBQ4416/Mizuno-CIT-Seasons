@@ -10,6 +10,8 @@ from pathlib import PurePosixPath
 from zipfile import ZipFile
 
 import gallery
+import visitor_catalog
+import visitor_guide
 from addons import BP, RP, MODULES
 from material_packs import EDITIONS, version
 from project import DIST, ROOT, RELEASE, require, safe, validate_pair
@@ -75,11 +77,12 @@ def town():
     raw = repo_bytes((RELEASE / TOWN).relative_to(ROOT).as_posix())
     require(hashlib.sha256(raw).hexdigest() == TOWN_SHA, "Unexpected Snow Town build")
     with ZipFile(io.BytesIO(raw)) as world:
-        require(world.read("levelname.txt").decode().endswith(" 1.0.0"), TOWN)
+        number = world.read("levelname.txt").decode().strip().split()[-1]
+        require(TOWN == f"Mizuno_Snow_Town_{number}.mcworld", TOWN)
         embedded = {k: version(json.loads(world.read(n + "/manifest.json"))) for k, n in (
             ("Life", "resource_packs/mzc"), ("Soft", "resource_packs/mizuno"),
             ("Guide", "behavior_packs/guide"), ("Score", "resource_packs/score"))}
-    return raw, embedded
+    return raw, number, embedded
 
 
 def read_pair(archive, kind, seen):
@@ -129,9 +132,22 @@ def collect(tag):
     gallery.verify(DIST / name, contents)
     number = records["Life"]["version"]
     add("Gallery", name, number, (DIST / name).read_bytes(), embedded={"Life": number, "Guide": number})
-    raw, embedded = town()
-    add("Snow_Town", TOWN, "1.0.0", raw, embedded=embedded)
-    extras = companions(json.loads((ROOT / "tools/release_assets.json").read_bytes()), records, files)
+    raw, town_version, embedded = town()
+    add("Snow_Town", TOWN, town_version, raw, embedded=embedded)
+    extras = []
+
+    def document(title, filename, content, covers):
+        require(filename.casefold() not in {n.casefold() for n in files}, f"Duplicate attachment: {filename}")
+        files[filename] = content
+        extras.append(dict(title=title, product="Life", version=number, file=filename,
+                           covers={k: records[k]["version"] for k in covers},
+                           sha256=hashlib.sha256(content).hexdigest()))
+
+    document("水野装饰图鉴", f"Mizuno_Catalog_{number}.html", visitor_catalog.build(tag, records, life, contents),
+             ("CIT", "CTM", "3D", "Life", "Gallery"))
+    extras.extend(companions(json.loads((ROOT / "tools/release_assets.json").read_bytes()), records, files))
+    document("入馆指南", f"Mizuno_Visitor_Guide_{number}.txt",
+             visitor_guide.build(tag, records, gallery_files=contents, extras=extras), records)
     index = {"tag": tag, "products": records, "companions": extras}
     files["versions.json"] = (json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode()
     files["SHA256SUMS.txt"] = "".join(f"{hashlib.sha256(raw).hexdigest()}  {name}\n"
@@ -173,7 +189,7 @@ def notes(tag, records, extras):
     return "\n".join(lines).encode()
 
 
-def stage(tag, check=False):
+def stage(tag, check=False, sync_guides=False):
     files, body = collect(tag)
     dest = DIST / "release" / tag
     notes_path = dest / "RELEASE.md"
@@ -188,6 +204,15 @@ def stage(tag, check=False):
             path.write_bytes(raw)
     for name, raw in expected.items():
         require((dest / name).read_bytes() == raw, f"Stale staged file: {name}")
+    if sync_guides:
+        number = version(source_header("Life"))
+        for name, target in ((f"Mizuno_Catalog_{number}.html", "Mizuno_Catalog.html"),
+                             (f"Mizuno_Visitor_Guide_{number}.txt", "入馆指南.txt")):
+            path = RELEASE / target
+            require(not path.is_symlink(), path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(files[name])
+            require(path.read_bytes() == files[name], f"Failed to sync {target}")
     print(f"Verified {len(assets)} assets and release notes in {dest}")
     return assets, notes_path
 
@@ -196,7 +221,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["prepare", "check", "draft"])
     parser.add_argument("--tag")
+    parser.add_argument("--sync-guides", action="store_true",
+                        help="Also refresh the current player documents in outputs (prepare only)")
     args = parser.parse_args()
+    if args.sync_guides and args.mode != "prepare":
+        parser.error("--sync-guides requires prepare")
     if args.mode == "draft":
         if not args.tag:
             parser.error("Specify the release --tag explicitly to create a draft")
@@ -206,7 +235,7 @@ def main():
     if args.mode == "draft":
         subprocess.run([sys.executable, "tools/project.py", "check", "--pack", "all"], cwd=ROOT, check=True)
         subprocess.run([sys.executable, "tools/test_addons.py"], cwd=ROOT, check=True)
-    assets, body = stage(tag, check=args.mode != "prepare")
+    assets, body = stage(tag, check=args.mode != "prepare", sync_guides=args.sync_guides)
     if args.mode == "draft":
         import release_draft
         print(release_draft.create(tag, assets, body))
