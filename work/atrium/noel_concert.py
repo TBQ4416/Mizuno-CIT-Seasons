@@ -1,31 +1,26 @@
-"""Snow-town recital for orchestra, celesta and a small swing band.
+"""All I Want for Christmas Is You (Mariah Carey / Walter Afanasieff, 1994).
 
-All I Want for Christmas Is You (Mariah Carey / Walter Afanasieff, 1994).
-Instrumental arrangement. All sound is generated locally from oscillators and noise.
-Three scene changes at ticks 960, 2880 and 3648. Curtain closes at 4800.
+The town's existing melody and harmony, re-scored as a live dance band.
+The short edition keeps the original tempo, with two choruses and a live ending.
 """
-from functools import lru_cache
-from math import sqrt
+from collections import defaultdict
 import random
 import subprocess
 
-from common import WORK
+from common import WORK, sha
 import imageio_ffmpeg
 import numpy as np
 from scipy import signal
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 import soundfile as sf
 
-from instrument import R, att, noise, rel, room, sound, timegrid
-from noel_music import palette
+from instrument import R, room
+from noel_music import soundbank
+from noel_timing import BPM, BAR, CUES, SECONDS, TOTAL_BARS
 
 
 TARGET = WORK / 'noel/recital.ogg'
 TITLE = 'All I Want for Christmas Is You'
-SECONDS = 240
-# 4/4. The free introduction conducts two grid measures to one 75 bpm bar.
-# At 48 seconds the triplets become a 150 bpm swing pulse.
-BAR = 1.6
 CHORD = {
     # Double bass, piano voicing, string section (low to high).
     'G':  (43, (55, 59, 62), (50, 55, 59, 67)),
@@ -44,16 +39,14 @@ CHORD = {
 REFRAIN = 'G B7 Em Cm GD E7 Am D9 G Em Am D7'
 STROPHE = 'G G GB GB C C Cm Cm'
 CHART = ' '.join((
-    'G G Em C C D',                                       # 0:00 celesta
-    'G G G GB GB GB C C C Cm Cm Cm',                     # 0:09.6 woodwinds
-    'GD B7 Em Cm GD E7 Am Am D9 D9 D7 D7',               # 0:28.8 introduction
-    'G Em Am D7',                                         # 0:48 tutti entrance
-    STROPHE, STROPHE, REFRAIN,                            # 0:54.4 / 1:20
-    STROPHE, STROPHE, REFRAIN,                            # 1:39.2 / 2:04.8
-    'B7 B7 Em Em B7 B7 Em Em C Cm GD E7 Am Am D9 D7',   # 2:24 bridge
-    STROPHE, REFRAIN,                                      # 2:49.6 / 3:02.4
-    'G Em Am D7 GB Em Am D7 G Em C D7 G B7 Em Cm GD E7 Am D7',  # 3:21.6
-    'G',                                                   # 3:53.6 release
+    'G G Em C C D',                                       # 0:00 bell pickup
+    STROPHE,                                              # 0:09.6 invitation
+    'G Em Am D7', STROPHE, REFRAIN,                        # 0:22.4 clock
+    'B7 B7 Em Em B7 B7 Em Em C Cm GD E7 Am Am D9 D7',    # 1:00.8 bridge
+    STROPHE,                                              # 1:26.4 sax reply
+    REFRAIN,                                              # 1:39.2 tree
+    'G Em C D7 G B7 Em Cm GD E7 Am D7',                  # 1:58.4 coda
+    'G',                                                   # 2:17.6 release
 )).split()
 
 # Pitches referenced to concert G3. Twelve subdivisions per grid measure.
@@ -92,35 +85,17 @@ INTERLUDE = (
 )
 FINAL = (*HOOK[:3], 'B--A-G--E--- e-----A--B-H', 'G-------A-B- H--J--H--B-G',
          'B--A-G--E--G A---B-A-G-x-')
-SNOW = (
-    'g--b--D-x--- G--x-E--D--.',
-    'A--G-G--x--G --x--E-D---.',
-    'c--E--G-A--G B--A-G--E--.',
-    'B--H--A-G--A --G--f-e---.',
-)
-ECHO = (
-    'g--b-D--x--- G--x--E-D--G',
-    'A--G--G--x-G ----x-E-D--.',
-    'c--E-G--A--- B--A-G--E--G',
-    'B--H-A--G-A- G---e---.D-x',
-)
-TURN = (*HOOK[:3], 'B--A-G--E--- e-----A--B-A', 'G--------D-G A--B--A--G--',
-        'E--G-A--B-C- H--C--B-A--x')
 LAST_VERSE = (*VERSE[:2], 'c--E-G--A--G B--A-G--E--G', 'B--H--A--G-- A--G--e--.D-')
 CODA = (
-    'B--A-G--E--- G--E--D--b-D', 'E---------G- A--B--A-x---',
-    'B--A-G--E--- G--E--D--b-D', 'E--G-A--B--- H--C-B--A--G',
     'B--A-G--E--- G--E--D--b-D', 'E--G--A--B-H J---H-C-B--A',
     'G--A-x--G--E -x--e----.x-', 'B--A-A--G--E -x--e---.e-E',
     'D----E--G--- H-----C-----', 'B--A-G--E--- A-----x--A-B',
 )
+
 SECTIONS = (
-    (34, VERSE, 'clarinet','harp'), (42, VARIATION, 'flute','violin'),
-    (50, HOOK, 'cor','violin'),
-    (62, SNOW, 'reed','felt'), (70, ECHO, 'clarinet','horn'),
-    (78, TURN, 'violin','cor'), (90, INTERLUDE, 'horn','clarinet'),
-    (106, LAST_VERSE, 'flute','harp'), (114, FINAL, 'violin','flute'),
-    (126, CODA, 'cor','violin'),
+    (6, VERSE, 'tenor'), (18, VARIATION, 'alto'), (26, HOOK, 'trumpet'),
+    (38, INTERLUDE, 'alto'), (54, LAST_VERSE, 'tenor'),
+    (62, FINAL, 'trumpet'), (74, CODA, 'alto'),
 )
 
 
@@ -137,220 +112,314 @@ def melody(bar, phrases):
             yield bar + j*2 + pos/12, NOTES[sym], (end-pos)*BAR/12, j
 
 
-@lru_cache(maxsize=768)
-def sample(tone, key, duration, variant):
-    if tone not in ('bell', 'side', 'roll', 'sleigh', 'tom'):
-        return sound(tone, key, duration, variant)
-    rng = np.random.default_rng(2405 + 29*key + variant)
-    t = timegrid(duration)
-    if tone == 'bell':
-        f = 440*2**((key-69)/12)
-        s = sum(a*np.sin(2*np.pi*f*r*t)*np.exp(-t*d)
-                for r,a,d in ((1,.85,1.6),(2,.55,1.3),(2.003,.35,1.1),
-                              (2.99,.22,2.3),(4.18,.14,3.9),(5.41,.11,4.4)))
-    elif tone == 'side':
-        s = (noise(rng,len(t),[900,9400])*.50 + noise(rng,len(t),[170,540])*.58
-             + .42*np.sin(2*np.pi*191*t))*np.exp(-t*17)
-    elif tone == 'tom':
-        s = np.sin(2*np.pi*(key*t + 1.9*(1-np.exp(-t*19))))*np.exp(-t*10)
-    elif tone == 'sleigh':
-        s = noise(rng,len(t),[3900,10500])*.16
-        for f in (2480, 3210, 3820, 4600, 5400, 7280, 8860):
-            s += .14*np.sin(2*np.pi*t*f*rng.uniform(.974,1.028))
-        s *= np.exp(-t*11)*(1+.25*np.sin(2*np.pi*t*27))
-    else:
-        s = noise(rng,len(t),[2000,9800])*(t/t[-1])**2
-    return (s*att(t,.004)*rel(t,.032)).astype('f')
+# GeneralUser GS bank and program, accented-beat RMS in dB, pan,
+# passband (Hz) and send to the ballroom. Drum colours have independent faders.
+DESKS = {
+    'kick':     (120, 8, -22,   0,  37,  7200, .03),
+    'snare':    (120, 8, -24,   0, 110, 11900, .26),
+    'clap':     (120, 8, -34, -.17, 590, 10200, .38),
+    'fills':    (120, 8, -25,   0,  66, 10200, .22),
+    'hats':     (120, 8, -38, -.06, 910, 13200, .12),
+    'crash':    (120, 8, -34,   0, 520, 13900, .26),
+    'sleigh':   (120, 8, -37, -.55, 820, 12500, .25),
+    'tamb':     (120, 8, -39,  .26, 670, 13500, .27),
+    'bass':       (0,33, -21,   0,  39,  4650, .03),
+    'piano':      (0, 1, -26, -.25, 128, 10700, .15),
+    'guitar':     (8,25, -30,  .45, 215, 10300, .18),
+    'hammond':    (8,17, -32,  .31, 175,  5900, .20),
+    'pad':        (0,49, -30, -.25, 148,  9050, .27),
+    'violins':    (0,48, -28,  .23, 255,  9300, .26),
+    'keys':       (0, 0, -28, -.19, 196, 10800, .19),
+    'celesta':   (12,10, -30,  .13, 230, 10100, .32),
+    'chime':      (0,14, -31, -.17, 160,  8800, .34),
+    'tenor':      (0,66, -22, -.07, 145,  6900, .21),
+    'alto':       (0,65, -22,  .06, 180,  7100, .21),
+    'trumpet':    (0,56, -22, -.06, 160,  7300, .21),
+    'trombone':   (0,57, -31, -.30, 104,  7300, .18),
+    'brass':      (0,61, -28,  .31, 175,  8050, .23),
+}
 
 
-def orchestra():
-    rng = random.Random(241994)
-    mix = np.zeros((R*SECONDS, 2), dtype='f')
-    events = 0
+def arrange():
+    """Score in twelfths of a bar. Displace only the individual players."""
+    parts = defaultdict(list)
+    rng = random.Random(19941225)
 
-    def play(bar, tone, key, length, gain, pan=0, offset=0):
-        nonlocal events
-        start = max(0, round((BAR*bar + offset + rng.uniform(-.005,.005))*R))
-        length = max(1, round(length*24))/24
-        buf = sample(tone, key, length, rng.randrange(2))[:max(0,len(mix)-start)]
-        level = gain*rng.uniform(.944,1.055)
-        if key >= 81 and tone not in ('tom','side'):
-            level *= .84
-        for ch, side in enumerate((1-pan, 1+pan)):
-            mix[start:start+len(buf),ch] += level*sqrt(side*.5)*buf
-        events += 1
+    def play(role, bar, sub, pitch, length, velocity, delay=0):
+        # Groove follows the grid, with a slight push into the swung offbeat.
+        lead = -.011 if sub % 3 == 2 else 0
+        start = (bar + sub/12)*BAR
+        jitter = .002 if role in ('kick', 'bass', 'hats') else .006
+        t = start + delay + rng.uniform(-jitter, jitter) + lead
+        onset = round(R*max(0, t if start else delay))
+        stop = onset + round(R*length)
+        touch = max(1, min(127, round(velocity)+rng.randint(-3, 3)))
+        parts[role].append((onset, stop, pitch, touch))
 
-    # The first solo passes between a music box, a low clarinet and the flutes.
+    def chord(role, bar, sub, keys, length, velocity, spread=.004):
+        for j, pitch in enumerate(keys):
+            play(role, bar, sub, pitch, length, velocity, spread*j)
+
+    def horns(bar, sub, duration, velocity):
+        bass, keys, pad = CHORD[CHART[bar]]
+        play('trombone', bar, sub, bass+12, duration*1.1, velocity-6, -.009)
+        chord('brass', bar, sub, (keys[1], keys[2], pad[3]+(12 if pad[3]<=64 else 0)),
+              duration, velocity)
+
+    # Six-bar pickup: the familiar four bell figures cross the downbeats
+    # in groups of six quarters. Leave space for the curtain to open.
     opening = ((79,83,86,90,91,90,86,83), (76,79,83,86,88,86,83,79),
                (72,76,79,83,84,83,79,76), (74,78,81,84,86,84,81,78))
-    for group, keys in enumerate(opening):
-        b = group*1.5
-        for j, key in enumerate(keys):
-            t = b+j*1.5/8
-            play(t,'celesta',key,.67,.31 if j%4==0 else .228,.28-j*.074)
-            if j%2==0:
-                play(t,'harp',key-12,.83,.15,-.33,.019)
-        play(b,'vibes',(67,64,60,62)[group],1.98,.19,.32)
-        play(b,'violin',(62,59,55,57)[group],2.11,.061,.18)
+    for group, notes in enumerate(opening):
+        for j, key in enumerate(notes):
+            b = group*1.5 + j*1.5/8
+            play('celesta', b, 0, key-12, .67, 91 if j%4 == 0 else 78)
+            if j%2 == 0:
+                play('keys', b, 0, key-24, .78, 88 if j==0 else 74, .025)
+        if group>=2:
+            chord('pad', group*1.5, 0, tuple(k-24 for k in notes[:3]), 2.28, 74, .035)
 
-    # A soloist takes a breath at each cadence; the string swell starts early.
-    for b,key,dur,j in melody(0,VERSE):
-        pos = b*1.5 + .05*np.sin(np.pi*b)
-        play(6+pos,'clarinet' if j<2 else 'flute',key+12,dur*1.36,.359,.055)
-        play(6+pos,'felt',key,dur*1.52,.156,-.22)
-    for b,key,dur,j in melody(18,HOOK[:3]):
-        play(b,'cor' if j < 2 else 'violin',key+12,dur*.94,.325,-.10)
-        play(b,'flute' if j > 1 else 'felt',key+12,dur*.9,.18,.18,.012)
-    for b,key,dur in ((24,83,.77),(24.54,81,.32),(24.77,79,.57),(25.25,76,1.02),
-                      (26,75,2.91),(28,81,1.31),(28.88,83,.36),(29.14,81,.72)):
-        play(b,'violin',key,dur,.33,-.16)
-        play(b,'clarinet',key-12,dur,.234,.19)
-        play(b,'celesta',key,dur,.11,.45)
-    play(30,'violin',79,2.01,.313,-.14)
-    play(30,'bell',67,2.4,.156,.33)
-    for j,key in enumerate((67,69,71,74,76,78)):
-        play(33.5+j/12,'clarinet',key,.123,.237,.14)
-    for b in (29,33,49,77,89,105,113,125,141,145):
-        play(b+.5,'roll',75,.8,.073,.41)
+    def lead(bar, key, duration, voice, accent, big=False):
+        velocity = (105 if big else 96) + (5 if accent else -4)
+        play(voice, bar, 0, key, duration*.92, velocity, -.009)
+        if bar<10:
+            return
+        play('keys', bar, 0, key+12, min(.48, duration), velocity-13, .008)
+        if big or duration > .59:
+            play('violins', bar, 0, key+12, duration*.96, velocity-14, -.037)
+        if big and (accent or duration > .38):
+            play('celesta', bar, 0, key+12, .32, velocity-20, .017)
 
-    for b in range(6,len(CHART)):
-        bass, keys, pad = CHORD[CHART[b]]
-        full = 50<=b<62 or 78<=b<90 or 114<=b<126 or b>=134
-        bridge = 90<=b<106
-        stripped = 62<=b<70 or 106<=b<110 or 126<=b<130
-        intensity = (1.09 if b>=114 and full else 1 if full else
-                     .73 if stripped else .89 if b>=42 else .78)
-        if b==146:
-            # The final tutti resolves on a G6/9 and decays into the room.
-            for j,key in enumerate((43,50,55,59,62,67,71,76,79)):
-                play(b,'cello' if j<3 else 'violin',key,2.0-j*.085,.161,.45-.105*j)
-                play(b,'felt',key,2.1,.18,-.32,.016*j)
-            for j,key in enumerate((55,62,67,71,74,79,83,86,91)):
-                play(b,'harp',key,1.55,.205,.25,j*.060)
-            play(b,'bell',79,3,.236,.07)
-            play(b,'kick',60,.45,.44)
-            play(b,'jingle',79,1.4,.124,.23)
-            break
+    # Four bars for the dancers to open out on the clock-tower entrance.
+    for b, key, dur in ((14,67,1.26),(15,64,.94),(15.75,67,.36),
+                        (16,69,1.04),(17,74,.56),(17.5,72,.39),(17.75,69,.33)):
+        lead(b, key, dur, 'trumpet', dur>.5, True)
+    for first, lines, voice in SECTIONS:
+        for b, key, dur, j in melody(first, lines):
+            if first == 74:
+                voice = ('tenor','alto','trumpet')[j//2]
+            if first == 38 and j>=4:
+                voice = 'trumpet'
+            lead(b, key, dur, voice, dur>.3, first in (26,62) or b>=78 or 46<=b<54)
 
-        # String chairs are split over the stereo stage. The opening is legato,
-        # the verse is pizzicato, and the whole ensemble returns in the refrain.
-        if b<30 or full or bridge or 42<=b<50 or 70<=b<78 or 110<=b<114:
-            for j,key in enumerate(pad):
-                level = (.079 if not full else .119)*intensity
-                play(b,'cello' if j < 2 else 'violin',key,1.46,level,.57-j*.36,-.056)
-            if full or bridge:
-                play(b,'horn',pad[1],.74,.105,.32,-.028)
-                play(b+.5,'horn',pad[2],.64,.085,.32)
-        if b<30:
-            play(b,'cello',bass+12,1.49,.187,.26)
-            arp = (keys[0]-12, keys[1], keys[2], keys[0]+12)
-            for j,key in enumerate(arp):
-                play(b+j/4,'harp',key,.99,.153,-.42)
-            if b in (8,11,14,17,19,21,23,25,27):
-                play(b+.5,'vibes',pad[3]+12,1.04,.126,.48)
+    entrances = {14, 18, 26, 34, 38, 46, 54, 62, 70, 74, 78, 82, 86}
+    for b, name in enumerate(CHART[:-1]):
+        bass, keys, pad = CHORD[name]
+        if b<6:
             continue
+        if b<10:
+            # The tenor gets a whole phrase over soft keys and a walking bass.
+            for q in (0,6):
+                play('bass', b, q, bass if q==0 else bass+7, .66, 88)
+                chord('piano', b, q, keys, .49, 80, .015)
+                if b>=8:
+                    play('kick', b, q, 36, .24, 78)
+                    play('hats', b, q+3, 42, .12, 66)
+            continue
+        tutti = 14<=b<18 or 26<=b<38 or 62<=b<74 or b>=78
+        sparse = 10<=b<12 or 54<=b<58 or 74<=b<78
+        bridge = 38<=b<54
+        fill = b+1 in entrances
+        large_fill = b+1 in (*CUES, 26, 86)
+        level = 1.04 if b>=62 else 1 if tutti else .80 if sparse else .92
+        if b in entrances:
+            play('crash', b, 0, 57 if b%4 else 49, 1.23, 100 if tutti or b in CUES else 82)
+            if tutti or b in (14, 38):
+                play('chime', b, 0, pad[2], 1.3, 90)
+        # Keep two and four clear for the snare. The extra swung kicks pull
+        # into chord changes. Cross-stick and half-time contrast with the choruses.
+        kicks = (0, 6) if sparse else ((0, 3, 5, 6, 9) if tutti else (0, 5, 6, 11) if b%2 else (0, 6, 8))
+        for q in kicks:
+            if not large_fill or q<6:
+                play('kick', b, q, 36, .26, (117 if q in (0,6) else 80 if q%3 else 91)*level)
+        for q in (3, 9):
+            if large_fill and q==9:
+                continue
+            play('snare', b, q, 38, .31, (102 if q==3 else 109)*level, .008)
+            if not sparse:
+                play('clap', b, q, 39, .28, (106 if tutti else 85), .020)
+            if tutti or bridge:
+                play('tamb', b, q, 54, .29, 102, .012)
+        if not fill and not sparse:
+            play('snare', b, 8 if b%2 else 2, 38, .11, 43, -.004)
+        for q in (0,2,3,5,6,8,9,11):
+            if large_fill and q>=6:
+                continue
+            hat = 46 if q==11 and b%2 else 51 if bridge else 42
+            play('hats', b, q, hat, .14 if hat==42 else .22, (101 if q%3==0 else 73)*level)
+            if not sparse or q%3==0:
+                play('sleigh', b, q, 83, .21, (90 if q%3==0 else 64)*level, .009)
+        if fill:
+            drumline = (38,38,50,47,45,41) if large_fill else (47,45,43)
+            for j, drum in enumerate(drumline):
+                play('fills', b, 12-len(drumline)+j, drum, .34, 82+5*j)
 
-        # Contrabass walks toward the next chord. Keep the piano's rippling
-        # triplets light enough to leave the moving wind line clear.
+        # Alternating root, third, fifth and chromatic approach. Keep the low
+        # end attached to the kick. Add a short octave pickup under the big hits.
         nxt = CHORD[CHART[b+1]][0]
-        walking = (bass, keys[1]-12, keys[2]-12, nxt+(1 if bass>nxt else -1))
-        if b%2==0 and not full or stripped:
-            walking = (bass, None, keys[2]-12, None)
-        for j,key in enumerate(walking):
-            if key is not None:
-                play(b+j/4,'bass',key,.336,.334*intensity,-.03)
-        for j in range(12):
-            a = b+j/12
-            if stripped:
-                if j in (0,3,5,8,11):
-                    play(a,'nylon',keys[(j+b)%3]+(12 if j==8 else 0),.32,.218,-.37)
-            elif j%3==0:
-                for k,key in enumerate(keys):
-                    play(a,'felt',key,.147,.111*intensity,-.31,.006*k)
-            else:
-                play(a,'felt',keys[(j+b)%3]+(12 if j%3==2 else 0),.125,.091*intensity,-.31)
-            if j%3==2 and not stripped:
-                play(a,'pluck',pad[2],.128,.109*intensity,.46)
-            if j%3!=1:
-                play(a,'sleigh',60+j,.36,(.108 if j%3==0 else .057)*intensity,.43 if j%3 else -.43)
-        for j in ((0,) if stripped else (0,2)):
-            play(b+j/4,'kick',61,.34,.337*intensity)
-        for j in (1,3):
-            play(b+j/4,'brush' if stripped else 'side',61,.38,.185*intensity,.08,.009)
-            play(b+j/4,'jingle',82,.55,.108*intensity,.51)
-        if b in (33,41,49,57,61,69,77,85,89,97,105,113,121,125,133,141,145):
-            for j,key in enumerate((169,147,123,103)):
-                play(b+(8+j)/12,'tom',key,.29,.129+j*.048,.37-j*.2)
-        if b in (30,34,50,58,70,78,86,90,98,114,122,134,142):
-            play(b,'bell',keys[0]+12,1.87,.133,.31)
-            play(b,'jingle',81,.60,.163,-.22)
-        if full or bridge:
-            for j in (0,5,9):
-                play(b+j/12,'horn',keys[1],.292,.113,.49)
-                play(b+j/12,'cor',keys[2],.235,.081,.31)
-        if 70<=b<90 or 114<=b<126:
-            for j,k in enumerate((pad[1],pad[2],pad[3],pad[2])):
-                play(b+j/4,'pluck',k,.23,.116,.36)
-        if b in (39,47,69,75,95,103,111,119,129,137):
-            for j,k in enumerate((keys[0],keys[1],keys[2],keys[0]+12)):
-                play(b+.5+j/12,'celesta',k+12,.38,.114,.54)
+        third = {'G':47, 'GB':38, 'GD':43, 'Em':43, 'C':40, 'Cm':43,
+                 'B7':39, 'E7':44, 'Am':36, 'D':42, 'D7':42, 'D9':42}[name]
+        fifth = {'GB':43, 'GD':47, 'Cm':48}.get(name, bass+7)
+        walking = (bass, third, fifth, nxt+(1 if fifth>nxt else -1))
+        for j, pitch in enumerate(walking):
+            if sparse and j%2:
+                continue
+            play('bass', b, 3*j, pitch, .55 if sparse else .31, 107 if j%2==0 else 95)
+        if tutti and b%2==0:
+            play('bass', b, 5, bass+12, .099, 83)
+        # Rock-and-roll piano in triplets. The guitar strums on the other side
+        # of the stage, including an occasional upstroke just ahead of the snare.
+        high = (*keys[1:], keys[0]+12)
+        for q in range(12):
+            if (large_fill and q>=6) or (sparse and q%3==1):
+                continue
+            if q%3==0:
+                chord('piano', b, q, keys, .18, (97 if q%6==0 else 86)*level)
+            elif not sparse or q in (5,11):
+                chord('piano', b, q, high[:2] if q%3==1 else high[1:],
+                      .111, (65 if q%3==1 else 79)*level)
+        for q in ((3,9) if sparse else (0,3,5,6,9,11)):
+            if large_fill and q>=6:
+                continue
+            chord('guitar', b, q, high[::-1] if q%3 else high,
+                  .102 if q%3 else .19, 91 if q%6==3 else 71, .009)
+        if tutti or bridge:
+            chord('hammond', b, 0, keys, .71, 82)
+            chord('hammond', b, 6, high, .54, 74)
+        if not sparse:
+            chord('pad', b, 0, pad, 1.52, 89 if tutti or bridge else 75)
+        if b in CUES or tutti and b%2==0:
+            horns(b, 0, .28, 106)
+        # A short brass answer on the end of the phrase, followed by the
+        # saxophone or a piano run. Let the last two beats breathe before cues.
+        if b in (15, 19, 23, 29, 35, 41, 45, 49, 55, 59, 65, 71, 75, 79, 83):
+            for q, v in ((6, 88), (8, 78), (9, 100)):
+                horns(b, q, .132 if q!=9 else .23, v)
+        elif tutti and b%2 and not fill:
+            horns(b, 5, .17, 83)
+            horns(b, 9, .24, 93)
+        elif b in (12, 20, 24, 44, 48, 56, 60, 76, 80):
+            for j, k in enumerate((keys[0], keys[1], keys[2], keys[0]+12)):
+                play('celesta', b, 8+j, k+12, .31, 74+4*j)
+        if large_fill:
+            for j, k in enumerate((keys[0], keys[1], keys[2], keys[0]+12, keys[1]+12, keys[2]+12)):
+                play('keys', b, 6+j, k+12, .19, 77+4*j)
+        if b in (33, 69, 81):
+            for j, k in enumerate((62,64,67,69,71,74)):
+                play('tenor', b, 6+j, k, .115, 80+3*j)
 
-    for start, lines, voice, support in SECTIONS:
-        for b,key,dur,j in melody(start,lines):
-            if start==126:
-                voice,support=(('clarinet','felt'),('flute','violin'),('cor','horn'),
-                               ('horn','flute'),('violin','cor'))[j//2]
-            vel = .399 if dur>.21 else .324
-            play(b,voice,key+12,dur*.89,vel,-.076,.007)
-            play(b,support,key+12 if start in (50,78,114) else key,dur*.94,.208,.146,.013)
-            if start==114 or dur>=.52 or b>=138:
-                play(b,'celesta',key+12,dur*.82,.123,-.36)
-                play(b,'horn',key,dur*.90,.16,.23)
-    for b in (36,40,44,48,52,54,58,60,66,72,74,76,80,82,84,86,94,98,104,112,116,118,122,124,132,136,144):
-        ks = CHORD[CHART[b]][1]
-        for j,k in enumerate((ks[0],ks[2],ks[1],ks[0])):
-            play(b-.333+j/12,'harp',k+12,.30,.109,.48)
-    print('Orchestra attacks',events,flush=True)
+    # A final G6/9 at 2:17.6, then let the bells and room decay naturally.
+    for role, keys, length in [('piano',(43,50,55,59,62,69),2.4), ('pad',(55,59,62,69,76),2.6),
+                               ('brass',(55,62,67,71),1.46), ('violins',(71,74,79),2.35),
+                               ('celesta',(67,71,74,79,83,86,91),2.8)]:
+        chord(role, TOTAL_BARS-4, 0, keys, length, 99, .065 if role=='celesta' else .008)
+    for role, key, length in [('bass',43,2.15), ('trumpet',67,1.7), ('chime',67,3.25),
+                              ('kick',36,.3), ('crash',49,2.26)]:
+        play(role, TOTAL_BARS-4, 0, key, length, 111)
+    return parts
+
+
+def perform(parts):
+    """Render each desk independently to balance the soundfont's articulations."""
+    synth, font = soundbank(TARGET.parent)
+    n = SECONDS * R
+    mix = np.zeros((n, 2), dtype='f')
+    send = np.zeros(n, dtype='f')
+    assert set(parts) == set(DESKS)
+    for name, (bank, preset, db, pan, low, high, wet) in DESKS.items():
+        synth.program_select(0, font, bank, preset)
+        # Releasing one piano key must never choke a later strike.
+        events, next_note = [], {}
+        for start, end, pitch, touch in sorted(parts[name], reverse=True):
+            end = min(end, next_note.get(pitch, n)-32)
+            if end <= start:
+                continue
+            next_note[pitch] = start
+            events.extend([(start, touch, pitch), (end, 0, pitch)])
+        events.sort()
+        track = np.zeros_like(mix)
+        frame = 0
+        for tick, velocity, key in events+[(n,None,0)]:
+            if tick > frame:
+                track[frame:tick] = np.frombuffer(synth.generate(tick-frame), '<f4').reshape(-1,2)
+                frame = tick
+            if velocity is None:
+                break
+            if velocity:
+                if not synth.noteon(0, key, velocity):
+                    raise ValueError((name, key))
+            else:
+                synth.noteoff(0, key)
+        # Remove stray tails before changing the instrument on this channel.
+        synth.control_change(0, 120, 0)
+        eq = signal.butter(2, [low,high], btype='bandpass', fs=R, output='sos').astype('f')
+        track[:] = signal.sosfilt(eq, track, axis=0)
+        power = np.mean(track.reshape(-1, R*2//5)**2, axis=1)
+        reference = np.percentile(power[power>power.max()*.04], 86)
+        track *= (10**(db/10)/reference)**.5
+        track *= np.sqrt([1-pan,1+pan])
+        mix += track
+        send += wet*(track[:,0]+track[:,1])*.5
+        del track
+    rng = np.random.default_rng(1225)
+    for ch, ms in enumerate((87,121)):
+        tail = signal.oaconvolve(send,room(rng,1.47))[:n]
+        tap = round(ms*R/1000)
+        mix[:,ch] += tail
+        mix[tap:,ch] += .41*send[:-tap]
     return mix
 
 
 def master(mix):
-    # Two independent reverberation tails. Nothing from the final release is
-    # wrapped to the opening bars, as it would be for a looping district cue.
-    rng = np.random.default_rng(252494)
-    centre = mix.mean(axis=1)
-    eq = signal.butter(2, [36,13100], btype='band', fs=R, output='sos')
-    for ch in (0,1):
-        wet = signal.oaconvolve(centre,room(rng,2.34))[:len(mix)]
-        mix[:,ch] = signal.sosfilt(eq,mix[:,ch] + .212*wet)
-    energy = (mix.reshape(-1,R//20,2)**2).mean(axis=(1,2))**.5
-    gain = (np.maximum(.52,gaussian_filter1d(energy,11)/energy.mean()))**(-.36)
-    mix *= np.interp(np.arange(len(mix))/(R//20)-.5,np.arange(len(energy)),gain).astype('f')[:,None]
-    mix *= .115 / np.sqrt((mix**2).mean())
-    mix[:] = .84*np.tanh(mix/.84)
-    mix[:441] *= np.linspace(0,1,441)[:,None]
+    # Slow level riding followed by linked peak control. Same gain on both
+    # channels to keep the stereo image stable through brass and drum accents.
+    hop = R//100
+    frames = mix.reshape(-1, hop*2)
+    energy = np.sqrt(np.mean(frames**2, axis=1))
+    gain = np.maximum(.55, gaussian_filter1d(energy,42)/energy.mean())**(-.28)
+    # The rhythm section eases off under the sax verses. Lift each refrain
+    # into the downbeat, then let the bridge build to the final chorus.
+    bars = np.arange(len(energy)) * hop / (R*BAR)
+    swells = [(0,1.), (3,1.), (5,.2), (6,-2.), (8,-1.8), (10,-2.6), (13,-1.2),
+              (14,.4), (17,.8), (18,-1.2),
+              (25,-.4), (26,.8), (37,.6), (38,-.1), (45,-.8), (53,.2),
+              (54,-1.7), (61,-.7), (62,1.2), (73,.9), (74,-1.3), (77,-.3),
+              (78,.8), (85,1.1), (86,.6)]
+    gain *= 10**(np.interp(bars, *zip(*swells))/20)
+    mix *= np.repeat(gain, hop)[:,None]
+    mix *= .130 / np.sqrt(np.mean(mix**2))
+    peaks = np.max(np.abs(frames), axis=1)
+    ceiling = np.minimum(1, .77/np.maximum(.01, maximum_filter1d(peaks,13)))
+    curve = gaussian_filter1d(ceiling, 2)
+    mix *= np.interp(np.arange(len(mix), dtype='f')/hop-.5, np.arange(len(curve)), curve).astype('f')[:,None]
+    mix[:44] *= np.linspace(0,1,44)[:,None]
     mix[-2*R:] *= np.linspace(1,0,2*R)[:,None]**2
     return mix
 
 
 def render():
-    assert len(CHART)==147 and 146*BAR<SECONDS
-    with palette():
-        mix = master(orchestra())
-    sample.cache_clear()
-    TARGET.parent.mkdir(exist_ok=True, parents=True)
+    assert len(CHART) == TOTAL_BARS-3
+    for (bar,phrase,_), end in zip(SECTIONS, (14,26,38,54,62,74,86)):
+        assert bar+len(phrase)*2 == end
+    parts = arrange()
+    print('Attacks', sum(map(len, parts.values())), 'desks', len(parts), flush=True)
+    mix = master(perform(parts))
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel','error','-y','-f','f32le',
                     '-ar',str(R),'-ac','2','-i','pipe:0','-metadata','title='+TITLE,
                     '-metadata','composer=Mariah Carey / Walter Afanasieff',
-                    '-metadata','album=星灯雪镇 · 圣诞剧场','-codec:a','libvorbis','-q:a','5',str(TARGET)],
-                   input=mix.astype('<f4',copy=False).tobytes(),check=True)
-    wav,rate = sf.read(TARGET,dtype='float32',always_2d=True)
+                    '-metadata','album=星灯雪镇 · 圣诞舞会', '-metadata','BPM='+str(BPM),
+                    '-metadata','version=Christmas Ballroom · Big Band Instrumental (Short Edition)',
+                    '-fflags','+bitexact','-flags:a','+bitexact',
+                    '-codec:a','libvorbis','-q:a','6',str(TARGET)],
+                   input=mix.astype('<f4',copy=False).tobytes(),check=True,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+    wav, rate = sf.read(TARGET,dtype='float32',always_2d=True)
     assert rate==R and wav.shape==(SECONDS*R,2) and np.isfinite(wav).all()
     rms = np.sqrt((wav**2).mean())
-    assert abs(wav).max()<.97 and .09<rms<.13
-    assert abs(wav[-R//10:]).max()<.001
     print('Concert', len(wav)/rate, 'seconds, peak',float(abs(wav).max()),
-          'RMS',float(rms),'bytes',TARGET.stat().st_size,flush=True)
+          'RMS',float(rms),'bytes',TARGET.stat().st_size,'sha256',sha(TARGET),flush=True)
+    assert abs(wav).max()<.95 and .11<rms<.15
+    assert abs(wav[:R//100]).max()>.008 and abs(wav[-R//10:]).max()<.001
 
 
 if __name__=='__main__':

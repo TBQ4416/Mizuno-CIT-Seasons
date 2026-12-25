@@ -20,7 +20,7 @@ def surface(k,q,x,y,z):
   u,w=rot(-(ox+sx*.5)/16,(oz+sz*.5)/16,q)
   return x+.5+u,y+(oy+sy*(.20 if k in {dk(28),dk(29),dk(30)} else .5))/16,z+.5+w
  return pos(x,y+.5,z)
-def line(eye,t,own):
+def line(eye,t,own,palette=pal):
  # Aim with a 1.62 block player eye height. Account for partly filled blocks.
  x,y,z=eye;a,b,c=t
  div=math.ceil(7*max(abs(a-x),abs(b-y),abs(c-z)))
@@ -31,7 +31,7 @@ def line(eye,t,own):
   if g in own:continue
   k=peek(*g)
   if not k:continue
-  n,st=pal[k]
+  n,st=palette[k]
   if n=='minecraft:water':continue
   if n.startswith('mzc:'):
    r=n[4:]

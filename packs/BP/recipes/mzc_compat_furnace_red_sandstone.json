@@ -1,0 +1,1 @@
+{"format_version":"1.20.10","minecraft:recipe_furnace":{"description":{"identifier":"mzc:compat_furnace_red_sandstone"},"unlock":[{"item":"mzc:ctm_red_sandstone","data":0}],"tags":["furnace"],"input":{"item":"mzc:ctm_red_sandstone","data":0},"output":"minecraft:smooth_red_sandstone","priority":400}}

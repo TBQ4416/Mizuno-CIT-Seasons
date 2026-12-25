@@ -1,3 +1,4 @@
+import {surfacePoint} from "./surface.js";
 import {MolangVariableMap, system, world} from "@minecraft/server";
 import {feedback} from "./feedback.js";
 import {wallPose} from "./wall.js";
@@ -33,6 +34,7 @@ function effects(b) {
     const yaw=(axis*4+[0,1,2,-1][turn])*Math.PI/8;
     const c=Math.cos(yaw), s=Math.sin(yaw), u=Math.cos(roll*Math.PI/8), v=Math.sin(roll*Math.PI/8);
     const point=(x,y,z)=>{
+        if(b.permutation.getState("mzc:surface")>0)return surfacePoint(b,x,y+2,z);
         const h=x*u+(y-8)*v;
         return {x:b.x+.5+(h*c-z*s)/16,y:b.y+.5+((y-8)*u-x*v)/16,z:b.z+.5+(h*s+z*c)/16};
     };

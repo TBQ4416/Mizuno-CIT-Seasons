@@ -2,13 +2,13 @@
 from collections import Counter
 from common import D, js, save
 
-# Index 0–17 lives at a shop, 18–21 appears on stage, 22–57 walks a route.
+# 0–17 shops, 18–21 stage, 22–57 streets, 58–69 dance floor.
 ROLES = [
-    ("迎宾员", "剧场在渔港北面。看到红幕，记得点座位前的播放牌。"),
+    ("迎宾员", "渔港北面有场圣诞舞会。点播放牌，沿雪花小径走进舞池吧。"),
     ("点灯人", "等天暗下来，再去桥上看看树顶的星星。"),
     ("花匠", "白色的花放在窗边，夜里也像在下雪。"),
     ("育苗师", "冬青的果子红了，正好拿来扎花环。"),
-    ("船长", "今晚提早靠岸，水手们都赶去听音乐了。"),
+    ("船长", "今晚提早靠岸，水手们都赶去跳舞了。"),
     ("鱼贩", "桶里的小家伙闲不住，空手逗逗它吧。"),
     ("面包师", "刚烤好一盘姜饼，有一块竟然自己跳起舞来。"),
     ("咖啡师", "今天的热可可里，多放了一颗棉花糖。"),
@@ -38,12 +38,15 @@ def entity(kind, count, width, height):
         "minecraft:variant": {"value": 0},
     }
     groups, events = {}, {}
-    for name, n in [("variant", count), ("mark_variant", 3 if kind == "resident" else 0)]:
+    for name, n in [("variant", count), ("mark_variant", 5 if kind == "resident" else 0)]:
         if not n:
             continue
         keys = [f"seasons:{name}_{i}" for i in range(n)]
         for i, key in enumerate(keys):
             groups[key] = {"minecraft:"+name: {"value": i}}
+            if name == "variant" and (18 <= i <= 21 or i >= 58):
+                # Dance partners should never intercept the play sign.
+                groups[key]["minecraft:collision_box"] = {"width": 0, "height": 0}
             # Skin is assigned once. Dance and walking modes change over time.
             actions = [{"add": {"component_groups": [key]}}]
             if name == "mark_variant":
@@ -85,17 +88,18 @@ def check_positions(people, animals, dancers, walks):
 
 
 def install(folder, rp):
-    from noel_cast import write_cast
+    from noel_cast import CAST, write_cast
     from noel_pets import write_pets
     from noel_spots import PEOPLE, ANIMALS, DANCERS, WALK
     assert len(PEOPLE) == len(ROLES) == len(WALK) == 18 and len(DANCERS) == 4
+    assert len(CAST) == 70
     assert all(len(path) >= 2 for path in WALK)
     check_positions(PEOPLE, ANIMALS, DANCERS, WALK)
     write_cast(rp)
     write_pets(rp)
     sizes = dict(cat=(.57,.86), rabbit=(.49,.76), fox=(.72,.44), wolf=(.57,.86))
     for kind, (w,h) in {"resident":(.46,1.78), **sizes}.items():
-        save(folder/f'entities/{kind}.json', entity(kind, 58 if kind=='resident' else 3, w,h))
+        save(folder/f'entities/{kind}.json', entity(kind, len(CAST) if kind=='resident' else 3, w,h))
     spots = [("resident", i, *p[:4]) for i,p in enumerate(PEOPLE)]
     pets = Counter()
     for x,y,z,yaw,k in ANIMALS:
@@ -103,6 +107,9 @@ def install(folder, rp):
         spots.append((k, pets[k]%3, x,y,z,yaw))
         pets[k]+=1
     roles = dict(LOCALS=spots, ROLES=ROLES, WALK=WALK, DANCERS=[p[:4] for p in DANCERS])
-    save(folder/"scripts/streets.js", "".join(f"export const {k}={js(v)};\n" for k,v in roles.items()))
+    save(folder/"scripts/dance.js", (D/"noel_dance.js").read_text("utf8"))
+    save(folder/"scripts/streets.js", 'import {formation,danceMode} from "./dance.js";\n'
+         'export {formation,danceMode};\nexport const BALLROOM=formation(0);\n'
+         + "".join(f"export const {k}={js(v)};\n" for k,v in roles.items()))
     save(folder/"scripts/life.js", (D/"noel_life.js").read_text("utf8"))
-    print('Town cast',len(PEOPLE),'shops,',len(WALK)*2,'walkers,',len(DANCERS),'dancers, pets',dict(pets))
+    print('Town cast',len(PEOPLE),'shops,',len(WALK)*2,'walkers,',len(DANCERS),'stage, 12 ballroom, pets',dict(pets))

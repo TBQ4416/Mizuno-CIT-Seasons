@@ -104,7 +104,7 @@ def resources():
     # even in Molang's single-precision arithmetic. A game uses three rows.
     prop={**{f"row{i}":15624 for i in range(6)},"style":4,"pose":15,"roll":15,"level":5}
     props={"mzc:"+k:dict(type="int",range=[0,end],default=0,client_sync=True) for k,end in prop.items()}
-    actor=read(BP/"entities/wall_art.json")
+    actor=read(BP/"entities/glass_shell.json")
     body=actor["minecraft:entity"]
     body["description"].update(identifier=ID,properties=props)
     body["components"]["minecraft:type_family"]["family"]=["mzc_chalk"]

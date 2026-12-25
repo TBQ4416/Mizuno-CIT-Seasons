@@ -58,6 +58,7 @@ LEVELS = {
                  guitar=80, bass=72, strings=89, harp=72),
     "crumb": dict(vibes=77, electric=92, bass=71, brush=72),
     "amber": dict(marimba=112, bassoon=92, pizz=78, guitar=71),
+    "orbit": dict(lead=106, piano=76, harp=88, cello=64),
     "linen": dict(guitar=81, cello=87, clarinet=89, harp=72),
     "wool": dict(lead=106, pizz=76, pizz2=81),
     "azure": dict(organ=76, horn=120, harp=69, flute=72, strings=83),

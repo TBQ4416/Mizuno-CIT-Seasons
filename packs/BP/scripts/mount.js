@@ -1,5 +1,12 @@
-import { system, BlockPermutation } from "@minecraft/server";
+import { system, world, BlockPermutation } from "@minecraft/server";
 import {feedback} from "./feedback.js";
+import {facePlayer} from "./heading.js";
+import {views} from "./wall_data.js";
+import {forms as models} from "./full_data.js";
+import {mountSurface} from "./surface.js";
+import {covered} from "./view_cells.js";
+
+world.afterEvents.playerPlaceBlock.subscribe(covered);
 
 // Source states already account for the models facing +Z instead of -Z.
 // The two-block string is the exception: its cardinal state indicates the
@@ -11,24 +18,26 @@ const inward={north:"south",east:"west",south:"north",west:"east"};
 const rightOf={north:"east",east:"south",south:"west",west:"north"};
 const steps={north:[0,0,-1],east:[1,0,0],south:[0,0,1],west:[-1,0,0],down:[0,-1,0]};
 
-function selectMount(permutation,face) {
+function selectMount(permutation,face,player) {
     const source=permutation.type.id.slice(4);
     const family=mounts[source];
     const wall=inward[face];
     const wanted=(face==="down" && family?.ceiling) || (wall && family?.wall) || source;
     // Old variant stacks remain usable as explicit styles.
-    const onWall=wall && (family?.wall===wanted || wanted.endsWith("_wall"));
+    const onWall=wall && (family?.wall===wanted || views[wanted]);
     let next=wanted===source ? permutation : BlockPermutation.resolve("mzc:"+wanted);
-    const current=permutation.getState(D);
-    if (current!==undefined) {
-        const orientation=onWall ? (assemblies[wanted]?.[0]==="east" ? rightOf[wall] : wall) : current;
-        if (next.getState(D)!==orientation) next=next.withState(D,orientation);
-    }
     if (wanted!==source) {
         const lit=permutation.getState("mzc:lit");
         if (typeof lit==="boolean" && typeof next.getState("mzc:lit")==="boolean") next=next.withState("mzc:lit",lit);
     }
-    return next;
+    if(next.getState("mzc:surface")!==undefined){
+        next=mountSurface(next,face,wall);
+        return wall||!player ? next : facePlayer(next,player.getRotation().y);
+    }
+    const horizontal=assemblies[wanted]?.[0]==="east";
+    if (onWall) return next.withState(D,horizontal ? rightOf[wall] : wall);
+    if (horizontal || !player) return next.withState(D,permutation.getState(D));
+    return facePlayer(next,player.getRotation().y);
 }
 
 function extraCells(origin,perm) {
@@ -53,7 +62,8 @@ function finishHanger(dim,pos,wanted,extra) {
         const b=dim.getBlock(pos);
         if (!b || b.typeId!==wanted.type.id) return;
         const p=b.permutation;
-        if (p.getState(partKey)!==0 || p.getState(D)!==wanted.getState(D) || p.getState("mzc:turn")!==0) return;
+        const turn=wanted.getState("mzc:turn");
+        if (p.getState(partKey)!==0 || p.getState(D)!==wanted.getState(D) || p.getState("mzc:turn")!==turn) return;
         const cells=extra.map(pt=>dim.getBlock(pt));
         const missing=[];
         for(let i=0;i<cells.length;i++){
@@ -61,7 +71,7 @@ function finishHanger(dim,pos,wanted,extra) {
             if(!q)return;
             if(q.isAir)missing.push(i);
             else if(q.typeId!==b.typeId || q.permutation.getState(partKey)!==i+1 ||
-                q.permutation.getState(D)!==p.getState(D) || q.permutation.getState("mzc:turn")!==0)return;
+                q.permutation.getState(D)!==p.getState(D) || q.permutation.getState("mzc:turn")!==turn)return;
         }
         for(const i of missing) {
             if(!cells[i].isAir)return;
@@ -72,13 +82,19 @@ function finishHanger(dim,pos,wanted,extra) {
 function mountPlace(e) {
     if(e.cancel)return;
     const original=e.permutationToPlace;
-    const next=selectMount(original,String(e.face).toLowerCase());
+    let next=selectMount(original,String(e.face).toLowerCase(),e.player);
+    // Commit the final mesh with the placement. Never spawn in a cancellable
+    // before-event. onPlace installs the actor or restores the native fallback.
+    const model=models[next.type.id];
+    if(model && (model.always || next.getState("mzc:turn")!==0))next=next.withState("mzc:full",true);
+    if(next.getState("mzc:glazed")===false)next=next.withState("mzc:glazed",true);
+    e.permutationToPlace=next;
+    if(!assemblies[next.type.id.slice(4)])return;
     const dim=e.block.dimension, pos=e.block.location;
     const extra=extraCells(pos,next);
     try {
         if(extra.some(p=>dim.getBlock(p)?.isAir!==true)){deny(e);return;}
     } catch {deny(e);return;}
-    e.permutationToPlace=next;
     if(extra.length && original.getState(partKey)===undefined)
         system.run(()=>finishHanger(dim,pos,next,extra));
 }

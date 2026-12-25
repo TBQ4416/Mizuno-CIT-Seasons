@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:item":{"description":{"identifier":"mzc:terracotta_orange","menu_category":{"category":"none"}},"components":{"minecraft:block_placer":{"block":"mzc:terracotta_orange","aligned_placement":true,"replace_block_item":true},"minecraft:display_name":{"value":"tile.stained_hardened_clay.orange.name"}}}}

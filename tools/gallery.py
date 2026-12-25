@@ -1,7 +1,10 @@
 """Rebuild the original one-room Bedrock gallery with the current CIT packs."""
 import argparse
+import io
 import json
 import os
+import re
+import sys
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -12,6 +15,11 @@ BASE = ROOT / "outputs/1.2.5/Mizuno_Gallery_1.2.5.mcworld"
 GUIDE = "behavior_packs/guide/"
 BP = "behavior_packs/mzc/"
 RP = "resource_packs/mzc/"
+RETIRED_MODELS = {
+    "je_cake", "je_coarse_dirt", "je_cracked_stone_bricks", "je_grass_block", "je_gravel",
+    "je_kelp_plant", "je_large_fern", "je_mossy_stone_bricks", "je_seagrass", "je_tall_grass",
+    "je_tall_seagrass", "je_stone", "je_deepslate", "je_sculk", "je_dirt_path", "je_lily_pad",
+}
 # Place the most useful demonstrations at the centre of the front counter.
 VASE_ORDER = [
     "flower_pot_1", "terracotta_1", "terracotta_0", "terracotta_1a", "bowl_6",
@@ -37,13 +45,28 @@ def catalog(old, bp, version):
     groups = next(l for l in source.splitlines() if l.startswith("const G="))
     data["G"] = json.loads(groups.removeprefix("const G=").rstrip(";"))
     cat = data["CAT"]
+    # Frozen map indices share CAT and HINTS. Drop only the JE variants now
+    # supplied by vanilla textures, without hiding unrelated missing blocks.
+    for key in list(cat):
+        if f"blocks/{key}.json" in bp:
+            continue
+        require(re.sub(r"_\d+$", "", key) in RETIRED_MODELS, f"Missing gallery block {key}")
+        del cat[key]
+        data["HINTS"].pop(key, None)
+    # The old whole-cake category has no exhibits left.
+    for group in data["G"]:
+        group["keys"] = [k for k in group["keys"] if k in cat]
+    data["G"] = [group for group in data["G"] if group["keys"]]
     require(set(cat) == {k for group in data["G"] for k in group["keys"]}, "Gallery categories")
-    require(all(f"blocks/{k}.json" in bp for k in cat), "Missing gallery block")
     for k, base in data["TAKE"].items():
         require(k in cat and base in cat, k)
     wraps = json.loads(bp["scripts/leaf_data.js"].decode("utf8").split("export const forms=")[1].split(";", 1)[0])
     for name in wraps:
-        data["HINTS"][name.removeprefix("mzc:")] = "装树叶 · 双杖可转 · 剪刀取叶 · 贴合面自动隐藏"
+        data["HINTS"][name.removeprefix("mzc:")] = "持装饰点树叶或反向装入 · 双杖可转 · 剪刀取叶 · 生存挖回两件"
+    for k in cat:
+        states = json.loads(bp[f"blocks/{k}.json"])["minecraft:block"]["description"].get("states", {})
+        if "mzc:surface" in states:
+            data["HINTS"][k] = "可平放、贴墙、贴顶 · " + data["HINTS"].get(k, "贴墙可用双杖微调")
     vase_data = bp["scripts/vase_data.js"].decode("utf8")
     vessels = json.loads(vase_data.split("export const VASES=")[1].split(";", 1)[0])
     flowers = json.loads(vase_data.split("export const FLOWERS=")[1].split(";", 1)[0])
@@ -91,22 +114,41 @@ def check_bed_frames(bp, rp):
     print("Verified both model halves and texture references for all six bed frames")
 
 
+def gallery_level(raw, title, manifest):
+    """Keep world settings from the small template; enable only the API the pack uses."""
+    # Accept the optional project-local build dependencies as well as pip installs.
+    libs = str(ATRIUM / "libs")
+    if Path(libs).is_dir() and libs not in sys.path:
+        sys.path.append(libs)
+    import nbtlib as nb
+
+    require(int.from_bytes(raw[4:8], "little") == len(raw)-8, "Invalid level.dat length")
+    level = nb.File.parse(io.BytesIO(raw[8:]), byteorder="little")
+    require(str(level["LevelName"]).endswith("1.2.5"), "Unexpected template level name")
+    level["LevelName"] = nb.String(title.decode("utf8"))
+    if any(d.get("module_name") == "@minecraft/server" and d["version"].endswith("-beta")
+           for d in manifest.get("dependencies", [])):
+        flags = level.setdefault("experiments", nb.Compound())
+        for key in ("experiments_ever_used", "saved_with_toggled_experiments", "gametest"):
+            flags[key] = nb.Byte(1)
+    stream = io.BytesIO()
+    level.write(stream, byteorder="little")
+    payload = stream.getvalue()
+    return raw[:4] + len(payload).to_bytes(4, "little") + payload
+
+
 def contents(packs=None):
     if packs is None:
         packs = load_packs(include_seasons=False)
     check_bed_frames(packs[BP], packs[RP])
     files = {prefix + k: v for prefix in ADDON.values() for k, v in packs[prefix].items()}
-    version = json.loads(files[BP+"manifest.json"])["header"]["version"]
+    manifest = json.loads(files[BP+"manifest.json"])
+    version = manifest["header"]["version"]
     number = ".".join(map(str, version))
     with ZipFile(BASE) as old:
         name = old.read("levelname.txt")
         updated = name.replace(b"1.2.5", number.encode())
-        level = old.read("level.dat")
-        # Bedrock's little endian NBT stores the UTF-8 length immediately before the name.
-        field = len(name).to_bytes(2, "little") + name
-        require(name.endswith(b"1.2.5") and level.count(field) == 1, "Unexpected template level name")
-        data = level[8:].replace(field, len(updated).to_bytes(2, "little") + updated)
-        files["level.dat"] = level[:4] + len(data).to_bytes(4, "little") + data
+        files["level.dat"] = gallery_level(old.read("level.dat"), updated, manifest)
         files["levelname.txt"] = updated
         m = json.loads(old.read(GUIDE+"manifest.json"))
         for node in [m["header"], *m["modules"]]:

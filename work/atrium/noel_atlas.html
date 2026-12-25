@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>星灯雪镇 · 水野圣诞馆漫游图</title>
+<title>星灯雪镇 · 水野圣诞馆漫游图 1.2.1</title>
 <style>
 :root{--ink:#342e22;--fir:#19493e;--leaf:#2a6254;--berry:#9c3729;--gold:#bc8a40;--line:#d9c198;--paper:#fff8e9;--muted:#77674e;--title:"Songti SC","STSong",SimSun,serif;color:var(--ink);font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
 *{box-sizing:border-box}
@@ -104,6 +104,8 @@ dialog .listen{margin:12px 0 0}
 .index{padding:clamp(14px,1.65vw,25px);min-width:0}
 .index h2,dialog h2{font-size:25px;letter-spacing:2px}
 .count{font-size:13px;color:var(--muted);gap:6px}.count b{font:600 18px Georgia;color:var(--berry)}
+#tally{margin-top:5px;font-size:13px;color:var(--muted)}
+#source,#former{display:block;margin-top:5px;font-size:12px}
 #searchbar{display:flex;align-items:center;gap:9px;padding:0 12px;margin:14px 0 10px;background:#fffdf6;border:1px solid #bfae8f;border-radius:4px;color:#826c51}
 #searchbar:focus-within{outline:2px solid #416b57}
 input[type=search]{border:none;outline:none;background:none;width:100%;height:42px;color:var(--ink);min-width:1px}
@@ -136,17 +138,42 @@ footer{padding:22px 0 25px;display:flex;justify-content:center;align-items:cente
 footer:before,footer:after{content:"";height:1px;background:var(--line);flex:1}
 dialog{width:min(92vw,480px);color:var(--ink);padding:24px}
 #album{width:min(94vw,790px);padding:clamp(12px,3vw,24px)}
+#album>.row{position:sticky;top:0;background:var(--paper);box-shadow:0 -24px 0 var(--paper),0 5px 0 var(--paper)}
 #group{margin:14px 0 6px;width:100%;font-size:16px}
 #portraits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 #portraits article{text-align:center;border:1px solid #dfcaa2;background:#fffdf4;padding:4px;border-radius:4px}
 #portraits img{display:block;height:clamp(110px,20vh,178px);margin:auto}
 #portraits small{display:block;font-size:12px;color:#6b5941}
+#portraits.ballroom{grid-template-columns:repeat(4,minmax(0,1fr))}
+#portraits.ballroom h3{grid-column:1/-1;font-size:17px;letter-spacing:1px;margin:5px 0 0}
+#portraits.ballroom img{height:clamp(80px,10.5vh,128px)}
+#portraits.ballroom article:nth-of-type(4n+3),#portraits.ballroom article:nth-of-type(4n+4){background:#f0f1df}
 #petPlaces{color:var(--fir);font-size:14px}
-@media(max-width:520px){#portraits{grid-template-columns:repeat(2,1fr)}.mast .actions{gap:5px}.mast .actions .icon{display:none}}
+@media(max-width:520px){#portraits,#portraits.ballroom{grid-template-columns:repeat(2,minmax(0,1fr))}.mast .actions{gap:5px}.mast .actions .icon{display:none}}
 @media(max-width:390px){.mast .crest{display:none}}
+#ballroom{width:100%;padding:14px 18px;gap:12px;text-align:left;color:#fff4d2;border:1px solid #763329;box-shadow:inset 0 0 0 3px #8d332c,inset 0 0 0 4px #d9ab67;background:linear-gradient(106deg,#772d26,#9b4035,#782927)}
+#ballroom:hover{background:#9a4136}
+#ballroom strong{font:700 20px/1.3 var(--title);letter-spacing:2px}
+#ballroom small{display:block;color:#ffdb9f;font-size:12px}
+#ballroom .ticket{margin-left:auto;border-bottom:1px solid #dcac76;white-space:nowrap;font-size:14px}
 #show{width:min(94vw,900px);padding:clamp(12px,3vw,24px)}
-#show video{display:block;width:100%;max-height:58vh;margin:12px 0;background:#231615}
+#show video{display:block;width:100%;max-height:49vh;margin:12px 0;background:#231615}
 #show p{font-size:14px;margin:9px 0 0}
+#chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#chapters button{padding:6px 4px;background:#f7ecd3;border:1px solid #d9bc86;border-radius:4px;font-size:14px}
+#chapters time{display:block;font:13px/1.5 Georgia,serif;font-variant-numeric:tabular-nums;color:#895833}
+#chapters button:hover,#chapters [aria-current=true]{color:#fff4d2;background:var(--fir)}
+#chapters button:hover time,#chapters [aria-current=true] time{color:#ffd894}
+#act{padding:9px 12px;border-left:3px solid #b98a44;background:#f7ecd3;line-height:1.7}
+#show .credits{gap:10px;flex-wrap:wrap}
+#meetDancers{min-height:34px;white-space:nowrap}
+@media(max-width:560px){
+ #show h2{font-size:19px;letter-spacing:0}
+ #chapters{grid-template-columns:1fr 1fr}
+ #chapters time{display:inline;margin-right:5px}
+ #chapters button,#show p{font-size:13px}
+ #show .credits{gap:0}#show .credits p{margin-top:6px}
+}
 .pin[data-index="11"] span{background:#8f2e25;color:#fff1c9;border-color:#ffd58f}
 dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:var(--berry)}
 @media(max-width:970px){
@@ -246,13 +273,19 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
   <p id="highlights"></p>
   <div class="track"><svg class="icon"><use href="#noteIcon"/></svg><div><strong id="song"></strong><span id="music"></span></div><button class="button listen" id="preview" aria-pressed="false">试听 20 秒</button></div>
  </div>
+ <button class="row" id="ballroom" aria-haspopup="dialog" aria-controls="show">
+  <svg width="37" height="32" aria-hidden="true"><use href="#holly"/></svg>
+  <span><small>雪幕剧场 · 北境彩蛋</small><strong>圣诞舞会</strong></span>
+  <span class="ticket">观看四幕演出 ›</span>
+ </button>
 </section>
 <section class="index" aria-label="检索展品">
  <div class="row between"><div class="row"><svg width="34" height="27" aria-hidden="true"><use href="#holly"/></svg><h2>展品索引</h2></div>
-  <div class="count" aria-live="polite"><b id="hits"></b>件展品</div>
+  <div class="count" aria-live="polite"><b id="hits"></b>个展位</div>
  </div>
+ <p id="tally">全镇共 1,044 件水野展品和 21 个原版体验展位</p>
  <div id="searchbar"><svg class="icon"><use href="#magnify"/></svg>
-  <input id="query" type="search" aria-label="搜索展品" placeholder="名称、编号、方块 ID 或互动" autocomplete="off">
+  <input id="query" type="search" aria-label="搜索展品" placeholder="名称、编号、原版或水野 ID、互动" autocomplete="off">
  </div>
  <div class="filters">
   <select id="district" aria-label="筛选展区"><option value="">全部展区</option></select>
@@ -273,7 +306,8 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
   <div class="row between"><button id="back" class="text">‹ 返回列表</button><small id="number"></small></div>
   <div class="inside">
    <img id="picture" alt="">
-   <div><small id="kind"></small><h3 id="title"></h3><small id="english"></small><code id="code"></code></div>
+   <div><small id="kind"></small><h3 id="title"></h3><small id="english"></small><code id="code"></code>
+    <small id="source"></small><small id="former"></small></div>
   </div>
   <button id="spot" title="在地图上定位展品"><span class="row"><svg class="icon"><use href="#pin"/></svg><strong id="room"></strong></span><span id="xyz" class="loc"></span></button>
   <p id="how"></p><p id="note"></p>
@@ -281,7 +315,7 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  </article>
 </section>
 </main>
-<footer class="wrap">星灯雪镇 1.0.1　·　水野装饰 1.2.33　·　离线导览</footer>
+<footer class="wrap">星灯雪镇　·　水野生活装饰 2.5.1　·　离线导览 1.2.1</footer>
 <dialog id="album" aria-labelledby="albumTitle">
  <div class="row between"><h2 id="albumTitle">冬日人物志</h2><button id="shutAlbum" class="button">关闭</button></div>
  <select id="group" aria-label="查看居民所在的展区"></select>
@@ -289,23 +323,36 @@ dialog::backdrop{background:#0d241ec2}dialog p{margin-top:15px}dialog b{color:va
  <p id="petPlaces"></p>
 </dialog>
 <dialog id="show" aria-labelledby="showTitle">
- <div class="row between"><h2 id="showTitle">雪幕剧场</h2><button class="button" id="endShow">关闭</button></div>
- <p><b>All I Want for Christmas Is You</b>　纯器乐改编 · 4 分钟</p>
- <video id="movie" aria-label="雪幕剧场四幕演出离线预览" controls playsinline preload="none" src="data:video/mp4;base64,@@SHOW@@"></video>
- <p>这是从地图方块和演出时间表渲染的预览，开幕和谢幕另计 11 秒。游戏内的光影与飘雪会略有不同。</p>
- <p><b>入场</b>　指南针 → 九馆地图 → 雪幕剧场。坐在红毯旁，点座位前的播放牌开幕。想提前结束，空手潜行点同一块牌。</p>
+ <div class="row between"><h2 id="showTitle">雪幕剧场 · 圣诞舞会</h2><button class="button" id="endShow">关闭</button></div>
+ <div class="row between credits">
+  <p><b>All I Want for Christmas Is You</b>　圣诞大乐队器乐精华版 · 150 BPM · 2 分 24 秒</p>
+  <button id="meetDancers" class="text" aria-haspopup="dialog">认识 16 位舞者 ›</button>
+ </div>
+ <video id="movie" aria-label="雪幕剧场圣诞舞会四幕离线预览" controls playsinline preload="none" src="data:video/mp4;base64,@@SHOW@@"></video>
+ <nav id="chapters" aria-label="选择一幕开始播放">
+  <button data-start="0" data-story="第一拍响起，红幕随乐声拉开。雪村的窗灯逐盏亮起，六对舞伴相邀起舞。"><time datetime="PT0S">0:00</time>月下初雪</button>
+  <button data-start="22.4" data-story="小桥后升起一座钟楼。舞伴在左右两侧各围成一圈，旋转换位，中央留出一条通道。"><time datetime="PT22.4S">0:22.4</time>雪镇报时</button>
+  <button data-start="60.8" data-story="两座小屋缓缓沉下，礼拜堂与面包房升起。舞伴分列相向，一人旋身，另一人应和。"><time datetime="PT1M0.8S">1:00.8</time>礼拜堂的灯</button>
+  <button data-start="99.2" data-story="钟楼隐去，彩灯沿着圣诞树次第亮起。舞伴逆向回旋，为树顶的星光让出中间的通道。"><time datetime="PT1M39.2S">1:39.2</time>树顶一颗星</button>
+ </nav>
+ <p id="act" aria-live="polite"></p>
+ <p><b>参加舞会</b>　用指南针打开「九馆地图」进入雪幕剧场，点入口播放牌或菜单里的「播放音乐」。台上有 4 位舞者，台下有 12 位舞伴。你可以在舞池里自由走动。</p>
+ <p><b>散场</b>　舞者在 2:17.6 谢礼。2:24 乐曲结束，红幕合拢，布景复位。想提前停演，空手潜行点播放牌。</p>
+ <p><small>含最后 4 秒合幕，预览共 2 分 28 秒。预览按地图和舞步渲染，游戏内光影与飘雪略有不同。</small></p>
 </dialog>
 <dialog id="help">
  <div class="row between"><h2>在雪镇散步</h2><button id="close" class="button">关闭</button></div>
- <p><b>地图</b>　点地名查看展区和配乐。点北面的「雪幕剧场」可看完整演出预览。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
+ <p><b>地图</b>　点地名查看展区和配乐。点北面的「雪幕剧场」预览圣诞舞会，点幕名可跳到相应片段。点东侧两块建造地的小图，查看场地边界与落点。放大后可拖动地图。选中展品，红点会标在它的方块位置。坐标按 X、Y、Z 排列。</p>
  <p><b>游戏内</b>　用指南针点方块打开导览，输入编号即可前往展品旁。空手点一下圣诞袜，看看里面藏着什么。想留个纪念，可到九个展区打开集章册盖章。</p>
+ <p><b>找材料</b>　在图册搜「立体墙」「连纹石材」或「双层台阶」，到红炉工坊和冬青花房看实物。也可以输入原版 ID，例如 minecraft:brick_wall。按旧版方块 ID 搜索能找到原展位，详情中会列出现在展出的方块。</p>
+ <p><b>原版体验</b>　搜「原版体验」可找到蛋糕、草木与水生植物等 21 个展位。缩略图展示一种花色，游戏内的随机纹理会随位置变化。</p>
  <p><b>会动的画</b>　在这份图集里搜「会动的画」，就能找到 42 幅作品。到风色画室空手点 #664 看白虎追蝶，或点 #647 和画中猫下井字棋。</p>
  <p><b>筑梦庭院</b>　128 × 128 格草坪，旁边有试装木亭。在镇上潜行用指南针点方块，就能直达庭院。</p>
  <p><b>东岭雪原</b>　在指南针菜单选「东岭雪原」，落点为 384.5 64 -107.5。木工棚旁有 128 × 96 格雪地，沿边每隔 16 格亮一盏灯，方便丈量屋子的大小。</p>
  <p><b>自由建造</b>　出生点前的两块发光牌可以直接传送，左边是庭院，右边是雪原。用指南针菜单切换两处场地，出发点会保留。在任一场地潜行用指南针点方块，即可返回原处。两地共用配乐《<span id="buildSong"></span>》。</p>
  <button class="button listen" id="courtyard" aria-pressed="false">试听 20 秒</button>
- <p><b>方块转换</b>　新放的书架、青色染色玻璃等默认会换成水野款。在「参观设置」关闭「自动转换新放的原版方块」，只影响你之后放下的方块。</p>
- <p><b>音乐与飘雪</b>　指南针导览可调音乐音量。在「参观设置」里切换全镇的下雪和晴天，也可单独开关自己看到的水晶球和舞台飘雪。</p>
+ <p><b>方块转换</b>　书架、青色染色玻璃等材料默认会换成水野款。在「参观设置」关闭「自动转换背包材料和新放的方块」后，自己背包里的普通材料会转回原版，已建好的方块保持原样。</p>
+ <p><b>音乐与飘雪</b>　指南针导览可调音乐音量。小镇初始为晴天，在「参观设置」里可切换全镇的下雪和晴天，也可单独开关自己看到的水晶球和舞台飘雪。</p>
 </dialog>
 <audio id="player" preload="none"></audio>
 <script>
@@ -319,7 +366,7 @@ const [left,topEdge,width,height]=bounds;
 const coords=xyz=>xyz.join("  ");
 const uv=(x,z)=>[(x+.5-left)/width,(z+.5-topEdge)/height];
 const at=(el,[x,y])=>{el.style.left=x*100+"%";el.style.top=y*100+"%";};
-const image=r=>"data:image/png;base64,"+r[12];
+const image=r=>r[12];
 const map=$("map"),field=$("field"),input=$("query"),district=$("district"),category=$("category");
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 let zoom=1,cx=.5,cy=.5,drag,startX,startY;
@@ -451,6 +498,12 @@ const group=$("group");
 function albumPage(){
     const i=Number(group.value), list=$("portraits");
     list.replaceChildren();
+    list.classList.toggle("ballroom",i===9);
+    function heading(value){
+        const heading=document.createElement("h3");
+        heading.textContent=value;
+        list.append(heading);
+    }
     function card(id,where){
         const [title,art]=family.portraits[id];
         const entry=document.createElement("article");
@@ -462,8 +515,15 @@ function albumPage(){
         list.append(entry);
     }
     if(i===9){
-        for(let k=18;k<22;k++)card(k,"雪幕剧场 · "+(k<20?"西侧":"东侧"));
-        text("petPlaces","在北面的雪幕剧场点播放牌。开幕后四位舞者登场，最后一起鞠躬谢幕。");
+        heading("舞台 · 四位领舞");
+        for(let k=18;k<22;k++)card(k,"舞台"+(k<20?"西侧":"东侧"));
+        heading("舞池 · 六对舞伴");
+        for(let k=58;k<70;k++){
+            const pair=Math.floor((k-58)/2);
+            card(k,(pair<3?"西侧":"东侧")+" · 第"+["一","二","三"][pair%3]+"对");
+        }
+        text("petPlaces","从中间的通道走进舞池，看看东西两侧的舞伴如何换位、旋身和谢幕。");
+        $("album").scrollTop=0;
         return;
     }
     for(let k=i*2;k<i*2+2;k++)card(k,family.people[k].join("  "));
@@ -475,15 +535,48 @@ function albumPage(){
     text("petPlaces",family.pets[i].map(([kind,...p])=>kind+"　"+p.join("  ")).join("　·　"));
 }
 group.onchange=albumPage;
-$("castBook").onclick=()=>{
-    group.value=String(currentHall>=0&&currentHall<9?currentHall:0);
+function openAlbum(index){
+    group.value=String(index);
     albumPage();
     $("album").showModal();
-};
+    $("album").scrollTop=0;
+}
+$("castBook").onclick=()=>openAlbum(currentHall>=0&&currentHall<9?currentHall:0);
 $("shutAlbum").onclick=()=>$("album").close();
+const video=$("movie"), chapters=[...$("chapters").querySelectorAll("button")];
+function act(){
+    const time=video.currentTime;
+    const chapter=chapters.filter(button=>Number(button.dataset.start)<=time).pop();
+    const story=time>=144?"红幕合拢，灯光和布景回到开演前的位置。点第一幕可再看一场。":
+        time>=137.6?"星光点亮树梢，舞者转向来宾，一起鞠躬谢礼。":chapter.dataset.story;
+    if($("act").textContent===story)return;
+    chapters.forEach(button=>button.setAttribute("aria-current",String(button===chapter&&time<144)));
+    text("act",story);
+}
+video.ontimeupdate=video.onseeked=act;
+chapters.forEach(button=>{
+    button.onclick=async()=>{
+        video.currentTime=Number(button.dataset.start);
+        act();
+        try{await video.play();}
+        catch(error){
+            if(error.name!=="AbortError")text("act","播放未能开始，请点视频上的播放键重试。");
+        }
+    };
+});
+function openShow(){
+    stop();
+    $("show").showModal();
+    if(video.readyState===0)video.preload="metadata";
+    act();
+}
+$("ballroom").onclick=openShow;
+$("meetDancers").onclick=()=>{
+    video.pause();
+    openAlbum(9);
+};
 $("endShow").onclick=()=>$("show").close();
 $("show").onclose=()=>{
-    const video=$("movie");
     video.pause();
     video.currentTime=0;
 };
@@ -497,8 +590,7 @@ const pins=places.map(([name,x,z,hall],i)=>{
     pin.append(label);at(pin,uv(x,z));
     pin.onclick=()=>{
         if(name==="雪幕剧场"){
-            stop();
-            $("show").showModal();
+            openShow();
             return;
         }
         district.value=hall;
@@ -516,19 +608,37 @@ let page=0,selected=-1,results=[],placeIndex=0;
 const recommended=[219,213,207,217,222,220,215,211,224];
 const order=[...recommended,...items.map(r=>r[0]).filter(n=>!recommended.includes(n))];
 const paintings=new Set(data.paintings);
-const search=items.map(r=>[r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11],paintings.has(r[0])?"会动的画 动画":""].join(" ").toLowerCase());
+function exhibitType(r){
+    if(r[2].startsWith("minecraft:"))return "原版体验";
+    if(!r[15])return "";
+    if(r[2].endsWith("_wall"))return "立体墙";
+    if(r[2].endsWith("_double_slab"))return "连纹双层台阶";
+    return r[2]==="mzc:ctm_grass_path"?"连纹土径":"连纹石材";
+}
+const ids=new Map();
+const search=items.map(r=>{
+    // A single vanilla ID can identify several exhibits, such as the three cakes.
+    for(const id of [r[2],r[14],r[15]].filter(Boolean)){
+        for(const key of [id,id.split(":")[1]]){
+            if(!ids.has(key))ids.set(key,new Set());
+            ids.get(key).add(r[0]);
+        }
+    }
+    return [r[1],r[2],r[3],categories[r[4]],halls[r[5]],r[6],r[10],r[11],r[14],r[15],
+            exhibitType(r),paintings.has(r[0])?"会动的画 动画":""].join(" ").toLowerCase();
+});
 function filter(place=Number(district.value)){
     placeIndex=place;
     const raw=input.value.trim().toLowerCase(), words=raw.split(/\s+/);
     const code=/^#?\d+$/.test(raw)?Number(raw.replace("#","")):null;
-    const exact=raw.includes("_")||raw.startsWith("mzc:")?items.find(r=>r[2]===raw||r[2]==="mzc:"+raw):null;
+    const exact=ids.get(raw);
     const all=!raw&&!district.value&&!category.value&&!$("active").checked;
     results=all?order.map(n=>items[n-1]):items.filter(r=>{
         if(district.value!==""&&r[5]!==Number(district.value))return false;
         if(category.value!==""&&r[4]!==Number(category.value))return false;
         if($("active").checked&&!r[10])return false;
         if(code!==null)return code===r[0];
-        if(exact)return exact===r;
+        if(exact)return exact.has(r[0]);
         return words.every(w=>search[r[0]-1].includes(w));
     });
     selected=-1;page=0;
@@ -577,7 +687,9 @@ function details(i){
     $("earlier").disabled=i===0;$("later").disabled=i===results.length-1;
     $("picture").src=image(r);
     text("title",r[1]);text("english",r[3]);text("code",r[2]);
-    text("number","展品 #"+r[0]);text("kind",categories[r[4]]+" · "+r[11]);
+    text("number","展位 #"+r[0]);text("kind",[exhibitType(r),categories[r[4]],r[11]].filter(Boolean).join(" · "));
+    text("source",r[14]?"原版材料　"+r[14]:"");
+    text("former",r[15]?"旧展位 ID　"+r[15]:"");
     text("room",halls[r[5]]+(r[6]===halls[r[5]]?"":" · "+r[6]));
     text("xyz",coords(r.slice(7,10)));
     text("how",r[10]+(paintings.has(r[0])?" · 潜行点画收起":""));text("note",data.notes[r[13]]||"");
@@ -607,7 +719,7 @@ category.onchange=$("active").onchange=()=>filter(placeIndex);
 $("openHelp").onclick=()=>$("help").showModal();
 $("close").onclick=()=>$("help").close();
 document.addEventListener("keydown",e=>{
-    if(e.key==="Escape"&&!$("help").open&&e.target!==input){
+    if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&e.target!==input){
         if(map.hidden)$("town").click();
         else if(selected>=0)showList();
     }

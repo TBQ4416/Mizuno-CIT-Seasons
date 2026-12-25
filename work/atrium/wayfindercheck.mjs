@@ -30,6 +30,7 @@ const api={world,system,MolangVariableMap};
 const main=script("wayfinder");
 await main.link(name=>{
     if(name==="./feedback.js")return script("feedback");
+    if(name==="./surface.js")return script("surface");
     assert.equal(name,"@minecraft/server");
     return new vm.SyntheticModule(Object.keys(api),function(){
         for(const [key,v] of Object.entries(api))this.setExport(key,v);
@@ -56,14 +57,14 @@ function player(id){
         onScreenDisplay:{setActionBar:s=>msgs.push(s)}};
 }
 const p=player("A"),q=player("B");
-function setup(key,face=0,turn=0){
+function setup(key,face=0,turn=0,surface=0){
     b.typeId="mzc:"+key;
-    b.permutation={getState:k=>k==="mzc:turn"?turn:["north","east","south","west"][face]};
+    b.permutation={getState:k=>k==="mzc:turn"?turn:k==="mzc:surface"?surface:["north","east","south","west"][face]};
     dots.length=sounds.length=0;
     assert.deepEqual(JSON.parse(read("BP/blocks/"+key+".json"))["minecraft:block"].components["mzc:wayfinder"],{});
 }
-function use(key,{visitor=p,sneak=false,face=0,turn=0,native=false}={}){
-    setup(key,face,turn);
+function use(key,{visitor=p,sneak=false,face=0,turn=0,surface=0,native=false}={}){
+    setup(key,face,turn,surface);
     visitor.isSneaking=sneak;
     const e={player:visitor,block:b};
     const before=visitor.msgs.length;
@@ -143,6 +144,13 @@ use("painting_decor_16");
 assert.equal(dots.filter(d=>d.id==="mzc:route_splash").length,2);
 use("painting_decor_16a");
 assert.equal(dots.filter(d=>d.id==="mzc:route_fish").length,1);
+for(let surface=1;surface<=5;surface++)for(let face=0;face<4;face++)for(let turn=0;turn<4;turn++){
+    use("painting_decor_16a",{surface,face,turn});
+    for(const {at} of dots){
+        const depth=surface===1?1-at.y:[at.z,1-at.x,1-at.z,at.x][face];
+        assert.ok(Math.abs(depth-4.6/16)<1e-6,"ring splash left its mounting plane");
+    }
+}
 setup("book_13");
 const wand={block:b,player:p,itemStack:{typeId:"mzc:rotator"}};
 hooks.tap(wand);

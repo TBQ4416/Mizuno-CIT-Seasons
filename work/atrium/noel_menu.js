@@ -4,51 +4,207 @@ const holiday=["spruce_sapling_0","snow_block_1","painting_decor_90","cookie_2",
 const trial=[...holiday,"book_and_quill_4","oak_sapling_5","book_6a","sugar_1a",
              "egg_3","oak_sign_2","painting_decor_51","book_and_quill_3","flower_pot_1",
              "rabbit_hide_1","milk_bucket_4a","item_frame_0"].map(k=>idFor.get(k));
-kits.unshift(["圣诞礼袋","八件小摆设，空手轻点试试","cookie",holiday.map(k=>"mzc:"+k)]);
+export function catalogId(row){return row[0].includes(":")?row[0]:"mzc:"+row[0];}
+const supplies=match=>CATALOG.filter(([key])=>match.test(key)).map(row=>[catalogId(row),16]);
+kits.unshift(
+    ["圣诞礼袋","八件小摆设，空手轻点试试","cookie",holiday.map(k=>"mzc:"+k)],
+    ["立体墙","八种墙体，试试相连和转角","brick",supplies(/^je_.*_wall$/)],
+    ["连纹石材与土径","砂岩、红砂岩、錾制石材和土径","brick",supplies(/^ctm_(?!.*_double_slab$)/)],
+    ["连纹双层台阶","六种整格高的双层台阶","brick",supplies(/^ctm_.*_double_slab$/)]
+);
 
 import {WeatherType} from "@minecraft/server";
+import {SOURCES} from "./data.js";
 import {snowfield} from "./visit.js";
-import {inHall, perform, phase, leaveHall} from "./show.js";
+import {inHall, perform, phase, theatreGain} from "./show.js";
 import {feedbackTag} from "./quiet.js";
 
-async function theatreVolume(p){
-    const form=new ModalFormData().title("雪幕剧场 · 音量")
-        .slider("本人的音乐音量 · 0 为静音",0,100,{defaultValue:volume(p),valueStep:5})
-        .submitButton("保存");
-    const r=await form.show(p);
-    if(!p.isValid||r.canceled)return;
-    const level=Number(r.formValues[0]);
-    put(p,"volume",level);
-    if(!level)leaveHall(p);
-    tell(p,level?"剧场将在下次开演时使用 "+level+"% 的音量。":"已静音，仍可观看舞台。");
+import {atlasStops,atlasTitles,atlasPages,detailTitles,sideTitles,deviceTitle} from "./atlas.js";
+
+// A compass on the underside of a block opens the native text view for
+// this visit only. Carry it across callbacks, never across visits or players.
+const readers=new Set();
+export function setReader(p,enabled){
+    if(enabled)readers.add(p.id);
+    else readers.delete(p.id);
+}
+export function closePlayer(id){
+    readers.delete(id);
+    open.delete(id);
+}
+function formContent(p,title,body,rows){
+    if(!readers.has(p.id))return {title,body,rows};
+    // Drop placeholders before constructing both the native buttons and
+    // their callbacks. Avoid listing the twelve map pins twice in indexes.
+    if(Object.values(sideTitles).includes(title))rows=rows.slice(0,8);
+    return {title:title.replace("星灯雪镇 · ","文字导览 · "),body,rows:rows.filter(r=>r[2])};
+}
+
+// The compass, signs and nested lists all share this same map frame.
+// Only the keyboard input needs a ModalForm. No native action list beneath it.
+function device(p){
+    const id=prop(p,"atlasDevice","");
+    return id==="pc"||id==="phone"?id:"";
+}
+export function deviceMenu(p,focus=0){
+    const select=id=>u=>{
+        put(u,"atlasDevice",id);
+        return main(u,focus);
+    };
+    return display(p,deviceTitle,"请选择你的布局，随时可在地图上更换。",[
+        ["电脑 · 横版图册",null,select("pc")],["手机 · 触控大图",null,select("phone")]
+    ]);
+}
+
+function stopButton([name,index,stop]){
+    if(index===9)return [name,null,stop?snowfield:studio];
+    const hall=HALLS[index], target=stop?hall[5].find(t=>t[0]===stop):hall[4];
+    return [name,null,u=>go(u,target)];
+}
+
+function zoomMap(p,i){
+    const [title,stops]=atlasPages[i];
+    const shift=step=>u=>zoomMap(u,(i+step+atlasPages.length)%atlasPages.length);
+    return display(p,detailTitles[device(p)]+title,"点编号或地名传送",[
+        ["缩小回全镇",null,main],["上一页",null,shift(-1)],["下一页",null,shift(1)],
+        ...stops.map(stopButton)
+    ]);
+}
+
+function placeName(p){
+    const n=here(p), {x,z}=p.location;
+    return n===9?(z< -96?"东岭雪原":"筑梦庭院"):
+        inHall(p.location)?"雪幕剧场":n===8&&x< -130&&Math.abs(z)<38?"圣诞水晶球":
+        n===6&&z>135&&Math.abs(x)<44?"南门车站":n===CODA?LISTEN[0]:HALLS[n][0];
+}
+
+function contextButton(p,focus,n){
+    if(focus&&CATALOG[focus-1])return ["查看 · "+CATALOG[focus-1][1],null,u=>details(u,focus)];
+    if(inHall(p.location))return [phase()===-1?"播放音乐 · 圣诞舞会":"舞会演出中",null,u=>perform(u)];
+    if(n===CODA)return ["返回羊毛合奏厅",null,exitCoda];
+    if(n===9)return [memory(p)?"返回参观处":"返回星灯广场",null,back];
+    return ["本馆展品",null,u=>results(u,HALLS[n][0],CATALOG.flatMap((r,i)=>r[5]===n?[i+1]:[]),0,main)];
 }
 
 export async function main(p,focus=0){
-    const n=here(p), building=n===9, listening=n===CODA, rows=[];
-    const theatre=inHall(p.location);
-    if(theatre)rows.push([phase()===-1?"播放音乐 · 开幕\nAll I Want for Christmas Is You":"雪幕剧场 · 演出中\n空手潜行点播放牌可停演","record_cat",p=>perform(p)]);
-    if(listening)rows.push(
-        ["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n音量与停播","record_cat",music],
-        ["从头重播\n"+CODA_TRACK[1],"record_cat",reprise],
-        ["返回羊毛合奏厅","door_spruce",exitCoda]
-    );
-    if(focus&&CATALOG[focus-1])rows.push(["查看 · "+CATALOG[focus-1][1]+"\n用法、位置与领取","item_frame",p=>details(p,focus)]);
-    if(building)rows.push([memory(p)?"返回刚才的参观位置":"返回星灯广场","door_spruce",back]);
-    rows.push(
-        ["九馆地图\n展区、小店与观景点","map_filled",mapMenu],
-        ["圣诞水晶球\n登观景台或走进雪村","snowball",globe],
-        ["搜索展品 · "+CATALOG.length+" 款\n找实物、领同款","spyglass",search],
-        ["人气互动与最近看过","book_written",favorites],
-        ["圣诞集章册 · "+count(p)+" / 9","nether_star",album]
-    );
-    if(!building||p.location.z< -96)rows.push(["筑梦庭院 · 自由建造\n128 × 128 格草坪与试装木亭","brick",studio]);
-    if(!building||p.location.z>=-96)rows.push(["东岭雪原 · 自由建造\n128 × 96 格雪地与木工小亭","snowball",snowfield]);
-    rows.push(["材料与互动用品","bundle",kit]);
-    if(!listening)rows.push(["音乐 · "+(volume(p)?volume(p)+"%":"已静音")+"\n"+(fixed(p)<0?"随展区切换":"单曲循环"),"record_cat",music]);
-    rows.push(["参观设置\n天气、时间、提示与方块转换","clock_item",settings],["初次参观指南","paper",guide]);
-    const body=theatre?"§6雪幕剧场§r · 四幕器乐演出，约四分钟。点「播放音乐」或前排播放牌开幕。":listening?"§b"+LISTEN[0]+"§r  ·  《"+CODA_TRACK[1]+"》\n空手点黑白键弹琴。离开后恢复原曲。":
-        HALLS[n][1]+(building&&p.location.z< -96?"东岭雪原":HALLS[n][0])+"§r  ·  潜行用指南针点方块，"+(building?"返回原处。":"前往筑梦庭院。");
-    return choose(p,"水野圣诞馆 · 星灯雪镇",body,rows);
+    if(!device(p))return deviceMenu(p,focus);
+    const where=placeName(p), page=atlasPages.findIndex(([name])=>name===where);
+    return display(p,atlasTitles[device(p)],where,[
+        ...atlasStops.map(stopButton),
+        ["九馆地图",null,mapMenu],["水晶球导览",null,globe],
+        ["搜索展品",null,search],["人气互动",null,favorites],
+        ["圣诞集章册",null,album],["材料与互动用品",null,kit],
+        ["音乐",null,music],["参观设置",null,settings],
+        ["导览设备",null,u=>deviceMenu(u,focus)],["初次参观指南",null,guide],
+        contextButton(p,focus,here(p)),["放大所在区域",null,u=>zoomMap(u,page<0?0:page)]
+    ]);
+}
+
+// Five live actions and a permanent footer. The map pins stay usable on
+// every sheet. Blank slots are hidden in JSON UI and have no callback.
+function choose(p,title,body,rows,page=0){
+    const actions=rows.filter(r=>r!==home);
+    const pages=Math.max(1,Math.ceil(actions.length/5));
+    const blank=[" ",null,null];
+    const openPage=i=>u=>choose(u,title,body,rows,i);
+    const buttons=actions.slice(page*5,page*5+5);
+    while(buttons.length<5)buttons.push(blank);
+    buttons.push(page>0?["翻到上页",null,openPage(page-1)]:blank,
+        ["返回总图",null,main],page+1<pages?["翻到下页",null,openPage(page+1)]:blank,
+        ...atlasStops.slice(0,12).map(stopButton));
+    const heading=title+(pages>1?"   "+(page+1)+" / "+pages:"");
+    return display(p,sideTitles[device(p)||"pc"],heading+"\n"+body,buttons);
+}
+
+function onOff(value){return value?"开":"关";}
+
+function settings(p,page=0,notice=""){
+    const keep="mzc_keep_vanilla";
+    const toggle=(key,label)=>u=>{
+        const active=!prop(u,key,true);
+        put(u,key,active);
+        if(key==="hints"&&active)u.addTag(feedbackTag);
+        return settings(u,1,label+"已"+(active?"开启":"关闭"));
+    };
+    const weather=(type,label)=>u=>{
+        world.getDimension("overworld").setWeather(type);
+        return settings(u,0,"全镇天气已切换为"+label);
+    };
+    const cycle=world.gameRules.doDayLightCycle;
+    return choose(p,"参观设置",notice||(page?"仅影响你，点选即生效。":"天气、时间和昼夜交替会改变全镇环境。"),[
+        ["下雪 · 全镇",null,weather(WeatherType.Rain,"下雪")],
+        ["晴天 · 全镇",null,weather(WeatherType.Clear,"晴天")],
+        ["变更时间 · 全镇",null,clockMenu],
+        ["昼夜交替 · "+onOff(cycle),null,u=>{
+            world.gameRules.doDayLightCycle=!world.gameRules.doDayLightCycle;
+            return settings(u);
+        }],
+        ["飘雪特效 · "+onOff(prop(p,"snow",true)),null,u=>{
+            put(u,"snow",!prop(u,"snow",true));
+            return settings(u,0,"水晶球与舞台飘雪只影响你");
+        }],
+        ["装饰提示 · "+onOff(prop(p,"hints",true)),null,toggle("hints","装饰提示")],
+        ["展馆保护 · "+onOff(prop(p,"guard",true)),null,toggle("guard","防误拆")],
+        ["材料转换 · "+onOff(!p.hasTag(keep)),null,u=>{
+            if(u.hasTag(keep))u.removeTag(keep);else u.addTag(keep);
+            return settings(u,1,u.hasTag(keep)?"保留原版材料和新放的方块":"自动转换背包材料和新放的方块");
+        }],
+        ["导览设备 · "+(device(p)==="phone"?"手机":"电脑"),null,deviceMenu],
+        ["初次参观指南",null,guide]
+    ],page);
+}
+
+function clockMenu(p){
+    const times=[["清晨",600],["午后",7600],["夕阳",11600],["夜色",17400]];
+    return choose(p,"变更时间","点选后全镇同步。",[
+        ...times.map(([name,time])=>[name,null,u=>{
+            world.setTimeOfDay(time);
+            return settings(u,0,"全镇已切换至"+name);
+        }]),["返回设置",null,settings]
+    ]);
+}
+
+export function music(p){
+    const n=here(p), theatre=inHall(p.location), coda=n===CODA;
+    const vol=volume(p), track=fixed(p);
+    const name=theatre?"雪幕剧场 · 舞曲另受唱片音量控制":coda?CODA_TRACK[1]:
+        (track<0?"随展区":"单曲循环")+" · "+TRACKS[track<0?n:track][1];
+    const change=level=>u=>{
+        put(u,"volume",Math.max(0,Math.min(100,level)));
+        if(inHall(u.location))theatreGain(u);else soundtrack(u,here(u),true);
+        return music(u);
+    };
+    const rows=[
+        ["降低音量 · −5%",null,change(vol-5)],["提高音量 · +5%",null,change(vol+5)],
+        [vol?"静音":"恢复音量",null,u=>{
+            if(vol)put(u,"beforeMute",vol);
+            return change(vol?0:prop(u,"beforeMute",55))(u);
+        }]
+    ];
+    if(coda)rows.push([prop(p,"codaStopped",false)?"继续播放":"暂时停播",null,u=>{
+        if(here(u)!==CODA)return main(u);
+        put(u,"codaStopped",!prop(u,"codaStopped",false));
+        soundtrack(u,CODA,true);
+        return music(u);
+    }],["从头重播",null,reprise]);
+    else if(theatre)rows.push([phase()===-1?"播放音乐 · 圣诞舞会":"舞会演出中",null,u=>perform(u)]);
+    else rows.push(["选择曲目",null,trackMenu],["显示曲名 · "+onOff(prop(p,"headings",false)),null,u=>{
+        put(u,"headings",!prop(u,"headings",false));
+        return music(u);
+    }]);
+    return choose(p,"音乐 · "+vol+"%",name,rows);
+}
+function trackMenu(p){
+    const setTrack=index=>u=>{
+        if(here(u)===CODA||inHall(u.location))return music(u);
+        put(u,"fixed",index);
+        soundtrack(u,here(u),true);
+        return music(u);
+    };
+    return choose(p,"选择曲目","选择一首循环播放，或随展区切换。",[
+        ["随展区自动切换",null,setTrack(-1)],
+        ...TRACKS.map((t,i)=>[HALLS[i][0]+" · "+t[1],null,setTrack(i)]),["返回音乐",null,music]
+    ]);
 }
 
 function globe(p){
@@ -64,7 +220,7 @@ function mapMenu(p){
     const rows=HALLS.slice(0,9).map(([name,_,text,icon],j)=>[
         (marks(p)&(1<<j)?"§a已盖章 §r":"")+name+"\n"+text.split(" · ").slice(0,2).join(" · "),icon,p=>wing(p,j)
     ]);
-    rows.push(["雪幕剧场 · 北境彩蛋\n入座后手动开演","jukebox",p=>go(p,HALLS[2][5].find(t=>t[0]==="雪幕剧场"))]);
+    rows.push(["雪幕剧场 · 北境彩蛋\n圣诞舞会 · 手动开演","jukebox",p=>go(p,HALLS[2][5].find(t=>t[0]==="雪幕剧场"))]);
     rows.push(["筑梦庭院 · 自由建造","brick",studio],["东岭雪原 · 自由建造","snowball",snowfield],["圣诞集章册","nether_star",album],home);
     return choose(p,"九馆地图","北   冬青花房   银湾渔港   姜饼食街\n      彩陶花窗   星灯广场   红炉工坊\n南   初雪玩具   暖灯旅舍   雪夜书院",rows);
 }
@@ -88,40 +244,8 @@ function album(p){
     return choose(p,"圣诞集章册 · "+total+" / 9",status+"\n\n"+book,[...rows,["九馆地图","map_filled",mapMenu],home]);
 }
 
-export async function settings(p,show=panel=>panel.show(p)){
-    const wasCycling=world.gameRules.doDayLightCycle;
-    // Use the decoration pack's own per-player switch, including command changes.
-    const keepVanilla="mzc_keep_vanilla", wasAuto=!p.hasTag(keepVanilla);
-    const panel=new ModalFormData().title("参观设置")
-        .dropdown("天气（全地图）",["保持当前天气","下雪","晴天"],{defaultValueIndex:0})
-        .toggle("水晶球和舞台飘雪特效（仅自己）",{defaultValue:prop(p,"snow",true)})
-        .toggle("显示准星所指装饰的用法",{defaultValue:prop(p,"hints",true)})
-        .toggle("防止误拆展馆原有方块",{defaultValue:prop(p,"guard",true)})
-        .dropdown("场景时间（全地图）",["保持当前时间","清晨","午后","夕阳","夜色"],{defaultValueIndex:0})
-        .toggle("昼夜自然变化（全地图）",{defaultValue:wasCycling})
-        .toggle("自动转换新放的原版方块（仅自己）",{defaultValue:wasAuto})
-        .submitButton("保存设置");
-    const res=await show(panel);
-    if(!p.isValid||res.canceled)return;
-    const [weather,effects,hints,guard,v,cycle,auto=wasAuto]=res.formValues;
-    put(p,"snow",effects);put(p,"hints",hints);put(p,"guard",guard);
-    if(auto!==wasAuto){
-        if(auto)p.removeTag(keepVanilla);
-        else p.addTag(keepVanilla);
-    }
-    // Only write shared settings this visitor changed. Someone else may
-    // have changed the weather or clock while this form was open.
-    // The snowy plains biome renders ordinary precipitation as snow.
-    if(weather>0)world.getDimension("overworld").setWeather(weather===1?WeatherType.Rain:WeatherType.Clear);
-    if(v>0)world.setTimeOfDay([0,600,7600,11600,17400][v]);
-    if(cycle!==wasCycling)world.gameRules.doDayLightCycle=cycle;
-    const placement=auto===wasAuto?"":p.hasTag(keepVanilla)?" · 保留原版方块":" · 已开启方块转换";
-    tip(p,"§a已保存设置"+[""," · 全镇开始下雪"," · 全镇转晴"][weather]+placement);
-    if(hints)p.addTag(feedbackTag);
-}
-
 function guide(p){
-    return choose(p,"星灯雪镇","空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取同款。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在主菜单直接选择。吃完的展馆餐点约 45 秒后补齐。\n\n新放的原版书架、青色染色玻璃等会自动换成水野款。可在「参观设置」关闭自动转换，只影响你此后放下的方块。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里选择「下雪」或「晴天」并保存，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。听不到配乐时，请检查游戏的主音量和音乐音量。",[
+    return choose(p,"星灯雪镇","指南针直接打开地图，点地名传送。点方块底面可用文字导览。选「九馆索引」找店铺，或放大后点地图编号。在「导览设备」切换电脑和手机布局。\n\n空手轻点雪人、姜饼人或圣诞袜。想玩回声琴，搜索「回声琴」就能找到它。\n\n用指南针点展品可查看并领取材料。潜行用指南针点方块，可前往筑梦庭院或从两块建造地返回原处。东岭雪原可在地图右侧选择。吃完的展馆餐点约 45 秒后补齐。\n\n在「材料与互动用品」领取立体墙、连纹石材和双层台阶。书架、染色玻璃等材料会自动转成水野款。在「参观设置」关闭后，背包里的普通材料会转回原版，已建好的方块保持原样。\n\n可选玩法 · 每到一馆就打开集章册，盖下当地的印章。雪村和水晶球在彩陶花窗馆西边，西北钟楼随游戏时间走。\n\n在「参观设置」里点「下雪」或「晴天」立即生效，全镇的天气会一起改变。水晶球和舞台的飘雪特效可以单独开关，只影响自己。翻到设置第二页可开关方块转换和展馆保护。听不到配乐时，请检查游戏的主音量和音乐音量。",[
         ["搜索展品","spyglass",search],["九馆地图","map_filled",mapMenu],
         ["音乐音量","record_cat",music],["参观设置","clock_item",settings],home
     ]);

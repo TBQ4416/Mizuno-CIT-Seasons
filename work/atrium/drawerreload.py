@@ -1,30 +1,11 @@
 """Open the same temporary gallery in two BDS processes and compare real items."""
-import io
 import json
-import struct
 import time
-from baker import BP, D, OUT, Session, manifest, nbt, newdir, read, reference, save, unzip
+from baker import Session, gallery_copy, save
 
 
 def test():
-    version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    world = newdir("drawerreload")
-    unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", world)
-    (world/"db").mkdir(exist_ok=True)
-    dat = world/"level.dat"
-    level = nbt(dat)
-    assert int(level["RandomSeed"]) == 23072016 and not any(level.get("experiments", {}).values())
-    level["experiments"] = nbt(D.parent/"bed121/lab.dat")["experiments"]
-    raw = io.BytesIO()
-    level.write(raw, byteorder="little")
-    save(dat, struct.pack("<II", 10, len(raw.getvalue())) + raw.getvalue())
-    temp = world/"behavior_packs/test"
-    m = manifest("Drawer reload test", "temporary/drawerreload")
-    m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-    save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/"drawerreload.js").read_bytes())
-    packs = world/"world_behavior_packs.json"
-    save(packs, read(packs) + [reference(temp)])
+    world = gallery_copy("drawerreload", "Drawer reload test", "drawerreload.js")
 
     reports = {}
     for phase in ("store", "retrieve"):

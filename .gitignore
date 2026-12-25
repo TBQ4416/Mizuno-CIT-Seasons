@@ -45,6 +45,7 @@
 !/outputs/1.2.5/Mizuno_CIT_1.2.5.mcaddon
 !/outputs/1.2.5/Mizuno_Gallery_1.2.5.mcworld
 !/outputs/1.2.5/Mizuno_Catalog.csv
+!/outputs/1.2.5/Mizuno_CIT_Checklist.xlsx
 !/outputs/1.2.5/Mizuno_Catalog.html
 !/outputs/1.2.5/*.csv
 !/outputs/1.2.5/使用和编辑说明.txt
@@ -56,7 +57,11 @@
 !/outputs/水野四季馆/Christmas_*.jpg
 /outputs/水野四季馆/Mizuno_Seasons_*.mcworld
 !/outputs/水野四季馆/Mizuno_Christmas_Atlas.html
+!/outputs/水野四季馆/Mizuno_Christmas_Atlas_1.1.0.html
+!/outputs/水野四季馆/Mizuno_Christmas_Atlas_1.2.0.html
+!/outputs/水野四季馆/Mizuno_Christmas_Atlas_1.2.1.html
 !/outputs/水野四季馆/Mizuno_Snow_Town_Atlas_1.0.0.html
+!/outputs/水野四季馆/Mizuno_Catalog.html
 !/outputs/水野四季馆/*.txt
 /outputs/水野四季馆/Mizuno_CIT_1.2.6.mcaddon
 

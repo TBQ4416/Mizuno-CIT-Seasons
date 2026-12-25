@@ -1,9 +1,15 @@
 import {feedbackTag, pauseHints, showingFeedback} from "./quiet.js";
+import {Direction} from "@minecraft/server";
+import {deviceMenu,setReader} from "./menu.js";
 import {WIDE} from "./data.js";
 import {snow, snowfield} from "./visit.js";
 import {perform} from "./show.js";
 
 const wide=new Set(WIDE);
+function identify(b){
+    if(b.typeId.startsWith("mzc:"))return idFor.get(b.typeId.slice(4))??0;
+    return EXTRA[key(b.location)+"/"+b.typeId]??0;
+}
 async function arrive(p,initial){
     if(!p?.isValid)return;
     if(!p.hasTag("mzc_gallery_user"))p.addTag("mzc_gallery_user");
@@ -14,6 +20,13 @@ async function arrive(p,initial){
         put(p,"checkedIn",true);
         tell(p,"§f圣诞快乐！点两侧的「自由建造」牌，或用指南针点方块打开导览。");
     }else wander(p);
+    if(initial&&!prop(p,"atlasDevice","")){
+        // Let the loading screen clear. A cancelled or busy form is retried
+        // only when the visitor next opens the compass.
+        system.runTimeout(()=>{
+            if(p.isValid&&!pending.has(p.id)&&!prop(p,"atlasDevice",""))invoke(p,deviceMenu);
+        },35);
+    }
 }
 
 function caption(p){
@@ -27,7 +40,9 @@ function caption(p){
     const held=p.getComponent("minecraft:inventory")?.container?.getItem(p.selectedSlotIndex)?.typeId;
     const wand=held==="mzc:rotator"||held==="mzc:wall_rotator";
     if(wand&&!wide.has(r[0]))return;
-    if(id>=1009&&!r[16]&&here(p)<8)return;
+    // Don't cover the screen with labels for the building fabric. The
+    // numbered wall, fence and glass displays themselves still show a label.
+    if(id>=1009&&!r[16]&&here(p)<8&&key(b.location)!==r.slice(7,10).join("/"))return;
     const target=key(b.location)+"/"+held, prev=pointed.get(p.id);
     if(prev&&prev[0]===target&&system.currentTick-prev[1]<54)return;
     pointed.set(p.id,[target,system.currentTick]);

@@ -1,7 +1,7 @@
 // This driver clicks real inventory slots. It never imports the decoration's
 // handlers or writes the pose properties it checks.
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
-import {BlockPermutation, Direction, GameMode, ItemStack, system, world} from "@minecraft/server";
+import {BlockPermutation, BlockTypes, Direction, EnchantmentTypes, GameMode, ItemStack, system, world} from "@minecraft/server";
 
 const forms=["spruce_leaves_0","spruce_leaves_1","spruce_leaves_1a","birch_leaves_2",
              "birch_leaves_2a","oak_leaves_2","oak_leaves_2a"].map(id=>"mzc:"+id);
@@ -21,7 +21,7 @@ async function run(phase){
     const actors=type=>dim.getEntities({type});
     const near=(type,at=spot)=>dim.getEntities({type,location:block(at).bottomCenter(),maxDistance:.45});
     const drops=()=>actors("minecraft:item").map(e=>e.getComponent("minecraft:item").itemStack);
-    if(first){
+    if(phase!=="reload"){
         for(let x=5;x<=11;x++)for(let z=5;z<=12;z++)
             dim.getBlock({x,y:63,z}).setType("minecraft:oak_planks");
     }
@@ -72,7 +72,7 @@ async function run(phase){
             await wait(5);
         }
         async function click(id,sneak=false,at=spot,n=1){
-            bag.setItem(0,new ItemStack(id,n));
+            bag.setItem(0,id instanceof ItemStack?id:new ItemStack(id,n));
             p.selectedSlotIndex=0;
             p.isSneaking=sneak;
             await wait(2);
@@ -84,6 +84,23 @@ async function run(phase){
             // clicks on vanilla leaves can be treated as a held interaction.
             await wait(10);
             clicks++;
+        }
+        async function harvest(expected,tool){
+            bag.setItem(0,tool);p.selectedSlotIndex=0;
+            await wait(2);
+            p.breakBlock(spot,Direction.South);
+            await until(()=>block().isAir,"player failed to break leaves");
+            p.stopBreakingBlock();
+            await wait(5);
+            const got=drops().flatMap(s=>Array(s.amount).fill(s.typeId)).sort();
+            check(!near(trim).length&&JSON.stringify(got)===JSON.stringify(expected.sort()),
+                "harvest expected "+expected+" got "+got);
+            if(tool){
+                const remaining=bag.getItem(0);
+                check(remaining.typeId===tool.typeId && remaining.getComponent("durability").damage===1,
+                    "native tool wear "+remaining.typeId);
+            }
+            for(const item of actors("minecraft:item"))item.remove();
         }
         const hidden=(at=spot,type=trim)=>prop(near(type,at)[0],"hidden");
         async function checkPair(){
@@ -108,7 +125,108 @@ async function run(phase){
             }
         }
         await wait(5);
-        if(first){
+        if(phase==="direct"){
+            const friend=spawnSimulatedPlayer({...stand,x:9.5,dimension:dim},"Second",GameMode.Survival);
+            try{
+                block().setType(leaves);
+                await wait(15);
+                friend.teleport({...stand,x:9.5},{facingLocation:block().center()});
+                const second=friend.getComponent("inventory").container;
+                second.clearAll();
+                for(const who of [p,friend]){
+                    who.getComponent("inventory").container.setItem(0,new ItemStack(forms[oak],3));
+                    who.selectedSlotIndex=0;
+                }
+                await wait(2);
+                for(const who of [p,friend])who.useItemInSlotOnBlock(0,spot,Direction.South);
+                await wait(10);
+                for(const who of [p,friend])who.stopUsingItem();
+                await filled(oak,0,0);
+                check(count(forms[oak])+second.getItem(0).amount===5&&block(south).isAir,"concurrent players");
+            }finally{if(friend.isValid)friend.disconnect();}
+            bag.clearAll();
+            await wait(12);
+            // GameTest does not issue an empty-hand interact event on vanilla
+            // leaves. Verify that optional gesture separately on a real client.
+            await click(cut);await bare(oak,0,0);
+            check(count(leaves)===1&&!drops().length,"survival shears retrieval");
+            await click(leaves);await filled(oak,0,0);
+            for(let i=1;i<bag.size;i++)bag.setItem(i,new ItemStack("minecraft:stone",64));
+            await click(cut);await bare(oak,0,0);
+            check(count("minecraft:stone")===(bag.size-1)*64&&drops().length===1&&
+                drops()[0].typeId===leaves&&drops()[0].amount===1,"full inventory fallback");
+            for(const item of actors("minecraft:item"))item.remove();
+            bag.clearAll();
+            block().setType(leaves);
+            const named=new ItemStack(forms[oak],3);
+            named.nameTag="Keep me";
+            await click(named);
+            check(bag.getItem(0)?.nameTag===named.nameTag&&count(forms[oak])===3&&!near(trim).length,
+                "named decoration was consumed");
+            log("concurrent placement, shears, full bag and named item protection OK");
+            await click(forms[red]);await filled(red,0,0);
+            world.gameRules.doTileDrops=false;
+            try{await harvest([]);}finally{world.gameRules.doTileDrops=true;}
+            p.setGameMode(GameMode.Creative);
+            await wait(6);
+            block().setType(other);
+            await click(forms[red],false,spot,3);await filled(red,0,0,other);
+            check(count(forms[red])===3,"creative decoration spent an item");
+            await harvest([]);
+            p.setGameMode(GameMode.Survival);
+            await wait(6);
+            log("creative and disabled tile drops OK");
+            const species="oak spruce birch jungle acacia dark_oak mangrove cherry azalea azalea_flowered pale_oak"
+                .split(" ").map(s=>"minecraft:"+(s==="azalea_flowered"?"azalea_leaves_flowered":s+"_leaves"));
+            const hoe=type=>{
+                const tool=new ItemStack("minecraft:diamond_hoe");
+                tool.getComponent("enchantable").addEnchantment({
+                    type:EnchantmentTypes.get(type),level:type==="fortune"?3:1
+                });
+                return tool;
+            };
+            for(const [i,leaf] of species.entries()){
+                bag.clearAll();
+                const form=i%7,id=forms[form];
+                block().setType(leaf);
+                // At this angle a bauble takes the last sub-angle while all
+                // four flower wraps stay cardinal when applied directly.
+                p.setRotation({x:-15,y:157.5});
+                await click(id,false,spot,3);
+                const initial=form<3?15:0;
+                await filled(form,initial,0,leaf);
+                check(count(id)===2&&block(south).isAir,"wrong direct cost or adjacent block");
+                if(!i){
+                    await click(forms[oak],false,spot,2);
+                    await filled(form,initial,0,leaf);
+                    check(count(forms[oak])===2&&block(south).isAir,"second overlay spent a decoration");
+                }
+                const tool=[undefined,new ItemStack(cut),hoe("silk_touch"),hoe("fortune")][i%4];
+                await harvest([id,leaf],tool);
+                log(leaf+" direct + break OK");
+            }
+            p.teleport(stand,{facingLocation:block().center()});
+            await fixture(red,6);
+            await click(leaves);await filled(red,6,0);
+            await harvest([forms[red],leaves]);
+            await fixture(oak,1);
+            await click(other);await filled(oak,1,0,other);
+            await harvest([forms[oak],other],new ItemStack(cut));
+            log("both assembly orders, shears, bare hands, Fortune and Silk Touch OK");
+            block().setType(other);
+            await click(forms[red],true);
+            check(block().typeId===other&&!near(trim).length&&block(south).typeId===forms[red],
+                "sneaking did not place a separate decoration");
+            block(south).setType("minecraft:air");
+            await wait(8);
+            await click(forms[oak]);await filled(oak,0,0,other);
+            await click(spin);await filled(oak,1,0,other);
+            await click(tilt);await filled(oak,1,1,other);
+            log("sneak bypass and direct decoration adjusted using both wands OK");
+        }else if(first){
+            await filled(oak,1,1,other);
+            await harvest([forms[oak],other]);
+            log("direct placement survives restart with original leaf, angles and both drops OK");
             // Match the reported failure first, while in survival. Attach a
             // stack to an already tilted ornament, then turn it both ways.
             await fixture(red);
@@ -178,7 +296,10 @@ async function run(phase){
             }
             log("both filled 16-step circles OK");
 
-            for(const fence of ["minecraft:oak_fence","mzc:je_oak_fence"]){
+            // Only the Life pair includes the 3D pack's custom fence.
+            const fences=["minecraft:oak_fence"];
+            if(BlockTypes.get("mzc:je_oak_fence"))fences.push("mzc:je_oak_fence");
+            for(const fence of fences){
                 block(south).setType(fence);
                 await wait(24);
                 check(block(south).typeId===fence && hidden()===0,"narrow fence hid the ornament");
@@ -231,6 +352,6 @@ async function run(phase){
 }
 
 system.afterEvents.scriptEventReceive.subscribe(e=>{
-    if(e.id!=="seasons:leaftest"||!["rotate","reload"].includes(e.message))return;
+    if(e.id!=="seasons:leaftest"||!["direct","rotate","reload"].includes(e.message))return;
     run(e.message).then(r=>log("SUCCESS "+JSON.stringify(r))).catch(err=>log("FAIL "+err+" "+err.stack));
 });

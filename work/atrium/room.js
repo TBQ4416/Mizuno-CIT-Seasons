@@ -117,7 +117,7 @@ const SHOWCASES=[
 ];
 const showcase=id=>SHOWCASES.find(g=>g.id===id);
 const SAMPLE_FLOWERS=["minecraft:poppy","minecraft:red_tulip","minecraft:cornflower"];
-const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","je_cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
+const LIFE=["item_frame_0","oak_sign_1","clock_0b","spruce_leaves_1","oak_leaves_2","rabbit_stew_0","cake_1","honey_bottle_2","milk_bucket_6","book_and_quill_3","skeleton_skull_0","oak_log_2","white_banner_1","cartography_table_1","milk_bucket_4a"];
 const CONNECT=["glass_blue","je_oak_fence","glass_cyan","je_oak_fence_gate","glass_yellow","glass_brown","glass_gray","glass_light_blue","glass_light_gray","glass_lime","glass_magenta","glass_orange","glass_pink","glass_purple","glass_red"];
 const BEDS=["bed_0","torch_0","bed_2","clock_1a","bed_1","bed_3","clock_1","bed_4","torch_1","bed_5","oak_log_2","rabbit_hide_1","white_banner_1","white_wool_0","torch_0a"];
 const TOYS=["rabbit_hide_1","creeper_head_0","snow_block_0","white_wool_0","white_wool_0a","raw_porkchop_4","egg_1","pink_wool_0","creeper_head_1","rabbit_hide_1c","rabbit_hide_1e","rabbit_hide_1b","creeper_head_2","rabbit_hide_1a","egg_2","rabbit_hide_1d","orange_wool_0","magenta_wool_0","light_blue_wool_0","yellow_wool_0","lime_wool_0","gray_wool_0","light_gray_wool_0","cyan_wool_0","purple_wool_0","blue_wool_0","brown_wool_0","green_wool_0","red_wool_0","black_wool_0"];
@@ -319,7 +319,7 @@ function exhibitCell(v){
 }
 function overlays(){
   const collection=[];
-  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek","mzc:canvas","mzc:drawer_slide"]){
+  for(const type of ["mzc:frame_holder","mzc:frame_trim","mzc:leaf_trim","mzc:glass_shell","mzc:wood_seat","mzc:bed_trim","mzc:wall_art","mzc:full_model","mzc:vase_flower","mzc:chalk","mzc:topiary","mzc:pup","mzc:peek","mzc:canvas","mzc:drawer_slide"]){
     for(const e of dim().getEntities({type,location:point(0,2,-16),maxDistance:18})){
       if(e.isValid&&exhibitCell(e.location))collection.push(e);
     }

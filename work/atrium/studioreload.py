@@ -1,32 +1,12 @@
 """Draw and grow in a disposable copy of the shipped gallery, then restart BDS."""
-import io
 import json
-import struct
 import time
 
-from baker import BP, D, OUT, Session, manifest, nbt, newdir, read, save, unzip
+from baker import Session, gallery_copy, save
 
 
 def test():
-    version = ".".join(map(str, read(BP/"manifest.json")["header"]["version"]))
-    world = newdir("studioreload")
-    unzip(OUT/f"Mizuno_Gallery_{version}.mcworld", world)
-    (world/"db").mkdir(exist_ok=True)
-    # Only the temporary copy needs GameTest. Leave the shipped scripts intact.
-    level = nbt(world/"level.dat")
-    assert int(level["RandomSeed"]) == 23072016 and not any(level.get("experiments", {}).values())
-    level["experiments"] = nbt(D.parent/"bed121/lab.dat")["experiments"]
-    raw = io.BytesIO()
-    level.write(raw, byteorder="little")
-    save(world/"level.dat", struct.pack("<II", 10, len(raw.getvalue())) + raw.getvalue())
-    temp = world/"behavior_packs/test"
-    m = manifest("Studio restart test", "temporary/studioreload")
-    m["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"})
-    save(temp/"manifest.json", m)
-    save(temp/"scripts/main.js", (D/"studioreload.js").read_bytes())
-    stack = read(world/"world_behavior_packs.json")
-    stack.append(dict(pack_id=m["header"]["uuid"], version=m["header"]["version"]))
-    save(world/"world_behavior_packs.json", stack)
+    world = gallery_copy("studioreload", "Studio restart test", "studioreload.js")
 
     reports = []
     for phase in ("write", "reload"):

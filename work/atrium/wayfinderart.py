@@ -217,7 +217,10 @@ def generate(check=False):
         original = read(path)
         doc = strip(deepcopy(original))
         b = doc["minecraft:block"]
-        assert b["description"]["states"]=={"mzc:turn":[0,1,2,3]},key
+        expected = {"mzc:turn":[0,1,2,3]}
+        if key in ("painting_decor_16", "painting_decor_16a"):
+            expected["mzc:surface"] = list(range(6))
+        assert b["description"]["states"] == expected, key
         b["components"][ACTION] = {}
         if check:
             assert doc==original,key

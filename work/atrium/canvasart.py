@@ -1,6 +1,6 @@
 """Short animations inside the original painting frames. No new block states."""
 import argparse
-from street import project_interaction, remove_interaction
+from street import project_interaction, remove_interaction, LARGE_PRINTS, PRINT_SCALE
 from common import BP, RP, WORK, Image, ImageDraw, io, math, read, js
 import canvaswide, canvasnight, canvasmini, canvasoils
 
@@ -290,6 +290,8 @@ def geometry(i,k):
             h*=2
         u,v=face["uv"]
         su,sv=face["uv_size"]
+        if k in LARGE_PRINTS:
+            x,y,z,w,h,d=(round(a*PRINT_SCALE,6) for a in (x,y,z,w,h,d))
         if not wide and parts==2:v,sv=0,16
         surfaces.append(([x,y,z+d+.060],[w,h,.025],u*scale-left,v*scale-top,[su*scale,sv*scale]))
     for t in range(FRAMES):
@@ -305,7 +307,7 @@ def geometry(i,k):
 
 
 def resources():
-    actor=read(BP/"entities/wall_art.json")
+    actor=read(BP/"entities/glass_shell.json")
     body=actor["minecraft:entity"]
     props={"mzc:"+k:dict(type="int",range=[0,m],default=0,client_sync=True)
            for k,m in [("pose",15),("roll",15),("picture",len(HINTS)-1)]}

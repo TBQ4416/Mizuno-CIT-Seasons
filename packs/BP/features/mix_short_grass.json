@@ -1,0 +1,43 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:single_block_feature": {
+    "description": {
+      "identifier": "mzc:mix_short_grass"
+    },
+    "places_block": [
+      {
+        "block": "minecraft:short_grass",
+        "weight": 8
+      },
+      {
+        "block": "mzc:je_grass_2",
+        "weight": 1
+      },
+      {
+        "block": "mzc:je_grass_3",
+        "weight": 1
+      }
+    ],
+    "enforce_survivability_rules": true,
+    "enforce_placement_rules": false,
+    "randomize_rotation": true,
+    "may_replace": [
+      "minecraft:short_grass"
+    ],
+    "may_attach_to": {
+      "bottom": [
+        "minecraft:dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:grass_block",
+        "minecraft:podzol",
+        "minecraft:mycelium",
+        "minecraft:farmland",
+        "minecraft:mud",
+        "minecraft:muddy_mangrove_roots",
+        "minecraft:dirt_with_roots",
+        "minecraft:moss_block",
+        "minecraft:pale_moss_block"
+      ]
+    }
+  }
+}

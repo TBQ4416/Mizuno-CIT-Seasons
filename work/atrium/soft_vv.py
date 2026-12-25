@@ -1,17 +1,25 @@
-"""Compile the pinned Bedrock Mizuno pack and install it in Star Lantern Town.
+"""Shared Soft VV material compiler and the historical 1.1.8 build.
 
 Only the manifest, the texture index and new rendering data are authored here.
 No conversion or resampling of the original colour images is permitted.
 """
 import base64
+import hashlib
 import io
 import json
+from pathlib import Path
 import subprocess
 import zipfile
 
-from common import D, OUT, SOURCE, WORK, Image, js, sha
-from noel_score import WORLD_ENGINE
+from PIL import Image
 
+# Keep the standalone compiler independent of the town's Windows-only baker,
+# world database and catalogue. The original 1.1.8 build stays pinned.
+D = Path(__file__).resolve().parent
+SOURCE = D / 'inputs/original.mcpack'
+WORK = D / 'build'
+OUT = D.parents[1] / 'outputs/水野四季馆'
+WORLD_ENGINE = [1, 26, 70]
 VERSION = [1, 1, 8]
 FILE = OUT / 'Mizuno_Craft_Soft_VV_1.1.8.mcpack'
 INDEX = 'textures/textures_list.json'
@@ -25,6 +33,14 @@ NORMALS = {'textures/blocks/'+k for k in LAVA.values()}
 WATER = 'water/water.json'
 LIGHT = 'local_lighting/local_lighting.json'
 SOURCE_SHA = '51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2'
+
+
+def js(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def water():
@@ -71,7 +87,7 @@ def targets(source):
     # Bedrock resolves duplicate stems in TGA > PNG order, including the
     # different resolutions of the two ghast_shooting textures.
     by_path = {}
-    for path in sorted(source.namelist()):
+    for path in sorted(source.namelist() if isinstance(source, zipfile.ZipFile) else source):
         parts = path.split('/')
         if (len(parts) >= 3 and parts[0] == 'textures' and parts[1] in FOLDERS
                 and path.endswith(('.png', '.tga')) and path[:-4] not in NORMALS):
@@ -80,9 +96,11 @@ def targets(source):
 
 
 def layers(source):
+    """Yield companion files for an open mcpack or an in-memory file map."""
+    read = source.read if isinstance(source, zipfile.ZipFile) else source.__getitem__
     samples = {}
     for key, name in targets(source).items():
-        with Image.open(io.BytesIO(source.read(name))) as im:
+        with Image.open(io.BytesIO(read(name))) as im:
             pixels = base64.b64encode(im.convert('RGBA').tobytes()).decode('ascii')
             samples[key] = [*im.size, pixels, name.endswith('.tga')]
     proc = subprocess.run(['node', str(D/'vv_materials.cjs')], check=True,

@@ -7,6 +7,7 @@ Everything that moves is a solid block with default states.
 from functools import lru_cache
 
 import scene
+from noel_timing import CLOCK, CHAPEL, TREE, BOW, TICKS
 
 
 GOLD = 'gold_block'
@@ -19,7 +20,6 @@ ROSE = 'red_terracotta'
 TIMBER = 'dark_oak_planks'
 PINE = 'green_wool'
 JADE = 'dark_prismarine'
-TICKS = 4800
 
 
 def _hem():
@@ -273,7 +273,7 @@ def _presents():
 
 
 def _show():
-    """The four tableaux share one timeline with the 240-second score."""
+    """The four tableaux share one timeline with the 144-second score."""
     village = _winter()
     homes = [_cabin(-8), _cabin(8)]
     for house in homes:
@@ -282,6 +282,21 @@ def _show():
 
     def cue(tick, points):
         cues.setdefault(tick, {}).update(points)
+
+    # Matching ornaments change above the wings on the four musical phrases.
+    # Keep the centre open for the clock, the tree and the dancers.
+    previous = {}
+    for tick, rows in [
+        (64,  ['..g..','.rrr.','.rgr.','rrrrr','..*..']),
+        (CLOCK+18, ['..ggg','..g.g','..g.g','.*g*g','gg.gg']),
+        (CHAPEL+16,['..*..','g.*.g','.***.','g.*.g','..*..']),
+        (TREE+18,['g...g','rg.gr','rr*rr','.g.g.','g...g'])
+    ]:
+        motif = {(side*(9+i),14-j,10): {'g':GOLD, 'r':RED, '*':SUN}[ch]
+                 for side in (-1,1) for j,row in enumerate(rows)
+                 for i,ch in enumerate(row) if ch != '.'}
+        cue(tick,{**dict.fromkeys(previous, 'air'),**motif})
+        previous = motif
 
     def lift(tick, flat, up=True, step=8):
         # Clip the set at the snow line as it enters or leaves the stage.
@@ -296,40 +311,40 @@ def _show():
     # 0:00 · 月下初雪. The first candles appear in the two houses.
     cue(96, {(-4, 3, 7): SUN, (4, 3, 7): SUN})
     for i, x in enumerate((-10, -6, 6, 10)):
-        cue(192+i*128, {(x, y, 5): SUN for y in (2, 3)})
-    cue(832, {(x, 6, 5): SUN for x in (-8, 8)})
+        cue(128+i*64, {(x, y, 5): SUN for y in (2, 3)})
+    cue(CLOCK-64, {(x, 6, 5): SUN for x in (-8, 8)})
 
-    # 0:48 · 雪镇报时. The clock rises behind the bridge.
+    # 0:22.4 · 雪镇报时. The clock rises behind the bridge.
     clock = _clock()
-    lift(960, clock)
-    cue(1088, {(0, 15, 5): SUN, (-3, 11, 5): SUN, (3, 11, 5): SUN})
-    cue(1600, {(x, y, 4): SUN for x, y in [(-1, 10), (1, 10), (-1, 6), (1, 6)]})
-    cue(1984, {(x, y, 4): SUN for x in (-1, 1) for y in (3, 4)})
-    cue(2496, {(x, 5, 5): SUN for x in (-1, 1)})
+    lift(CLOCK, clock)
+    cue(CLOCK+128, {(0, 15, 5): SUN, (-3, 11, 5): SUN, (3, 11, 5): SUN})
+    cue(CLOCK+256, {(x, y, 4): SUN for x, y in [(-1, 10), (1, 10), (-1, 6), (1, 6)]})
+    cue(CLOCK+448, {(x, y, 4): SUN for x in (-1, 1) for y in (3, 4)})
+    cue(CLOCK+640, {(x, 5, 5): SUN for x in (-1, 1)})
 
-    # 2:24 · 礼拜堂的灯. The wings change together on the orchestral bridge.
+    # 1:00.8 · 礼拜堂的灯. The wings change together on the orchestral bridge.
     for j, house in enumerate(homes):
-        lift(2880+j*3, house, up=False, step=5)
-    lift(2928, _chapel(), step=5)
-    lift(2931, _bakery(), step=5)
-    cue(3072, {(-8, 13, 6): SUN, (-8, 8, 5): SUN, (-8, 5, 5): 'pearlescent_froglight'})
-    cue(3200, {(x, y, 5): SUN for x in (-10, -6) for y in (2, 3)})
-    cue(3392, {(x, y, 5): SUN for x in (6, 7, 9, 10) for y in (2, 3)})
-    cue(3488, {(8, 7, 5): SUN, (8, 6, 5): SUN})
-    cue(3584, {(x, 5, 5): SUN for x in (6, 8, 10)})
+        lift(CHAPEL+j*3, house, up=False, step=5)
+    lift(CHAPEL+48, _chapel(), step=5)
+    lift(CHAPEL+51, _bakery(), step=5)
+    cue(CHAPEL+192, {(-8, 13, 6): SUN, (-8, 8, 5): SUN, (-8, 5, 5): 'pearlescent_froglight'})
+    cue(CHAPEL+320, {(x, y, 5): SUN for x in (-10, -6) for y in (2, 3)})
+    cue(CHAPEL+512, {(x, y, 5): SUN for x in (6, 7, 9, 10) for y in (2, 3)})
+    cue(CHAPEL+608, {(8, 7, 5): SUN, (8, 6, 5): SUN})
+    cue(CHAPEL+704, {(x, 5, 5): SUN for x in (6, 8, 10)})
 
-    # 3:02.4 · 树顶一颗星. The final set rises, then the lights climb the tree.
-    lift(3648, clock, up=False, step=4)
+    # 1:39.2 · 树顶一颗星. The final set rises, then the lights climb the tree.
+    lift(TREE, clock, up=False, step=4)
     tree = _fir()
-    lift(3712, tree, step=4)
-    cue(3840, _presents())
+    lift(TREE+64, tree, step=4)
+    cue(TREE+192, _presents())
     for i, lights in enumerate((
         [(-4, 3), (-1, 3), (1, 4), (3, 4)],
         [(-3, 7), (0, 6), (3, 7)],
         [(-2, 10), (0, 9), (1, 11)],
     )):
-        cue(4032+i*192, {(x, y, 9-int(abs(x) > 1)): SUN for x, y in lights})
-    cue(4672, {(x, y, z): SUN for (x, y, z), v in tree.items() if v == GOLD})
+        cue(TREE+256+i*160, {(x, y, 9-int(abs(x) > 1)): SUN for x, y in lights})
+    cue(BOW, {(x, y, z): SUN for (x, y, z), v in tree.items() if v == GOLD})
     return village, cues
 
 

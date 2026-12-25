@@ -1,11 +1,12 @@
 // Only instantiate nearby characters. All spectators share the same route
-// clock and four performers; the server never saves a second cast on reload.
+// clock and performers. The server never saves a second cast on reload.
 import {system,world} from "@minecraft/server";
-import {LOCALS,ROLES,WALK,DANCERS} from "./streets.js";
+import {LOCALS,ROLES,WALK,DANCERS,BALLROOM,formation,danceMode} from "./streets.js";
 
 const overworld="minecraft:overworld";
 const stationary=LOCALS.map(([kind,skin,x,y,z,yaw])=>({kind,skin,pos:{x,y,z},yaw}));
 const stage=DANCERS.map(([x,y,z,yaw],i)=>({kind:"resident",skin:18+i,pos:{x,y,z},yaw}));
+const partners=BALLROOM.map((_,i)=>({kind:"resident",skin:58+i,partner:true}));
 const pathLength=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const walkers=WALK.flatMap((path,i)=>{
     const ends=[0];
@@ -45,7 +46,7 @@ function present(d,a,mode){
         const id="seasons:"+a.kind;
         a.mob=d.spawnEntity(id,a.pos,{initialRotation:a.yaw,spawnEvent:"seasons:variant_"+a.skin});
         a.mark=-1;
-    }else if(a.path){
+    }else if(a.path||a.partner){
         a.mob.teleport(a.pos,{rotation:{x:0,y:a.yaw}});
     }
     if(a.kind==="resident"&&a.mark!==mode){
@@ -86,13 +87,33 @@ system.runInterval(()=>{
         try{present(d,a,a.mode);}catch(e){report(e);}
     }
 },1);
+let lastPose=-1;
 export function dance(elapsed=-1){
-    const mode=elapsed<0?-1:elapsed>=4672?2:elapsed>=960&&elapsed<2880||elapsed>=3648?1:0;
+    if(elapsed<0||elapsed>=2880){
+        lastPose=-1;
+        for(const a of [...stage,...partners]){
+            try{dismiss(a);}catch(e){report(e);}
+        }
+        return;
+    }
+    const mode=danceMode(elapsed), stageMode=mode===3?0:mode===4?1:mode;
+    const d=world.getDimension(overworld);
     for(const a of stage){
         try{
-            if(mode<0)dismiss(a);
-            else if(!a.mob?.isValid||a.mark!==mode)present(world.getDimension(overworld),a,mode);
+            if(!a.mob?.isValid||a.mark!==stageMode)present(d,a,stageMode);
         }catch(e){report(e);}
+    }
+    // One shared calculation per music tick, never per viewer. Hold still
+    // for the closing bow; the clients finish that animation locally.
+    const tick=Math.min(elapsed,2752);
+    if(tick===lastPose&&partners.every(a=>a.mob?.isValid&&a.mark===mode))return;
+    lastPose=tick;
+    const poses=formation(tick);
+    for(let i=0;i<partners.length;i++){
+        const a=partners[i],[x,y,z,yaw]=poses[i];
+        a.pos={x,y,z};
+        a.yaw=yaw;
+        try{present(d,a,mode);}catch(e){report(e);}
     }
 }
 

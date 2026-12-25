@@ -1,1 +1,1 @@
-{"resource_pack_name":"mzc_decor","texture_name":"atlas.items","texture_data":{"mzc_rotator":{"textures":["textures/items/mzc_rotator"]},"mzc_wall_rotator":{"textures":["textures/items/mzc_wall_rotator"]}}}
+{"resource_pack_name":"mzc_decor","texture_name":"atlas.items","texture_data":{"mzc_rotator":{"textures":["textures/items/mzc_rotator"]},"mzc_wall_rotator":{"textures":["textures/items/mzc_wall_rotator"]},"mzc_inv_fern":{"textures":"textures/blocks/fern_carried"},"mzc_inv_short_grass":{"textures":"textures/blocks/tallgrass_carried"}}}

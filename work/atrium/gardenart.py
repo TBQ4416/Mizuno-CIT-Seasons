@@ -74,7 +74,10 @@ def generate(check=False):
         original = read(path)
         doc = strip(deepcopy(original))
         b = doc["minecraft:block"]
-        assert b["description"]["states"] == {"mzc:turn": [0, 1, 2, 3]}, k
+        expected = {"mzc:turn": [0, 1, 2, 3]}
+        if k == "lily_of_the_valley_0":
+            expected["mzc:surface"] = list(range(6))
+        assert b["description"]["states"] == expected, k
         b["components"][ACTION] = {}
         if k not in FLOWERS:
             b["description"]["states"][POSE] = list(range(5))
