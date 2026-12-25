@@ -1,0 +1,16 @@
+[
+  {
+    "title": "星灯雪镇离线导览",
+    "product": "Snow_Town",
+    "version": "1.0.0",
+    "path": "outputs/水野四季馆/Mizuno_Snow_Town_Atlas_1.0.0.html",
+    "sha256": "5ec2a9c4a4297709dd9bfd51cd5904a94d7e356df9d881b283ff4597c6204751"
+  },
+  {
+    "title": "星灯雪镇地图与导览原版校验清单",
+    "product": "Snow_Town",
+    "version": "1.0.0",
+    "path": "outputs/水野四季馆/SHA256SUMS-Snow-Town-1.0.0.txt",
+    "sha256": "8a1849bcb0eb8ee8bde819774a6cfdccc7ae656ef2f27ec8462c25831a6c4629"
+  }
+]

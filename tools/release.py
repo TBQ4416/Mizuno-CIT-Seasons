@@ -6,12 +6,13 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import PurePosixPath
 from zipfile import ZipFile
 
 import gallery
 from addons import BP, RP, MODULES
 from material_packs import EDITIONS, version
-from project import DIST, ROOT, RELEASE, require, validate_pair
+from project import DIST, ROOT, RELEASE, require, safe, validate_pair
 
 # Star Lantern Town is a separately released, immutable world. Never replace
 # its embedded Life or Soft resources with today's standalone builds.
@@ -35,11 +36,43 @@ def tag_for(life, requested=None):
     return tag
 
 
+def repo_bytes(relative):
+    """Use the working copy or a tracked blob omitted by sparse checkout."""
+    safe(relative)
+    path = ROOT / relative
+    require(PurePosixPath(relative).parts[0] in {"docs", "outputs"} and
+            path.resolve().is_relative_to(ROOT) and not path.is_symlink(), relative)
+    if path.is_file():
+        return path.read_bytes()
+    state = subprocess.check_output(
+        ["git", "--literal-pathspecs", "ls-files", "-t", "--", relative], cwd=ROOT)
+    require(state.startswith(b"S "), f"Missing release source: {relative}")
+    return subprocess.check_output(["git", "show", "HEAD:" + relative], cwd=ROOT)
+
+
+def companions(specs, records, files):
+    """Only explicitly listed companion files can enter a release."""
+    taken = {name.casefold() for name in (*files, "RELEASE.md", "versions.json", "SHA256SUMS.txt")}
+    result = []
+    for spec in specs:
+        product, number = spec["product"], spec["version"]
+        require(product in records and records[product]["version"] == number,
+                f"Companion version mismatch: {spec['path']}")
+        name = spec.get("filename", PurePosixPath(spec["path"]).name)
+        require(re.fullmatch(r"[\w-][\w.-]*\.\w+", name) and name.casefold() not in taken,
+                f"Invalid or duplicate attachment: {name}")
+        taken.add(name.casefold())
+        data = repo_bytes(spec["path"])
+        digest = hashlib.sha256(data).hexdigest()
+        require(data and digest == spec.get("sha256", digest), f"Check attachment: {name}")
+        files[name] = data
+        result.append(dict(title=spec["title"], product=product, version=number,
+                           file=name, sha256=digest))
+    return result
+
+
 def town():
-    src = RELEASE / TOWN
-    # A sparse checkout may omit this historical directory.
-    raw = src.read_bytes() if src.is_file() else subprocess.check_output(
-        ["git", "show", "HEAD:" + src.relative_to(ROOT).as_posix()], cwd=ROOT)
+    raw = repo_bytes((RELEASE / TOWN).relative_to(ROOT).as_posix())
     require(hashlib.sha256(raw).hexdigest() == TOWN_SHA, "Unexpected Snow Town build")
     with ZipFile(io.BytesIO(raw)) as world:
         require(world.read("levelname.txt").decode().endswith(" 1.0.0"), TOWN)
@@ -98,14 +131,15 @@ def collect(tag):
     add("Gallery", name, number, (DIST / name).read_bytes(), embedded={"Life": number, "Guide": number})
     raw, embedded = town()
     add("Snow_Town", TOWN, "1.0.0", raw, embedded=embedded)
-    index = {"tag": tag, "products": records}
+    extras = companions(json.loads((ROOT / "tools/release_assets.json").read_bytes()), records, files)
+    index = {"tag": tag, "products": records, "companions": extras}
     files["versions.json"] = (json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode()
     files["SHA256SUMS.txt"] = "".join(f"{hashlib.sha256(raw).hexdigest()}  {name}\n"
                                       for name, raw in sorted(files.items())).encode()
-    return files, notes(tag, records)
+    return files, notes(tag, records, extras)
 
 
-def notes(tag, records):
+def notes(tag, records, extras):
     v = {k: r["version"] for k, r in records.items()}
     town_versions = records["Snow_Town"]["embedded"]
     descriptions = {
@@ -128,6 +162,11 @@ def notes(tag, records):
              "| 下载项 | 版本 | 内容与版本关系 | 文件 |", "| --- | --- | --- | --- |"]
     for key, entry in records.items():
         lines.append(f"| {entry['name']} | {v[key]} | {descriptions[key]} | `{entry['file']}` |")
+    if extras:
+        lines.extend(["", "### 配套资料", ""])
+        for item in extras:
+            label = records[item["product"]]["name"]
+            lines.append(f"- {item['title']}（适用{label} {item['version']}）　`{item['file']}`")
     lines.extend(["", "附加包与地图面向基岩版 26.70 及以上。CTM、3D、生活装饰需开启 Beta API。"
                   "各包的脚本依赖见 `versions.json`，文件校验值见 `SHA256SUMS.txt`。",
                   "", "原画与材质来自 Mizuno’s 16 Craft。", ""])

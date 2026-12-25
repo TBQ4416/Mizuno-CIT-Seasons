@@ -2,15 +2,39 @@
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
-    from . import release_draft as draft
-else:
-    import release_draft as draft
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release
+import release_draft as draft
+
+
+class CompanionTest(unittest.TestCase):
+    spec = {"product": "CIT", "version": "1.4.0", "title": "图鉴", "path": "docs/catalog.html"}
+    records = {"CIT": {"version": "1.4.0"}}
+
+    def test_extend_release(self):
+        files = {}
+        with patch.object(release, "repo_bytes", return_value=b"guide"):
+            extras = release.companions([self.spec, dict(self.spec, path="docs/help.txt")],
+                                        self.records, files)
+        self.assertEqual(files, {"catalog.html": b"guide", "help.txt": b"guide"})
+        self.assertEqual(extras[1]["sha256"], hashlib.sha256(b"guide").hexdigest())
+
+    def test_invalid_companions(self):
+        for change in ({"version": "0.9.0"}, {"filename": "SHA256SUMS.txt"},
+                       {"filename": "MAP.HTML"}, {"filename": "../secret.txt"}, {"sha256": "stale"}):
+            with self.subTest(change=change), patch.object(release, "repo_bytes", return_value=b"x"):
+                with self.assertRaises(ValueError):
+                    release.companions([dict(self.spec, **change)], self.records, {"map.html": b"y"})
+        for path in ("../data.txt", "outputs/../data.txt", "dist/release/private.log"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                release.repo_bytes(path)
 
 
 class DraftTest(unittest.TestCase):
@@ -25,7 +49,8 @@ class DraftTest(unittest.TestCase):
         root = Path(temp.name)
         self.notes = root / "release.md"
         self.notes.write_text("发行说明", encoding="utf8")
-        self.files = [root / n for n in ("Life.mcaddon", "versions.json", "SHA256SUMS.txt")]
+        self.files = [root / n for n in ("Life.mcaddon", "Atlas.html", "Map-SHA256.txt",
+                                         "versions.json", "SHA256SUMS.txt")]
         for file in self.files:
             file.write_bytes(file.name.encode())
         self.assets = [{"name": f.name, "state": "uploaded",

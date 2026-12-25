@@ -415,9 +415,21 @@ node capcheck.cjs
 每次正式 Release 必须有对应的 Git Tag。整套发行用生活装饰的三段版本，例如 `v2.9.0`。若只更新独立包或地图，整包版本未变且原标签已发布，给新一轮使用未占用的 `v2.9.0-r2`、`v2.9.0-r3` 等标签。禁止移动旧标签。重发编号只用于区分发行批次，包和地图仍按各自影响升版。
 
 1. 在已安装依赖的工作区执行 `npm run release:build`，生成并验证六个安装包、重建暖木陈列馆并整理发行目录。已构建时可用 `npm run release:prepare` 刷新预览，`npm run release:check` 回读。重发时给后两条命令都追加 `-- --tag v2.9.0-r2`。这些命令不会创建 Tag 或发布。
-2. 在 `dist/release/<Tag>/` 检查 `RELEASE.md`。五个独立包、生活装饰整包、暖木陈列馆、星灯雪镇共八个产品文件，另有 `versions.json` 和 `SHA256SUMS.txt` 两个附件。清单记录版本关系、脚本依赖、文件名和摘要。星灯雪镇直接复用已验证的正式地图，更新雪镇时同步核对[锁定的文件与版本](tools/release.py)。花时漫游及重复压缩版本不随整套发行。
+2. 在 `dist/release/<Tag>/` 检查 `RELEASE.md`。五个独立包、生活装饰整包、暖木陈列馆、星灯雪镇共八个产品文件，另附[协作者维护的资料](#协作者的发行附件)、`versions.json` 和 `SHA256SUMS.txt`。清单记录版本关系、脚本依赖、文件名和摘要。星灯雪镇直接复用已验证的正式地图，更新雪镇时同步核对[锁定的文件与版本](tools/release.py)。花时漫游及重复压缩版本不随整套发行。
 3. 仅在获准发行后，从已与远端同步的干净 `main` 构建并核验。登录有写权限的 GitHub CLI，执行 `npm run release:draft -- --tag v2.9.0`，按实际批次替换标签。工具检查同名标签与发行记录，在该提交创建附注 Tag，仅推送这一条标签。中断重试可复用指向同一提交的 Tag。
-4. [草稿工具](tools/release_draft.py)使用 [gh release create](https://cli.github.com/manual/gh_release_create) 的 `--verify-tag --draft`，以生成的说明为正文，只上传明确列出的十个附件，逐一比对远端摘要。失败时检查保留的 Tag 和草稿，避免重复发布。确认升级提示、更新亮点、各包版本和客户端复测记录后再发布草稿，并更新首页与玩家指南的下载链接。
+4. [草稿工具](tools/release_draft.py)使用 [gh release create](https://cli.github.com/manual/gh_release_create) 的 `--verify-tag --draft`，以生成的说明为正文，上传当次清单中的全部附件，逐一比对远端摘要。失败时检查保留的 Tag 和草稿，避免重复发布。确认升级提示、更新亮点、各包版本和客户端复测记录后再发布草稿，并更新首页与玩家指南的下载链接。
+
+### 协作者的发行附件
+
+星灯雪镇 1.0.0 默认附带[原版离线导览与专用校验文件](https://github.com/TBQ4416/Mizuno-CIT-Seasons/releases/tag/snow-town-v1.0.0)。整套发行会另行生成总校验清单。旧圣诞馆图册、旧版图鉴及旧入馆指南各自对应历史版本，更新到相应版本后再登记。
+
+协作者可把 HTML、TXT、表格或其他配套文件放在 `docs/` 或 `outputs/` 内可提交的位置，连同[附件清单](tools/release_assets.json)一起提交。每个文件增加一条记录，填写供玩家阅读的 `title`、所配产品 `product`（与 `versions.json` 的产品键一致）、对应产品版本 `version` 和仓库相对路径 `path`。例如给 CIT 1.4.0 添加说明时可登记以下内容。
+
+```json
+{"title":"装饰操作说明","product":"CIT","version":"1.4.0","path":"docs/CIT_Guide.txt"}
+```
+
+可用 `filename` 指定下载文件名，用 `sha256` 锁定已发行附件的原始内容。重新执行 `npm run release:prepare` 和 `npm run release:check`，核对发行正文、`versions.json` 的 `companions` 及总校验清单。缺件、重名、摘要不符或与所配产品版本不符时停止。只放入预览目录的文件不会自动上传。
 
 原始素材在 `sources/java` 和 `work/atrium/inputs/original.mcpack`。历史移植脚本存档 `sources/porting-scripts.zip` 记录早期转换工具，部分依赖当时的临时目录，仅供查阅。当前开发以 `packs` 为准。
 
