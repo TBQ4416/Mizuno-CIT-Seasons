@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ATRIUM = ROOT / "work/atrium"
 RELEASE = ROOT / "outputs/水野四季馆"
 ORIGINAL = ATRIUM / "inputs/original.mcpack"
+ORIGINAL_SHA = "51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2"
 DIST = ROOT / "dist"
 PACKS = {
     "behavior_packs/mzc/": ROOT / "packs/BP",
@@ -38,8 +39,7 @@ def textures():
     path = ATRIUM / "build/mizuno"
     if (path / "manifest.json").is_file():
         return
-    require(hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() ==
-            "51a55ae79093624772b94d8897d206a277d3f2977c105d2aa73863c34ea005b2", ORIGINAL)
+    require(hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() == ORIGINAL_SHA, ORIGINAL)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as d, ZipFile(ORIGINAL) as z:
         stage = Path(d) / "base"
@@ -161,26 +161,24 @@ def validate_pair(name, packs, seen):
     return ".".join(map(str, version))
 
 
-def export_pair(name, packs, version, check):
-    filename = f"Mizuno_{name}_{version}.mcaddon"
+def export_product(name, filename, trees, pack, validate, check):
+    """Stage an archive and its editable tree together for either package format."""
     folder = DIST / "packs" / name
-    parts = {f"mizuno_{name.lower()}_{side.lower()}.mcpack": key
-             for side, key in zip(("BP", "RP"), PACKS)}
     if check:
-        verify(packs, DIST / filename, parts=parts)
-        for side, key in zip(("BP", "RP"), PACKS):
+        validate(DIST / filename)
+        for side, files in trees.items():
             tree = folder / side
-            require(read_tree(tree) == packs[key], f"Outdated {tree}")
-        return
+            require(read_tree(tree) == files, f"Outdated {tree}")
+        return DIST / filename
     folder.parent.mkdir(parents=True, exist_ok=True)
-    # Stage next to dist. Only replace a generated pair after its archive passes.
+    # Only replace generated directories after their archives pass verification.
     with tempfile.TemporaryDirectory(dir=DIST) as d:
         stage = Path(d) / name
         addon = Path(d) / filename
-        make_addon(packs, addon, parts=parts)
-        verify(packs, addon, parts=parts)
-        for side, key in zip(("BP", "RP"), PACKS):
-            for path, data in packs[key].items():
+        pack(addon)
+        validate(addon)
+        for side, files in trees.items():
+            for path, data in files.items():
                 f = stage / side / path
                 if not f.parent.is_dir():
                     f.parent.mkdir(parents=True, exist_ok=True)
@@ -201,10 +199,38 @@ def export_pair(name, packs, version, check):
                 previous.rename(folder)
             raise
         print(DIST / filename, flush=True)
+    return DIST / filename
+
+
+def export_pair(name, packs, version, check):
+    filename = f"Mizuno_{name}_{version}.mcaddon"
+    parts = {f"mizuno_{name.lower()}_{side.lower()}.mcpack": key
+             for side, key in zip(("BP", "RP"), PACKS)}
+    trees = {side: packs[key] for side, key in zip(("BP", "RP"), PACKS)}
+    return export_product(name, filename, trees,
+                          lambda path: make_addon(packs, path, parts=parts),
+                          lambda path: verify(packs, path, parts=parts), check)
+
+
+def export_resource(name, files, version, check):
+    from material_packs import EDITIONS
+
+    def pack(path):
+        with ZipFile(path, "w") as z:
+            for key, data in sorted(files.items()):
+                write(z, key, data)
+
+    def validate(path):
+        with ZipFile(path) as z:
+            check_tree(z, files)
+        print("Verified", path.name)
+
+    return export_product(name, f"{EDITIONS[name]}_{version}.mcpack", {"RP": files},
+                          pack, validate, check)
 
 
 def build(packs, selected, check=False, source=None):
-    from addons import compose, standalone
+    from addons import RP, compose, standalone
     # Life retains the unified entry point, art base and original gallery UUIDs.
     # Never install three independent runtimes inside this pack.
     editions = {"Life": packs}
@@ -221,13 +247,16 @@ def build(packs, selected, check=False, source=None):
     for name, pair in editions.items():
         if selected in ("all", name.lower()):
             export_pair(name, pair, versions[name], check)
+    if selected == "all":
+        import material_packs
+        material_packs.build(packs[RP], selected, seen, export_resource, check)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["check", "addon", "textures", "combine"])
-    parser.add_argument("--pack", type=str.lower, choices=["ctm", "3d", "cit", "life", "all"],
-                        help="Build or verify BP/RP pairs and add-ons under dist")
+    parser.add_argument("--pack", type=str.lower, choices=["ctm", "3d", "cit", "mizuno", "soft", "life", "all"],
+                        help="Build or verify add-ons and standalone resource packs under dist")
     parser.add_argument("--from-packs", type=Path, help="Directory with CTM, 3D and CIT pairs for combine")
     args = parser.parse_args()
     if args.from_packs and args.command != "combine":
@@ -236,6 +265,10 @@ def main():
         parser.error("--pack requires check or addon")
     if args.command == "textures":
         return textures()
+    if args.pack in ("mizuno", "soft"):
+        import material_packs
+        return material_packs.build(read_tree(ROOT / "packs/RP"), args.pack, set(),
+                                    export_resource, args.command == "check")
     packs = load_packs()
     if args.command == "combine":
         return build(packs, "life", source=args.from_packs or DIST / "packs")

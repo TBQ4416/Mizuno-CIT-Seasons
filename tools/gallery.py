@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -115,6 +116,10 @@ def check_bed_frames(bp, rp):
 
 def gallery_level(raw, title, manifest):
     """Keep world settings from the small template; enable only the API the pack uses."""
+    # Accept the optional project-local build dependencies as well as pip installs.
+    libs = str(ATRIUM / "libs")
+    if Path(libs).is_dir() and libs not in sys.path:
+        sys.path.append(libs)
     import nbtlib as nb
 
     require(int.from_bytes(raw[4:8], "little") == len(raw)-8, "Invalid level.dat length")

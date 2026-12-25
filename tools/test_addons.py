@@ -380,6 +380,54 @@ def check_composition(pairs):
         raise ValueError("Conflicting inventory scripts accepted")
 
 
+def check_materials(dist, pairs):
+    from addons import RP, TERRAIN, FLIPS
+    from material_packs import EDITIONS, version
+
+    def variants(entries):
+        paths = set()
+        for entry in entries.values():
+            value = entry["textures"]
+            for layer in value if isinstance(value, list) else [value]:
+                if isinstance(layer, dict):
+                    paths.update(v["path"] for v in layer.get("variations", []))
+        return paths
+
+    def atlas(kind):
+        return json.loads(pairs[kind][RP][TERRAIN])["texture_data"]
+
+    life = atlas("Life")
+    for kind, prefix in EDITIONS.items():
+        meta = json.loads((dist / "packs" / kind / "RP/manifest.json").read_bytes())
+        path = dist / f"{prefix}_{version(meta)}.mcpack"
+        with ZipFile(path) as z:
+            files = set(z.namelist())
+            check("scripts/main.js" not in files and not any("/mzc/" in p for p in files), kind)
+            check(json.loads(z.read("manifest.json")) == meta and not meta.get("dependencies"), kind)
+            a = json.loads(z.read(TERRAIN))["texture_data"]
+            check(set(a) == {k for k in life if not k.startswith("mzc_")}, "Vanilla terrain keys")
+            check(all(a[k] == life[k] for k in a if k != "waterlily"), "Life overrides")
+            for pack in ("CTM", "3D", "CIT"):
+                other = atlas(pack)
+                check(all(a[k] == other[k] for k in a.keys() & other.keys() - {"waterlily"}),
+                      f"Shared terrain mismatch with {pack}")
+            lily = a["waterlily"]["textures"]["variations"]
+            check([v["weight"] for v in lily] == [3, 4] and
+                  lily == atlas("3D")["mzc_pond_leaf"]["textures"]["variations"][:2], "Flat lilies")
+            blocks = json.loads(z.read("blocks.json"))
+            check("waterlily" not in blocks and "sculk" in blocks and
+                  not any(k.startswith("mzc:") for k in blocks), "Model-only blocks leaked")
+            animations = json.loads(z.read(FLIPS))
+            check(len(animations) == 44 and sum(e["atlas_tile"] == "sculk" for e in animations) == 2,
+                  "Keep the 42 source animations and both sculk variants")
+            paths = variants(a)
+            check(len(paths) == 246 and paths <= variants(life), "Standalone random surface coverage")
+            for stem in paths:
+                check(any(stem + ext in files for ext in (".tga", ".png")), stem)
+                check((stem + ".texture_set.json" in files) == (kind == "Soft"), "PBR " + stem)
+            print(f"{kind}: {len(a)} terrain keys, {len(paths)} random paths, {len(animations)} animations")
+
+
 def main(dist):
     from addons import BP, RP
 
@@ -399,6 +447,7 @@ def main(dist):
         print(f"{kind}: {len(stats['blocks'])} blocks, {len(stats['materials'])} materials, "
               f"{len(stats['recipes'])} recipes")
     check_composition(pairs)
+    check_materials(dist, pairs)
 
 
 if __name__ == "__main__":
